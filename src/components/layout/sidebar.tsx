@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
 import {
   LayoutGrid,
   CalendarDays,
@@ -19,13 +18,11 @@ import {
   ShieldCheck,
   Settings,
   Plus,
-  ArrowUpRight,
-  Database,
-  ChevronDown,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { SidebarMemphisFooter } from "@/components/theme/memphis-ui";
+import { MemphisBrandStarburst, SidebarMemphisFooter } from "@/components/theme/memphis-ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { getRequiredPermissionForPath } from "@/lib/auth/permissions";
 import { getAppEnv } from "@/lib/env";
@@ -144,65 +141,49 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "flex flex-col h-screen sticky top-0 bg-[#FFFDF7] border-r border-[#EAE2D3] pt-5 pb-3 px-3.5 select-none w-[256px] shrink-0 justify-between overflow-y-auto transition-colors duration-150",
+        "flex flex-col h-screen sticky top-0 bg-[#FFFDF7] border-r border-[#E8E1D1] pt-5 pb-3 px-3.5 select-none w-[256px] shrink-0 justify-between overflow-y-auto overflow-x-hidden transition-colors duration-150",
         className
       )}
     >
       <div className="flex flex-col space-y-3.5">
-        {/* Top Brand Header */}
+        {/* Top Brand Header: Coral 8-Petal Starburst + SketchHUB */}
         <div className="px-1.5 pt-0.5">
           <Link
             href="/"
             onClick={onNavigate}
             className="flex items-center gap-2.5 group transition-opacity hover:opacity-90"
           >
-            <div className="relative h-9 w-9 rounded-xl overflow-hidden bg-[#172033] flex items-center justify-center shrink-0 p-1.5 shadow-xs">
-              <Image
-                src="/sketch-logo.png"
-                alt="SketchHUB Logo"
-                width={24}
-                height={24}
-                className="object-contain h-full w-full"
-                priority
-              />
-            </div>
+            <MemphisBrandStarburst size={32} />
             <div className="flex flex-col">
-              <span className="font-extrabold text-[16px] text-[#172033] tracking-tight leading-none">
+              <span className="font-black text-[18px] text-[#172033] tracking-tight leading-none">
                 SketchHUB
               </span>
-              <span className="text-[9.5px] font-bold text-[#5B6475] tracking-[0.1em] uppercase mt-1">
+              <span className="text-[9.5px] font-bold text-[#5C6475] tracking-[0.11em] uppercase mt-1">
                 Event Operations
               </span>
             </div>
           </Link>
         </div>
 
-        {/* Active Event Workspace Pill */}
+        {/* Workspace Switcher Pill */}
         <div className="px-0.5">
           <Link
             href="/events"
             prefetch={true}
             onClick={onNavigate}
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[#E6DEC8] bg-white text-xs shadow-[0_1px_2px_rgba(23,32,51,0.03)] hover:border-[#D4C9AC] transition-colors"
+            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-xs shadow-none hover:border-[#C9C0AC] hover:bg-[#FAF4E6] transition-colors"
           >
-            <div className="flex items-center gap-2 overflow-hidden pr-2">
+            <div className="flex items-center gap-2.5 overflow-hidden pr-2">
+              <Layers className="h-4 w-4 stroke-[2] text-[#172033] shrink-0" />
               <span
-                className={cn(
-                  "w-2 h-2 rounded-full shrink-0",
-                  dynamicCount !== null && dynamicCount > 0 ? "bg-[#43A66B]" : "bg-[#94A3B8]"
-                )}
-              />
-              <span
-                className="truncate text-[12.5px] font-bold text-[#172033]"
+                className="truncate text-[13px] font-bold text-[#172033]"
                 title="Workspace Events"
               >
-                {dynamicCount !== null
-                  ? `Workspace Events`
-                  : "Workspace Events"}
+                Workspace Events
               </span>
             </div>
             {dynamicCount !== null && (
-              <span className="text-[11px] font-bold text-[#5B6475] tabular-nums">
+              <span className="text-[11px] font-bold text-[#5C6475] tabular-nums">
                 {dynamicCount}
               </span>
             )}
@@ -214,7 +195,7 @@ export function Sidebar({
           <Link href="/events/new" prefetch={true} onClick={onNavigate} className="block">
             <Button
               variant="default"
-              className="w-full h-10 rounded-xl font-bold gap-2 text-[13px] justify-center bg-[#FFD600] text-[#172033] hover:bg-[#F2CB00] active:bg-[#E5C000] border border-[#E5C200] shadow-[0_1px_2px_rgba(23,32,51,0.06)] active:scale-[0.99] transition-all duration-150 px-4"
+              className="w-full h-10 rounded-xl font-bold gap-2 text-[13px] justify-center bg-[#FFD600] text-[#172033] hover:bg-[#F2CB00] active:bg-[#E5C000] border border-[#E5C200] shadow-none active:scale-[0.99] transition-all duration-150 px-4"
             >
               <Plus className="h-4 w-4 stroke-[2.5] text-[#172033] shrink-0" />
               <span>Create Event</span>
@@ -224,7 +205,7 @@ export function Sidebar({
 
         {/* Navigation Core Modules */}
         <div className="flex flex-col space-y-1 pt-1.5">
-          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#7A8394]">
+          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#5C6475]">
             Platform Modules
           </div>
           <nav className="flex flex-col space-y-0.5">
@@ -238,10 +219,10 @@ export function Sidebar({
                   prefetch={true}
                   onClick={onNavigate}
                   className={cn(
-                    "group flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30",
+                    "group flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30",
                     active
-                      ? "bg-[#FFD600] text-[#172033] font-bold shadow-[0_1px_3px_rgba(23,32,51,0.06)]"
-                      : "text-[#334155] font-medium hover:text-[#172033] hover:bg-[#F5EFE0]/80"
+                      ? "bg-[#FFD600] text-[#172033] font-bold shadow-none"
+                      : "text-[#172033]/85 font-medium hover:text-[#172033] hover:bg-[#F4EDE0]"
                   )}
                 >
                   <div className="flex items-center gap-2.5">
@@ -250,7 +231,7 @@ export function Sidebar({
                         "w-4 h-4 shrink-0 transition-colors stroke-[2]",
                         active
                           ? "text-[#172033]"
-                          : "text-[#5B6475] group-hover:text-[#172033]"
+                          : "text-[#5C6475] group-hover:text-[#172033]"
                       )}
                     />
                     <span>{item.label}</span>

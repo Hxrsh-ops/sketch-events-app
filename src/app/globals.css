@@ -58,17 +58,18 @@
     --foreground: #172033;
     --canvas: #FFF9EF;
 
-    --card: #FFFFFF;
+    --card: #FFFDF7;
     --card-foreground: #172033;
-    --card-border: #E6DEC8;
-    --card-border-hover: #D4C9AC;
-    --card-muted: #FAF5E8;
+    --card-border: #DDD6C5;
+    --card-border-hover: #C9C0AC;
+    --card-muted: #F7F1E3;
+    --divider: #E8E1D1;
 
-    --surface-inset: #FAF5E8;
-    --surface-inset-border: #E6DEC8;
-    --surface-elevated: #FFFFFF;
+    --surface-inset: #F7F1E3;
+    --surface-inset-border: #DDD6C5;
+    --surface-elevated: #FFFDF7;
 
-    --popover: #FFFFFF;
+    --popover: #FFFDF7;
     --popover-foreground: #172033;
 
     --primary: #FFD600;
@@ -76,26 +77,27 @@
     --primary-hover: #F2CB00;
 
     --secondary: #172033;
-    --secondary-foreground: #FFFFFF;
+    --secondary-foreground: #FFFDF7;
     --secondary-hover: #24304A;
 
-    --muted: #F5EFE0;
-    --muted-foreground: #5B6475;
+    --muted: #F4EDE0;
+    --muted-foreground: #5C6475;
 
     --accent: #F04438;
     --accent-foreground: #FFFFFF;
 
     --cobalt: #1769E8;
-    --success: #43A66B;
+    --success: #22A06B;
+    --success-alt: #43A66B;
 
     --destructive: #F04438;
     --destructive-foreground: #FFFFFF;
 
-    --border: #E6DEC8;
-    --input: #DDD4BE;
+    --border: #DDD6C5;
+    --input: #DDD6C5;
     --ring: #1769E8;
 
-    --radius: 0.875rem;
+    --radius: 1rem;
   }
 
   .dark {
@@ -170,22 +172,34 @@
   background: #D9DCE0;
 }
 
-/* Monochromatic Enterprise Card Standards */
+/* Full-bleed edge-to-edge hero banner inside admin shell */
+.admin-shell-canvas {
+  container-type: inline-size;
+}
+
+.admin-shell-canvas .memphis-hero-bleed {
+  width: 100cqw;
+  margin-left: calc(50% - 50cqw);
+  margin-right: calc(50% - 50cqw);
+  margin-top: -1.5rem;
+}
+
+/* Flat Petal Pop x Memphis Card Standards (Zero SaaS drop shadows in Light Theme) */
 .sketch-card-hero {
-  background: #FFFFFF !important;
+  background: #FFFDF7 !important;
   color: #172033 !important;
-  border: 1px solid #E6DEC8 !important;
-  box-shadow: 0 1px 3px rgba(23, 32, 51, 0.04) !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid #DDD6C5 !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease;
 }
 
 .sketch-card-hero:hover {
-  border-color: #D4C9AC !important;
-  box-shadow: 0 4px 12px rgba(23, 32, 51, 0.06) !important;
+  border-color: #C9C0AC !important;
+  box-shadow: none !important;
 }
 
 .sketch-card-hero * {
-  color: #34383D;
+  color: #172033;
 }
 
 .sketch-card-hero span,
@@ -193,15 +207,16 @@
 .sketch-card-hero [class*="text-white/6"],
 .sketch-card-hero [class*="text-white/7"],
 .sketch-card-hero [class*="text-white/8"] {
-  color: #858B93 !important;
+  color: #5C6475 !important;
 }
 
 .sketch-card-hero [class*="text-3xl"],
 .sketch-card-hero [class*="font-bold"],
+.sketch-card-hero [class*="font-extrabold"],
 .sketch-card-hero h1,
 .sketch-card-hero h2,
 .sketch-card-hero h3 {
-  color: #34383D !important;
+  color: #172033 !important;
 }
 
 /* Polished Skeleton Shimmer Loader */
@@ -237,19 +252,19 @@
   content: "";
 }
 
-/* SketchHUB Monochromatic Surface & Interaction Utilities */
+/* SketchHUB Flat Memphis Surface & Interaction Utilities */
 .sketch-card {
-  background-color: #FFFFFF;
-  color: #34383D;
-  border: 1px solid #E5E7E9;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background-color: #FFFDF7;
+  color: #172033;
+  border: 1px solid #DDD6C5;
+  border-radius: 16px;
+  box-shadow: none;
+  transition: border-color 0.15s ease;
 }
 
 .sketch-card:hover {
-  border-color: #D9DCE0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+  border-color: #C9C0AC;
+  box-shadow: none;
 }
 
 .dark .sketch-card {
@@ -285,11 +300,34 @@
   background-color: #1D2126;
 }
 
-/* Low-specificity dark mode overrides for legacy light utility classes (excludes ticket renderers) */
-:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *).bg-white,
-:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *)[class*="hover:bg-white"]:hover,
+/* Low-specificity dark mode overrides for light utility classes (excludes ticket renderers & yellow Memphis hero) */
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).bg-white,
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).bg-\[\#FFFDF7\],
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *)[class*="hover:bg-white"]:hover,
 :where(.dark) .group:hover :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *)[class*="group-hover:bg-white"] {
   background-color: #15181C;
+}
+
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).bg-\[\#FFF9EF\],
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).bg-\[\#FAF5E8\],
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).bg-\[\#F7F1E3\] {
+  background-color: #0F1114;
+}
+
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).border-\[\#DDD6C5\],
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).border-\[\#E8E1D1\],
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).border-\[\#E6DEC8\],
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).border-\[\#EAE2D3\] {
+  border-color: #262B33;
+}
+
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).text-\[\#172033\] {
+  color: #F1F3F5;
+}
+
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).text-\[\#5C6475\],
+:where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *):not(.memphis-hero-preserve):not(.memphis-hero-preserve *).text-\[\#5B6475\] {
+  color: #9BA3AE;
 }
 
 :where(.dark) :not(.unified-ticket-wrapper):not(.unified-ticket-wrapper *)[class*="bg-white/"] {

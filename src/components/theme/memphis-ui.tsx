@@ -1,112 +1,186 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
  * Locked Petal Pop × Memphis Design System Components
  * Palette:
- * - Sunburst: #FFD600
- * - Coral:    #F04438
- * - Cobalt:   #1769E8
- * - Ivory:    #FFF9EF
- * - Ink:      #172033
- * - Success:  #43A66B
+ * - Sunburst Yellow: #FFD600
+ * - Coral Red:       #F04438
+ * - Cobalt Blue:     #1769E8
+ * - Warm Ivory:      #FFF9EF
+ * - Flat Card:       #FFFDF7
+ * - Warm Stone:      #DDD6C5
+ * - Subtle Divider:  #E8E1D1
+ * - Ink Navy:        #172033
+ * - Muted Slate:     #5C6475
+ * - Success:         #22A06B / #43A66B
  */
 
-interface ModuleHeroBannerProps {
+export function MemphisBrandStarburst({
+  className,
+  size = 32,
+}: {
+  className?: string;
+  size?: number;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 36 36"
+      fill="none"
+      className={cn("shrink-0 select-none", className)}
+    >
+      <g fill="#F04438">
+        {/* Vertical petal pair */}
+        <rect x="15" y="2" width="6" height="32" rx="3" />
+        {/* Horizontal petal pair */}
+        <rect x="2" y="15" width="32" height="6" rx="3" />
+        {/* Diagonal 45deg petal pair */}
+        <rect
+          x="15"
+          y="2"
+          width="6"
+          height="32"
+          rx="3"
+          transform="rotate(45 18 18)"
+        />
+        {/* Diagonal 135deg petal pair */}
+        <rect
+          x="15"
+          y="2"
+          width="6"
+          height="32"
+          rx="3"
+          transform="rotate(135 18 18)"
+        />
+      </g>
+    </svg>
+  );
+}
+
+export interface MemphisHeroBannerProps {
   title: string;
   description?: string;
   kicker?: string;
+  icon?: React.ReactNode;
   badge?: React.ReactNode;
   action?: React.ReactNode;
+  showAccentDash?: boolean;
+  fullBleed?: boolean;
   className?: string;
 }
 
-export function ModuleHeroBanner({
+export function MemphisHeroBanner({
   title,
   description,
   kicker,
+  icon,
   badge,
   action,
+  showAccentDash = true,
+  fullBleed = true,
   className,
-}: ModuleHeroBannerProps) {
+}: MemphisHeroBannerProps) {
+  const clipId = useId();
+
   return (
     <section
       className={cn(
-        "relative overflow-hidden rounded-2xl bg-[#FFD600] border border-[#E5C200] px-6 py-5 sm:px-8 sm:py-6 text-[#172033] shadow-[0_2px_10px_rgba(23,32,51,0.05)]",
+        "memphis-hero-preserve relative overflow-hidden bg-[#FFD600] border-b border-[#E5C200] text-[#172033] shadow-none",
+        fullBleed ? "memphis-hero-bleed rounded-none" : "rounded-2xl border",
         className
       )}
     >
-      {/* Flat Geometric Memphis Decoration (Right-Center, Pointer-Events None) */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 360 150"
-        fill="none"
-        className="pointer-events-none absolute right-[18%] sm:right-[22%] top-0 h-full w-[260px] sm:w-[320px] opacity-95 select-none hidden md:block"
-        preserveAspectRatio="xMidYMid slice"
-      >
-        {/* Cobalt Quarter Circle */}
-        <path d="M 60 0 A 75 75 0 0 0 135 75 L 135 0 Z" fill="#1769E8" />
-        {/* White / Ivory Block */}
-        <rect x="135" y="0" width="60" height="75" fill="#FFF9EF" />
-        {/* Diagonal Ink Stripes inside white block */}
-        <g clipPath="url(#memphis-stripe-clip)">
-          <line x1="130" y1="12" x2="170" y2="-28" stroke="#172033" strokeWidth="7" />
-          <line x1="130" y1="30" x2="188" y2="-28" stroke="#172033" strokeWidth="7" />
-          <line x1="130" y1="48" x2="206" y2="-28" stroke="#172033" strokeWidth="7" />
-          <line x1="130" y1="66" x2="215" y2="-19" stroke="#172033" strokeWidth="7" />
-          <line x1="136" y1="78" x2="215" y2="-1" stroke="#172033" strokeWidth="7" />
-          <line x1="154" y1="78" x2="215" y2="17" stroke="#172033" strokeWidth="7" />
-          <line x1="172" y1="78" x2="215" y2="35" stroke="#172033" strokeWidth="7" />
-        </g>
-        <defs>
-          <clipPath id="memphis-stripe-clip">
-            <rect x="135" y="0" width="60" height="75" />
-          </clipPath>
-        </defs>
-        {/* Deep Ink Square */}
-        <rect x="108" y="75" width="42" height="75" fill="#172033" />
-        {/* Sunburst Circle in lower center */}
-        <circle cx="174" cy="112" r="24" fill="#FFD600" stroke="#FFF9EF" strokeWidth="6" />
-        {/* Coral Semi-Circle */}
-        <path d="M 195 0 A 68 68 0 0 1 195 136 Z" fill="#F04438" />
-        {/* Dotted Grid */}
-        {[0, 1, 2, 3, 4].map((col) =>
-          [0, 1, 2, 3].map((row) => (
-            <circle
-              key={`dot-${col}-${row}`}
-              cx={268 + col * 14}
-              cy={58 + row * 14}
-              r="2.2"
-              fill="#172033"
-            />
-          ))
-        )}
-      </svg>
-
-      {/* Content Layer */}
-      <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-xl space-y-1.5">
+      {/* Zero-Collision 3-Zone Flex Layout: Left Title/Sub | Middle Geometric Art | Right Actions */}
+      <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between px-5 py-5 sm:px-7 sm:py-6 lg:px-8">
+        {/* Left Zone */}
+        <div className="min-w-0 flex-1 max-w-2xl space-y-1.5">
           {kicker && (
-            <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#172033]/75">
+            <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#172033]/80">
               {kicker}
             </span>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl sm:text-[32px] font-extrabold tracking-tight text-[#172033] leading-none">
+            {icon && (
+              <span className="inline-flex items-center justify-center text-[#172033] shrink-0">
+                {icon}
+              </span>
+            )}
+            <h1 className="text-[28px] sm:text-[34px] lg:text-[38px] font-black tracking-tight text-[#172033] leading-[1.08]">
               {title}
             </h1>
-            <span className="h-[5px] w-9 rounded-full bg-[#F04438] shrink-0" aria-hidden="true" />
-            {badge}
+            {showAccentDash && (
+              <span
+                className="h-[5px] w-10 rounded-full bg-[#F04438] shrink-0 self-end mb-1.5"
+                aria-hidden="true"
+              />
+            )}
+            {badge && <div className="shrink-0">{badge}</div>}
           </div>
           {description && (
-            <p className="text-xs sm:text-[13.5px] font-medium text-[#172033]/85 leading-snug pt-0.5">
+            <p className="text-[13px] sm:text-[14px] font-medium text-[#172033]/85 leading-snug pt-0.5">
               {description}
             </p>
           )}
         </div>
 
+        {/* Middle Zone: Dedicated non-overlapping track for Memphis Geometric SVG Artwork */}
+        <div
+          aria-hidden="true"
+          className="hidden lg:flex items-stretch justify-center shrink-0 pointer-events-none select-none -my-5 sm:-my-6 w-[240px] xl:w-[300px] overflow-hidden"
+        >
+          <svg
+            viewBox="0 0 320 132"
+            fill="none"
+            className="h-full w-full min-h-[112px]"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <defs>
+              <clipPath id={clipId}>
+                <rect x="96" y="0" width="60" height="66" />
+              </clipPath>
+            </defs>
+            {/* Cobalt Quarter Circle */}
+            <path d="M 28 0 A 68 68 0 0 0 96 68 L 96 0 Z" fill="#1769E8" />
+            {/* Ivory Block with Diagonal Ink Stripes */}
+            <rect x="96" y="0" width="60" height="66" fill="#FFFDF7" />
+            <g clipPath={`url(#${clipId})`}>
+              <line x1="90" y1="12" x2="132" y2="-30" stroke="#172033" strokeWidth="7" />
+              <line x1="90" y1="28" x2="148" y2="-30" stroke="#172033" strokeWidth="7" />
+              <line x1="90" y1="44" x2="164" y2="-30" stroke="#172033" strokeWidth="7" />
+              <line x1="90" y1="60" x2="172" y2="-22" stroke="#172033" strokeWidth="7" />
+              <line x1="98" y1="70" x2="172" y2="-4" stroke="#172033" strokeWidth="7" />
+              <line x1="114" y1="70" x2="172" y2="12" stroke="#172033" strokeWidth="7" />
+              <line x1="130" y1="70" x2="172" y2="28" stroke="#172033" strokeWidth="7" />
+            </g>
+            {/* Ink Navy Block */}
+            <rect x="68" y="66" width="44" height="66" fill="#172033" />
+            {/* Ivory lower square behind yellow circle */}
+            <rect x="112" y="66" width="44" height="66" fill="#FFFDF7" />
+            {/* Sunburst Yellow Circle */}
+            <circle cx="134" cy="99" r="20" fill="#FFD600" />
+            {/* Coral Semi-Circle */}
+            <path d="M 156 0 A 66 66 0 0 1 156 132 Z" fill="#F04438" />
+            {/* Dot Matrix */}
+            {[0, 1, 2, 3, 4].map((col) =>
+              [0, 1, 2, 3].map((row) => (
+                <circle
+                  key={`dot-${col}-${row}`}
+                  cx={236 + col * 14}
+                  cy={52 + row * 14}
+                  r="2.2"
+                  fill="#172033"
+                />
+              ))
+            )}
+          </svg>
+        </div>
+
+        {/* Right Zone: Opaque Action Buttons or Scope Dropdown */}
         {action && (
           <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
             {action}
@@ -117,15 +191,32 @@ export function ModuleHeroBanner({
   );
 }
 
-export type MemphisCornerVariant = "sunburst" | "cobalt" | "coral" | "stripes" | "mint";
+/** Backward-compatible alias for all admin pages */
+export const ModuleHeroBanner = MemphisHeroBanner;
+
+export type MemphisCornerVariant =
+  | "yellow"
+  | "blue"
+  | "coral"
+  | "stripes"
+  | "sunburst"
+  | "cobalt"
+  | "mint";
 
 export function MemphisCornerAccent({
-  variant = "sunburst",
+  variant = "yellow",
   className,
 }: {
   variant?: MemphisCornerVariant;
   className?: string;
 }) {
+  const normalized =
+    variant === "yellow"
+      ? "sunburst"
+      : variant === "blue"
+        ? "cobalt"
+        : variant;
+
   return (
     <svg
       aria-hidden="true"
@@ -136,19 +227,19 @@ export function MemphisCornerAccent({
         className
       )}
     >
-      {variant === "sunburst" && (
+      {normalized === "sunburst" && (
         <path d="M 14 0 A 42 42 0 0 0 56 42 L 56 0 Z" fill="#FFD600" />
       )}
-      {variant === "cobalt" && (
+      {normalized === "cobalt" && (
         <path d="M 14 0 A 42 42 0 0 0 56 42 L 56 0 Z" fill="#1769E8" />
       )}
-      {variant === "coral" && (
+      {normalized === "coral" && (
         <path d="M 14 0 A 42 42 0 0 0 56 42 L 56 0 Z" fill="#F04438" />
       )}
-      {variant === "mint" && (
-        <path d="M 14 0 A 42 42 0 0 0 56 42 L 56 0 Z" fill="#43A66B" />
+      {normalized === "mint" && (
+        <path d="M 14 0 A 42 42 0 0 0 56 42 L 56 0 Z" fill="#22A06B" />
       )}
-      {variant === "stripes" && (
+      {normalized === "stripes" && (
         <g>
           <line x1="16" y1="0" x2="56" y2="40" stroke="#172033" strokeWidth="5" />
           <line x1="30" y1="0" x2="56" y2="26" stroke="#172033" strokeWidth="5" />
@@ -156,6 +247,84 @@ export function MemphisCornerAccent({
         </g>
       )}
     </svg>
+  );
+}
+
+export interface MemphisCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  cornerAccent?: MemphisCornerVariant;
+  padded?: boolean;
+}
+
+export function MemphisCard({
+  cornerAccent,
+  padded = true,
+  className,
+  children,
+  ...props
+}: MemphisCardProps) {
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] shadow-none transition-colors hover:border-[#C9C0AC]",
+        padded && "p-5",
+        className
+      )}
+      {...props}
+    >
+      {cornerAccent && <MemphisCornerAccent variant={cornerAccent} />}
+      {children}
+    </div>
+  );
+}
+
+export interface MemphisFilterPillProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  active?: boolean;
+  activeTone?: "yellow" | "ink";
+  count?: number | string;
+  icon?: React.ReactNode;
+}
+
+export function MemphisFilterPill({
+  active = false,
+  activeTone = "yellow",
+  count,
+  icon,
+  className,
+  children,
+  ...props
+}: MemphisFilterPillProps) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30",
+        active
+          ? activeTone === "ink"
+            ? "bg-[#172033] text-[#FFFDF7] border border-[#172033]"
+            : "bg-[#FFD600] text-[#172033] border border-[#E5C200]"
+          : "bg-[#FFFDF7] text-[#172033] border border-[#DDD6C5] hover:border-[#C9C0AC] hover:bg-[#FAF4E6]",
+        className
+      )}
+      {...props}
+    >
+      {icon && <span className="shrink-0 inline-flex items-center">{icon}</span>}
+      <span>{children}</span>
+      {count !== undefined && (
+        <span
+          className={cn(
+            "inline-flex items-center justify-center rounded-full min-w-[20px] px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none",
+            active
+              ? activeTone === "ink"
+                ? "bg-white/20 text-[#FFFDF7]"
+                : "bg-[#172033]/12 text-[#172033]"
+              : "bg-[#F0E9D8] text-[#5C6475]"
+          )}
+        >
+          {count}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -197,7 +366,7 @@ export function KpiMetricCard({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_2px_rgba(23,32,51,0.04)] transition-colors hover:border-[#D4C9AC]",
+        "relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none transition-colors hover:border-[#C9C0AC]",
         className
       )}
     >
@@ -213,17 +382,17 @@ export function KpiMetricCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#5B6475] truncate">{label}</span>
+            <span className="text-xs font-semibold text-[#5C6475] truncate">{label}</span>
           </div>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#172033] tabular-nums leading-tight">
+            <span className="text-2xl sm:text-[28px] font-black tracking-tight text-[#172033] tabular-nums leading-tight">
               {value}
             </span>
             {trend && (
               <span
                 className={cn(
                   "text-xs font-bold tabular-nums",
-                  trendPositive ? "text-[#16A34A]" : "text-[#F04438]"
+                  trendPositive ? "text-[#22A06B]" : "text-[#F04438]"
                 )}
               >
                 {trend}
@@ -231,7 +400,7 @@ export function KpiMetricCard({
             )}
           </div>
           {subtitle && (
-            <span className="mt-0.5 block text-[11px] font-medium text-[#64748B] truncate">
+            <span className="mt-0.5 block text-[11px] font-medium text-[#5C6475] truncate">
               {subtitle}
             </span>
           )}
@@ -239,9 +408,9 @@ export function KpiMetricCard({
       </div>
 
       {typeof progressPercent === "number" && (
-        <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#F1ECE0]">
+        <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
           <div
-            className="h-full rounded-full bg-[#43A66B] transition-all duration-500"
+            className="h-full rounded-full bg-[#22A06B] transition-all duration-500"
             style={{ width: `${Math.max(0, Math.min(100, progressPercent))}%` }}
           />
         </div>
@@ -252,33 +421,43 @@ export function KpiMetricCard({
 
 export function SidebarMemphisFooter({ className }: { className?: string }) {
   return (
-    <div className={cn("relative overflow-hidden pt-4 mt-2", className)}>
-      <div className="relative flex items-end justify-between rounded-xl px-2 py-2">
-        {/* Bottom-left Memphis geometric cluster */}
+    <div className={cn("relative overflow-hidden pt-4 mt-3 -mx-3.5 -mb-3", className)}>
+      <div className="relative flex items-end justify-between pl-0 pr-4 pt-2 pb-0">
+        {/* Bottom-left Memphis geometric cluster bleeding cleanly into the corner */}
         <svg
           aria-hidden="true"
-          viewBox="0 0 96 76"
+          viewBox="0 0 116 92"
           fill="none"
-          className="h-[64px] w-[82px] -ml-3 -mb-3 shrink-0 select-none"
+          className="h-[84px] w-[108px] shrink-0 select-none block"
         >
-          <path d="M 0 0 L 42 0 A 42 42 0 0 1 0 42 Z" fill="#F04438" />
-          <path d="M 0 42 A 34 34 0 0 1 34 76 L 0 76 Z" fill="#1769E8" />
-          <circle cx="50" cy="64" r="22" fill="#FFD600" />
-          {[0, 1, 2].map((c) =>
-            [0, 1, 2].map((r) => (
-              <circle key={`sb-dot-${c}-${r}`} cx={46 + c * 9} cy={14 + r * 9} r="1.6" fill="#172033" />
+          {/* Coral quarter-circle top-left */}
+          <path d="M 0 0 L 48 0 A 48 48 0 0 1 0 48 Z" fill="#F04438" />
+          {/* Cobalt blue quarter-circle lower-left */}
+          <path d="M 0 44 A 48 48 0 0 1 48 92 L 0 92 Z" fill="#1769E8" />
+          {/* Sunburst yellow circle overlapping bottom */}
+          <circle cx="54" cy="78" r="28" fill="#FFD600" />
+          {/* Crisp 4x4 dot matrix */}
+          {[0, 1, 2, 3].map((c) =>
+            [0, 1, 2, 3].map((r) => (
+              <circle
+                key={`sb-dot-${c}-${r}`}
+                cx={54 + c * 10}
+                cy={14 + r * 10}
+                r="1.7"
+                fill="#172033"
+              />
             ))
           )}
         </svg>
 
-        <div className="text-right pr-1 pb-1">
-          <span className="block text-[10px] font-extrabold tracking-[0.06em] uppercase text-[#172033] leading-tight">
+        <div className="text-left pb-4 pl-1">
+          <span className="block text-[11px] font-black tracking-[0.04em] uppercase text-[#172033] leading-tight">
             SRM RMP
           </span>
-          <span className="block text-[10px] font-extrabold tracking-[0.06em] uppercase text-[#172033] leading-tight">
+          <span className="block text-[11px] font-black tracking-[0.04em] uppercase text-[#172033] leading-tight">
             SKETCH CLUB
           </span>
-          <span className="mt-1 inline-block h-[2px] w-6 rounded-full bg-[#172033]/60" />
+          <span className="mt-1.5 block h-[2px] w-7 rounded-full bg-[#172033]" />
         </div>
       </div>
     </div>

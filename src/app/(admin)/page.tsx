@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import { MemphisHeroBanner } from "@/components/theme/memphis-ui";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DashboardKpiRow, DashboardKpiMetrics } from "@/components/dashboard/kpi-cards";
@@ -59,7 +59,7 @@ export default async function AdminDashboardPage() {
       isConnected: true,
     };
 
-    const eventBreakdown = `${activeEventsCount} published/live · ${draftEventsCount} draft · ${completedEventsCount} completed`;
+    eventBreakdown = `${activeEventsCount} published/live · ${draftEventsCount} draft · ${completedEventsCount} completed`;
   } catch (err) {
     console.warn("[AdminDashboardPage] Metrics calculation fallback:", err);
     isConnected = false;
@@ -71,7 +71,7 @@ export default async function AdminDashboardPage() {
   return (
     <div className="flex flex-col space-y-6 pb-8 max-w-[1440px] mx-auto text-[#172033]">
       <span className="sr-only">SKETCHHUB WORKSPACE / OVERVIEW — Overview</span>
-      <ModuleHeroBanner
+      <MemphisHeroBanner
         title="Good things happen here."
         description={
           eventBreakdown
@@ -82,7 +82,7 @@ export default async function AdminDashboardPage() {
           isPreview || !isConnected ? (
             <Badge
               variant="outline"
-              className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]"
+              className="rounded-full px-3 py-1 text-[10px] uppercase font-bold bg-[#FFFDF7] border-[#172033]/20 text-[#172033]"
             >
               {isPreview ? "Preview Mode" : "Disconnected"}
             </Badge>
@@ -93,16 +93,16 @@ export default async function AdminDashboardPage() {
             <Button
               variant="default"
               size="default"
-              className="rounded-xl px-5 h-10 gap-2 text-xs sm:text-sm font-bold bg-[#172033] text-white hover:bg-[#24304A] shadow-sm"
+              className="rounded-xl px-5 h-10 gap-2 text-xs sm:text-sm font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] shadow-none"
             >
-              <Plus className="h-4 w-4 text-white shrink-0" />
+              <Plus className="h-4 w-4 text-[#FFFDF7] shrink-0 stroke-[2.5]" />
               <span>Create Event</span>
             </Button>
           </Link>
         }
       />
 
-      {/* Row 1: Five Monochromatic Statistics Cards */}
+      {/* Row 1: Five Flat Memphis KPI Cards (Balanced Responsive Grid) */}
       <DashboardKpiRow metrics={metrics} isPreview={isPreview} />
 
       {/* Row 2: Two-column Main Dashboard Content */}

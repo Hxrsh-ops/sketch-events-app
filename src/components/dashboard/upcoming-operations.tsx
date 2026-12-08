@@ -107,56 +107,56 @@ export function UpcomingOperations({
   }
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-[#E5E7E9] bg-white p-5 shadow-xs">
+    <div className="flex h-full flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none">
       <div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BellRing className="h-4 w-4 text-[#777E86]" />
-            <h3 className="text-sm font-semibold text-[#34383D]">
+            <BellRing className="h-4 w-4 stroke-[2] text-[#172033]" />
+            <h3 className="text-sm font-extrabold text-[#172033]">
               Operations Dispatch
             </h3>
           </div>
-          <span className="rounded-md bg-[#F6F7F8] border border-[#E5E7E9] px-2 py-0.5 text-[10px] font-medium text-[#858B93]">
+          <span className="rounded-full bg-[#FEF08A] border border-[#E5C200] px-2.5 py-0.5 text-[10px] font-bold text-[#172033]">
             {operations.length} Pending
           </span>
         </div>
 
         {/* Dispatch Items List */}
         {operations.length === 0 ? (
-          <div className="mt-4 rounded-lg border border-dashed border-[#E5E7E9] p-6 text-center text-xs text-[#858B93]">
+          <div className="mt-4 rounded-xl border border-dashed border-[#DDD6C5] bg-[#FFF9EF] p-6 text-center text-xs font-medium text-[#5C6475]">
             All operational queues clear. No immediate dispatches required.
           </div>
         ) : (
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-2.5">
             {operations.map((item) => (
               <div
                 key={item.id}
-                className="rounded-lg border border-[#E5E7E9] bg-[#F6F7F8] p-3 transition-colors hover:bg-[#EAECEF]"
+                className="rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] p-3 transition-colors hover:bg-[#F7F1E3]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#858B93]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6475]">
                     {item.event}
                   </span>
-                  <span className="rounded-md border border-[#E5E7E9] bg-white px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#34383D]">
+                  <span className="rounded-full border border-[#DDD6C5] bg-[#FFFDF7] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#172033]">
                     {item.priority}
                   </span>
                 </div>
 
-                <p className="mt-1 text-xs font-semibold text-[#34383D]">
+                <p className="mt-1 text-xs font-bold text-[#172033]">
                   {item.action}
                 </p>
 
-                <div className="mt-2 flex items-center justify-between text-[11px] text-[#858B93]">
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3 w-3 text-[#777E86]" />
+                <div className="mt-2 flex items-center justify-between text-[11px] text-[#5C6475]">
+                  <span className="flex items-center gap-1 font-medium">
+                    <Clock className="h-3 w-3 stroke-[2] text-[#5C6475]" />
                     {item.dueTime}
                   </span>
                   <Link
                     href={item.href}
-                    className="flex items-center gap-1 font-medium text-[#34383D] hover:underline"
+                    className="flex items-center gap-1 font-bold text-[#1769E8] hover:underline"
                   >
                     <span>{item.actionLabel || "Execute"}</span>
-                    <ArrowRight className="h-3 w-3" />
+                    <ArrowRight className="h-3 w-3 stroke-[2]" />
                   </Link>
                 </div>
               </div>
@@ -165,15 +165,15 @@ export function UpcomingOperations({
         )}
       </div>
 
-      <div className="mt-4 border-t border-[#E5E7E9] pt-3">
+      <div className="mt-4 border-t border-[#E8E1D1] pt-3">
         <Link href="/attendance">
           <Button
             variant="ghost"
             size="sm"
-            className="w-full justify-between h-8 text-xs font-medium text-[#858B93] hover:text-[#34383D] hover:bg-[#F6F7F8] rounded-lg px-2"
+            className="w-full justify-between h-8 text-xs font-bold text-[#5C6475] hover:text-[#172033] hover:bg-[#F7F1E3] rounded-xl px-2.5"
           >
             <span>View All Operational Queues</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#777E86]" />
+            <ArrowRight className="h-3.5 w-3.5 stroke-[2] text-[#5C6475]" />
           </Button>
         </Link>
       </div>

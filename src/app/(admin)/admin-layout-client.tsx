@@ -33,11 +33,13 @@ export function AdminLayoutClient({
       />
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0 overflow-x-hidden">
+      <div className="flex flex-1 flex-col min-w-0">
         <Topbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 px-5 py-6 md:px-7 md:py-7 lg:px-8 max-w-[1560px] w-full mx-auto">
-          {children}
-        </main>
+        <div className="admin-shell-canvas flex-1 w-full">
+          <main className="px-5 pt-6 pb-8 md:px-7 lg:px-8 w-full">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

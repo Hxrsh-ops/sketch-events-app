@@ -77,49 +77,49 @@ export function OrganizerActivity({
   }
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-[#E5E7E9] bg-white p-5 shadow-xs">
+    <div className="flex h-full flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none">
       <div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <UserCheck className="h-4 w-4 text-[#777E86]" />
-            <h3 className="text-sm font-semibold text-[#34383D]">
+            <UserCheck className="h-4 w-4 stroke-[2] text-[#172033]" />
+            <h3 className="text-sm font-extrabold text-[#172033]">
               Recent Activity &amp; Duty Leads
             </h3>
           </div>
-          <span className="text-[10px] font-medium text-[#858B93]">
+          <span className="rounded-full bg-[#F4EDE0] border border-[#DDD6C5] px-2.5 py-0.5 text-[10px] font-bold text-[#172033] tabular-nums">
             {dutyRoster.length} Assigned
           </span>
         </div>
 
         {/* Member List with Initials-based Avatars */}
         {dutyRoster.length === 0 ? (
-          <div className="mt-4 rounded-lg border border-dashed border-[#E5E7E9] p-6 text-center text-xs text-[#858B93]">
+          <div className="mt-4 rounded-xl border border-dashed border-[#DDD6C5] bg-[#FFF9EF] p-6 text-center text-xs font-medium text-[#5C6475]">
             No operations duty leads assigned yet.
           </div>
         ) : (
-          <div className="mt-4 flex flex-col divide-y divide-[#E5E7E9]">
+          <div className="mt-4 flex flex-col divide-y divide-[#E8E1D1]">
             {dutyRoster.map((member, idx) => (
               <div
                 key={idx}
                 className="flex items-center justify-between py-2.5"
               >
                 <div className="flex items-center gap-2.5">
-                  <Avatar className="h-7 w-7 border border-[#E5E7E9] bg-[#E3E5E8]">
-                    <AvatarFallback className="bg-[#E3E5E8] text-[#34383D] text-[10px] font-semibold">
+                  <Avatar className="h-8 w-8 border border-[#DDD6C5] bg-[#172033]">
+                    <AvatarFallback className="bg-[#172033] text-[#FFFDF7] text-[10px] font-bold">
                       {member.initials}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col">
-                    <span className="text-xs font-semibold text-[#34383D]">
+                    <span className="text-xs font-bold text-[#172033]">
                       {member.name}
                     </span>
-                    <span className="text-[11px] text-[#858B93]">
+                    <span className="text-[11px] font-medium text-[#5C6475]">
                       {member.role}
                     </span>
                   </div>
                 </div>
 
-                <span className="rounded-md bg-[#F6F7F8] border border-[#E5E7E9] px-2 py-0.5 text-[10px] font-medium text-[#858B93] line-clamp-1 max-w-[120px]">
+                <span className="rounded-full bg-[#FFF9EF] border border-[#DDD6C5] px-2.5 py-0.5 text-[10px] font-semibold text-[#5C6475] line-clamp-1 max-w-[130px]">
                   {member.assignment}
                 </span>
               </div>
@@ -128,9 +128,9 @@ export function OrganizerActivity({
         )}
       </div>
 
-      <div className="mt-4 border-t border-[#E5E7E9] pt-2.5 flex items-center justify-between text-[11px] text-[#858B93]">
-        <span>Administrative Coverage</span>
-        <span className="font-medium text-[#34383D]">
+      <div className="mt-4 border-t border-[#E8E1D1] pt-2.5 flex items-center justify-between text-[11px] text-[#5C6475]">
+        <span className="font-medium">Administrative Coverage</span>
+        <span className="font-bold text-[#172033]">
           {dutyRoster.length} Team {dutyRoster.length === 1 ? "Member" : "Members"}
         </span>
       </div>
