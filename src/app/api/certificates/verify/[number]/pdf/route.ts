@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import QRCode from "qrcode";
+import { getAppEnv } from "@/lib/env";
 import { SketchRepository } from "@/lib/supabase/repository";
 
 export const runtime = "nodejs";
@@ -104,7 +105,7 @@ export async function GET(
     });
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+      const baseUrl = getAppEnv().appUrl;
       const verifyUrl = `${baseUrl.replace(/\/+$/, "")}/certificates/verify/${encodeURIComponent(cleanNumber)}`;
       const qrPngBuffer = await QRCode.toBuffer(verifyUrl, {
         type: "png",

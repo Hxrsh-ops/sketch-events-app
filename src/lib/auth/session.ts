@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getAppEnv } from "@/lib/env";
 import { AdminRole, AdminUser } from "@/types";
-import { MOCK_ADMIN_USER } from "@/lib/mock-data";
 import { verifySignedSessionToken } from "@/lib/auth/temporary-admin";
 import { PREVIEW_SESSION_COOKIE } from "@/lib/auth/constants";
 export { PREVIEW_SESSION_COOKIE };
@@ -73,29 +72,13 @@ export const verifyAdminSession = cache(async function verifyAdminSession(): Pro
       };
     }
 
-    try {
-      const parsed = JSON.parse(decodeURIComponent(previewCookie.value));
-      return {
-        isAuthenticated: true,
-        isAdmin: true,
-        user: {
-          id: parsed.id || MOCK_ADMIN_USER.id,
-          name: parsed.name || MOCK_ADMIN_USER.name,
-          email: parsed.email || MOCK_ADMIN_USER.email,
-          role: (parsed.role as AdminRole) || "master_admin",
-          avatarUrl: parsed.avatarUrl || MOCK_ADMIN_USER.avatarUrl,
-        },
-        isPreview: true,
-      };
-    } catch {
-      return {
-        isAuthenticated: false,
-        isAdmin: false,
-        user: null,
-        error: "INVALID_SESSION_TOKEN",
-        isPreview: true,
-      };
-    }
+    return {
+      isAuthenticated: false,
+      isAdmin: false,
+      user: null,
+      error: "INVALID_SESSION_TOKEN",
+      isPreview: true,
+    };
   }
 
   // 2. Production Mode: Real Supabase Auth & Profile Verification

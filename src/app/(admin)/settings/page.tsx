@@ -27,16 +27,6 @@ import { AccessDenied } from "@/components/auth/access-denied";
 
 export default function SettingsPage() {
   const { user } = useAuth();
-
-  if (user && user.role !== "master_admin") {
-    return (
-      <AccessDenied
-        currentRole={user.role}
-        requiredRoles={["master_admin"]}
-        moduleName="System Settings & Infrastructure"
-      />
-    );
-  }
   const [audioFeedback, setAudioFeedback] = useState(true);
   const [autoAdvanceScan, setAutoAdvanceScan] = useState(true);
   const [gracePeriod, setGracePeriod] = useState("30");
@@ -113,6 +103,16 @@ export default function SettingsPage() {
       if (storedCap) setDefaultCapacity(storedCap);
     }
   }, []);
+
+  if (user && user.role !== "master_admin") {
+    return (
+      <AccessDenied
+        currentRole={user.role}
+        requiredRoles={["master_admin"]}
+        moduleName="System Settings & Infrastructure"
+      />
+    );
+  }
 
   const handleSavePreferences = (e: React.FormEvent) => {
     e.preventDefault();

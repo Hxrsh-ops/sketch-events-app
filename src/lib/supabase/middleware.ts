@@ -2,18 +2,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getAppEnv } from "@/lib/env";
 import { PREVIEW_SESSION_COOKIE } from "@/lib/auth/constants";
+import { sanitizeInternalRedirect } from "@/lib/auth/redirect";
 
-/**
- * Validates that redirect destination is a relative path to prevent open redirects.
- */
-function sanitizeRedirect(dest: string | null): string {
-  if (!dest) return "/";
-  // Must start with '/' and must not start with '//' (protocol-relative URLs)
-  if (dest.startsWith("/") && !dest.startsWith("//")) {
-    return dest;
-  }
-  return "/";
-}
+const STATIC_ASSET_EXT_REGEX =
+  /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|mjs|woff2?|ttf|map|txt|xml|webmanifest)$/i;
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -37,7 +29,7 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/sketch-logo.png") ||
     pathname.startsWith("/assets/") ||
-    pathname.includes(".");
+    STATIC_ASSET_EXT_REGEX.test(pathname);
 
   const env = getAppEnv();
 
@@ -74,7 +66,7 @@ export async function updateSession(request: NextRequest) {
       request.nextUrl.searchParams.has("signed_out");
 
     if (hasPreviewSession && isLoginPage && !hasErrorParam) {
-      const redirectParam = sanitizeRedirect(request.nextUrl.searchParams.get("redirect"));
+      const redirectParam = sanitizeInternalRedirect(request.nextUrl.searchParams.get("redirect"));
       const dashUrl = request.nextUrl.clone();
       dashUrl.pathname = redirectParam;
       dashUrl.searchParams.delete("redirect");
@@ -163,7 +155,7 @@ export async function updateSession(request: NextRequest) {
         .maybeSingle();
 
       if (profile && profile.role) {
-        const redirectParam = sanitizeRedirect(request.nextUrl.searchParams.get("redirect"));
+        const redirectParam = sanitizeInternalRedirect(request.nextUrl.searchParams.get("redirect"));
         const dashUrl = request.nextUrl.clone();
         dashUrl.pathname = redirectParam;
         dashUrl.searchParams.delete("redirect");

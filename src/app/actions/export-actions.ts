@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { verifyAdminSession } from "@/lib/auth/session";
+import { hasPermission } from "@/lib/auth/permissions";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { ActionResult } from "@/app/actions/event-actions";
 
@@ -30,6 +31,14 @@ export async function exportRosterDataAction(
       };
     }
 
+    if (!hasPermission(session.user.role, "exports:download")) {
+      return {
+        success: false,
+        error: "FORBIDDEN",
+        message: "You do not have permission to export event records.",
+      };
+    }
+
     const parseResult = ExportDataSchema.safeParse(rawData);
     if (!parseResult.success) {
       return {
@@ -40,6 +49,13 @@ export async function exportRosterDataAction(
     }
 
     const { dataset, eventId } = parseResult.data;
+    if (dataset === "audit" && !hasPermission(session.user.role, "audit:view")) {
+      return {
+        success: false,
+        error: "FORBIDDEN",
+        message: "You do not have permission to export audit logs.",
+      };
+    }
     const scopedEventId = eventId && eventId !== "all" ? eventId : undefined;
 
     let records: Record<string, unknown>[] = [];
