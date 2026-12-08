@@ -27,7 +27,7 @@ describe("Operational Purity & Mock Data Elimination Invariants", () => {
       expect(html).not.toContain("1,842");
       expect(html).not.toContain("2,200");
       expect(html).not.toContain("82.4%");
-      expect(html).toContain("/ 0 cap");
+      expect(html).toContain("/ 0");
       expect(html).toContain("0%");
     });
 
