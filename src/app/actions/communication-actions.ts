@@ -12,10 +12,12 @@ import QRCode from "qrcode";
 import { generateTicketBearerToken } from "@/lib/ticket/rotating-qr";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { EmailOutboxWorker } from "@/lib/email/worker";
+import { getAppEnv } from "@/lib/env";
 
 const BatchRedispatchPassesSchema = z.object({
   eventId: z.string().min(1, "Event identifier is required"),
   recipientEmail: z.string().email().optional(),
+  registrationId: z.string().trim().min(1).optional(),
 });
 
 export type BatchRedispatchPassesInput = z.infer<typeof BatchRedispatchPassesSchema>;
@@ -425,7 +427,7 @@ export async function batchRedispatchPassesAction(
       };
     }
 
-    const { eventId, recipientEmail } = parseResult.data;
+    const { eventId, recipientEmail, registrationId } = parseResult.data;
 
     const event = await SketchRepository.getEventById(eventId);
     if (!event) {
@@ -437,22 +439,34 @@ export async function batchRedispatchPassesAction(
     }
 
     const allParticipants = await SketchRepository.listParticipants({ eventId });
-    const targetParticipants = recipientEmail
-      ? allParticipants.filter((p) => p.email.toLowerCase().trim() === recipientEmail.toLowerCase().trim())
+    const targetParticipants = registrationId
+      ? allParticipants.filter(
+          (p) =>
+            p.status !== "cancelled" &&
+            (p.id === registrationId || p.registrationId === registrationId)
+        )
+      : recipientEmail
+      ? allParticipants.filter(
+          (p) =>
+            p.status !== "cancelled" &&
+            p.email.toLowerCase().trim() === recipientEmail.toLowerCase().trim()
+        )
       : allParticipants.filter((p) => p.status !== "cancelled");
 
     if (targetParticipants.length === 0) {
       return {
         success: false,
         error: "NO_RECIPIENTS",
-        message: recipientEmail
+        message: registrationId
+          ? `No confirmed registration found for ID "${registrationId}".`
+          : recipientEmail
           ? `No confirmed registration found for email "${recipientEmail}".`
           : "No confirmed attendees found for this event.",
       };
     }
 
     // Determine canonical app URL
-    let appUrl = "https://sketchhub-liard.vercel.app";
+    let appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
     try {
       const headerList = await headers();
       const host = headerList.get("x-forwarded-host") || headerList.get("host");
@@ -501,7 +515,7 @@ export async function batchRedispatchPassesAction(
       };
 
       if (supabase && typeof supabase.from === "function") {
-        await supabase.from("communications_outbox").insert({
+        const { error: insertErr } = await supabase.from("communications_outbox").insert({
           event_id: eventId,
           recipient_email: p.email,
           recipient_name: p.name,
@@ -512,6 +526,14 @@ export async function batchRedispatchPassesAction(
           attempts: 0,
           scheduled_at: new Date().toISOString(),
         });
+
+        if (insertErr) {
+          return {
+            success: false,
+            error: "OUTBOX_INSERT_FAILED",
+            message: `Failed to queue pass for ${p.email}: ${insertErr.message}`,
+          };
+        }
       }
     }
 

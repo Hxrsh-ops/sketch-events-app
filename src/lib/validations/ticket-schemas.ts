@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { uuidString } from "@/lib/validations/identifiers";
 
 /**
  * Ticket Layout Categories
@@ -180,15 +181,7 @@ export const TicketDesignDataSchema = z.object({
 
 export type TicketDesignData = z.infer<typeof TicketDesignDataSchema>;
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Matches any valid 8-4-4-4-12 PostgreSQL UUID (including deterministic seeded UUIDs
- * such as 77777777-7777-7777-7777-777777770001 that fail strict RFC 4122 nibble checks).
- */
-export function uuidString(message: string) {
-  return z.string().trim().regex(UUID_PATTERN, message);
-}
+export { uuidString };
 
 /**
  * Template Action Schemas
