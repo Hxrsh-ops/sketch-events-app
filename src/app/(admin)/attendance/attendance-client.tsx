@@ -157,6 +157,8 @@ export default function AttendanceClient({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<number | null>(null);
+  const isVerifyingRef = useRef(false);
+  const lastScannedRef = useRef<{ code: string; at: number } | null>(null);
 
   const [scanOutcome, setScanOutcome] = useState<ScanOutcome>({
     status: "idle",
@@ -263,10 +265,11 @@ export default function AttendanceClient({
           // @ts-expect-error - BarcodeDetector might not be in standard TypeScript lib
           const barcodeDetector = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "ean_13"] });
           scanIntervalRef.current = window.setInterval(async () => {
+            if (isVerifyingRef.current) return;
             if (videoRef.current && videoRef.current.readyState >= 2) {
               try {
                 const barcodes = await barcodeDetector.detect(videoRef.current);
-                if (barcodes.length > 0) {
+                if (barcodes.length > 0 && !isVerifyingRef.current) {
                   const rawValue = barcodes[0].rawValue;
                   handleCodeDetected(rawValue, "camera");
                 }
@@ -322,8 +325,19 @@ export default function AttendanceClient({
     method: "camera" | "manual" | "simulation" = "manual"
   ) => {
     const trimmedCode = code.trim();
-    if (!trimmedCode) return;
+    if (!trimmedCode || isVerifyingRef.current) return;
 
+    if (
+      method === "camera" &&
+      lastScannedRef.current &&
+      lastScannedRef.current.code === trimmedCode &&
+      Date.now() - lastScannedRef.current.at < 3000
+    ) {
+      return;
+    }
+
+    isVerifyingRef.current = true;
+    lastScannedRef.current = { code: trimmedCode, at: Date.now() };
     setIsVerifyingQr(true);
     try {
 
@@ -578,6 +592,7 @@ export default function AttendanceClient({
         return updated;
       });
     } finally {
+      isVerifyingRef.current = false;
       setIsVerifyingQr(false);
     }
   };
@@ -1005,7 +1020,7 @@ export default function AttendanceClient({
               {/* Camera active status watermark + live scan feedback HUD */}
               {isCameraActive && (
                 <div className="absolute bottom-3 left-4 right-4 z-10 flex items-center justify-between gap-2 text-[11px] font-mono">
-                  <div className="flex items-center gap-2 text-white/80 bg-black/55 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                  <div className="flex items-center gap-2 text-white/80 bg-black/55 backdrop-blur-[2px] px-2.5 py-1 rounded-full">
                     <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
                     <span>{isVerifyingQr ? "VERIFYING PASS..." : "LIVE SCANNER ACTIVE"}</span>
                   </div>

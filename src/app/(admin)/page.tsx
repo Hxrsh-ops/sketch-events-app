@@ -17,6 +17,7 @@ export default async function AdminDashboardPage() {
   let events: any[] = [];
   let participants: any[] = [];
   let admins: any[] = [];
+  let eventBreakdown: string | null = null;
 
   try {
     const [fetchedEvents, fetchedParticipants, certs, fetchedAdmins] = await Promise.all([
@@ -41,18 +42,22 @@ export default async function AdminDashboardPage() {
     const activeEventsCount = events.filter(
       (e) => e.lifecycle === "published" || e.lifecycle === "live"
     ).length;
+    const draftEventsCount = events.filter((e) => e.lifecycle === "draft").length;
+    const completedEventsCount = events.filter((e) => e.lifecycle === "completed").length;
     const certificatesIssued = certs.length;
 
     metrics = {
       totalRegistrations,
-      totalCapacity: totalCapacity > 0 ? totalCapacity : (isPreview ? 2200 : totalCapacity),
-      checkInConversion: totalRegistrations > 0 ? checkInConversion : (isPreview ? 82.4 : 0),
-      activeEventsCount: activeEventsCount > 0 ? activeEventsCount : (isPreview ? events.length : activeEventsCount),
-      certificatesIssued: certificatesIssued > 0 ? certificatesIssued : (isPreview ? 620 : 0),
+      totalCapacity,
+      checkInConversion,
+      activeEventsCount,
+      certificatesIssued,
       participantsCount: participants.length > 0 ? participants.length : totalRegistrations,
       upcomingEventsCount: activeEventsCount,
       isConnected: true,
     };
+
+    const eventBreakdown = `${activeEventsCount} published/live · ${draftEventsCount} draft · ${completedEventsCount} completed`;
   } catch (err) {
     console.warn("[AdminDashboardPage] Metrics calculation fallback:", err);
     isConnected = false;
@@ -62,25 +67,33 @@ export default async function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-8 max-w-[1400px] mx-auto text-[#17191C]">
+    <div className="flex flex-col space-y-6 pb-8 max-w-[1400px] mx-auto text-[#17191C] dark:text-[#F1F3F5]">
       {/* Header: Breadcrumb, Main Heading, Subtitle & Create Event Action */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
+          <span className="text-[11px] font-semibold tracking-wider text-[#5B616A] dark:text-[#9CA3AF] uppercase">
             SKETCHHUB WORKSPACE / OVERVIEW
           </span>
-          <div className="flex items-center gap-2.5 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
+          <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
               Overview
             </h1>
             <Badge
               variant="outline"
-              className="text-[10px] uppercase font-semibold bg-white border-[#E5E7E9] text-[#777E86]"
+              className="text-[10px] uppercase font-semibold bg-white dark:bg-[#1B1F26] border-[#E5E7E9] dark:border-[#2A303B] text-[#5B616A] dark:text-[#9CA3AF]"
             >
               {isPreview ? "Preview Mode" : isConnected ? "Production Live" : "Disconnected"}
             </Badge>
+            {eventBreakdown && (
+              <Badge
+                variant="outline"
+                className="text-[10px] font-medium bg-white dark:bg-[#1B1F26] border-[#E5E7E9] dark:border-[#2A303B] text-[#5B616A] dark:text-[#9CA3AF]"
+              >
+                {eventBreakdown}
+              </Badge>
+            )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#858B93]">
+          <p className="mt-1 text-xs sm:text-sm text-[#5B616A] dark:text-[#9CA3AF]">
             Event operations, registrations, attendance, and certificates from connected platform data.
           </p>
         </div>
@@ -90,9 +103,9 @@ export default async function AdminDashboardPage() {
             <Button
               variant="default"
               size="default"
-              className="rounded-lg px-4 sm:px-5 h-9 sm:h-10 gap-2 text-xs sm:text-sm font-semibold bg-[#17191C] text-white hover:bg-[#25292F] shadow-xs"
+              className="rounded-lg px-4 sm:px-5 h-11 gap-2 text-xs sm:text-sm font-semibold bg-[#17191C] dark:bg-white text-white dark:text-[#111827] hover:bg-[#25292F] dark:hover:bg-[#E5E7EB] shadow-xs"
             >
-              <Plus className="h-4 w-4 text-white/80" />
+              <Plus className="h-4 w-4 text-white/80 dark:text-[#111827]/80" />
               <span>Create Event</span>
             </Button>
           </Link>

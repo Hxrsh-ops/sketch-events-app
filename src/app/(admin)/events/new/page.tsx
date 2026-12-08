@@ -1386,7 +1386,7 @@ export default function NewEventPage() {
                             style={{ objectPosition: formData.directoryImageFocalPoint || formData.focalPoint }}
                             className="h-full w-full object-cover"
                           />
-                          <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 text-[9px] font-bold text-white uppercase backdrop-blur-xs">
+                          <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 text-[9px] font-bold text-white uppercase backdrop-blur-[2px]">
                             {formData.category}
                           </div>
                           <div className="absolute bottom-2 left-2 right-2 text-white">
@@ -1474,7 +1474,7 @@ export default function NewEventPage() {
                             </span>
                           </div>
                           <div className="w-14 h-16 rounded border border-black bg-white p-0.5 rotate-2 shrink-0 shadow-xs">
-                            <div className="relative h-10 w-full overflow-hidden rounded-xs bg-retro-yellow/30">
+                            <div className="relative h-10 w-full overflow-hidden rounded-sm bg-retro-yellow/30">
                               <img
                                 src={formData.heroCardConfig.polaroidUrl || formData.directoryImage || formData.heroImage || CURATED_POSTERS[0].url}
                                 alt="Polaroid"
@@ -1916,7 +1916,7 @@ export default function NewEventPage() {
 
       {/* Published Preview Modal */}
       {isPublishedPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
           <div className="w-full max-w-md rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-2xl space-y-4 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315]">
               <Check className="h-8 w-8 stroke-[3]" />
