@@ -61,6 +61,18 @@ import { TicketDesignData, CanvasElement } from "@/lib/validations/ticket-schema
 import { UnifiedTicketCard } from "@/components/ticket/unified-ticket-card";
 import { generateUnifiedTicketSvg } from "@/lib/ticket/ticket-renderer";
 import { ColorPickerField } from "@/components/ui/circular-color-picker";
+import {
+  computeSmartSnaps,
+  alignElementToCanvas,
+  AlignmentAction,
+  SnapGuide,
+} from "@/components/studio-core/snap-engine";
+import { evaluateContrast, blendHexColors } from "@/components/studio-core/contrast-guard";
+import { extractPaletteFromImageUrl } from "@/components/studio-core/palette-extractor";
+import { useStudioKeyboard } from "@/components/studio-core/use-studio-keyboard";
+import { FloatingAlignBar } from "@/components/studio-core/floating-align-bar";
+import { SnapGuidesOverlay } from "@/components/studio-core/snap-guides-overlay";
+import { TICKET_STUDIO_PRESETS } from "@/components/studio-core/studio-presets";
 
 interface StudioClientProps {
   initialTemplates: TicketTemplate[];
@@ -310,15 +322,62 @@ export default function StudioClient({
 
   // Sample Preview Values state
   const [sampleData, setSampleData] = useState({
-    eventTitle: "Annual Design & Tech Summit 2026",
-    attendeeName: "Aditi Rao",
+    eventTitle: initialEvents[0]?.title || "Annual Design & Tech Summit 2026",
+    attendeeName: "Aarav Sharma",
     ticketNumber: "TKT-2026-8849-GL",
     teamName: "CodeCraft Orbit",
-    venue: "University Central Auditorium, Zone 1",
-    startDate: "2026-11-21T10:00:00Z",
-    category: "KEYNOTE & SHOWCASE",
+    venue: initialEvents[0]?.venue || "University Central Auditorium, Zone 1",
+    startDate: initialEvents[0]?.startDate || "2026-11-21T10:00:00Z",
+    category: (initialEvents[0]?.category || "KEYNOTE & SHOWCASE").toUpperCase(),
     status: "CONFIRMED",
   });
+  const [contextEventId, setContextEventId] = useState<string>(initialEvents[0]?.id || "");
+  const [isMatchingPalette, setIsMatchingPalette] = useState(false);
+
+  const handleSelectContextEvent = (evtId: string) => {
+    setContextEventId(evtId);
+    const evt = initialEvents.find((e) => e.id === evtId);
+    if (!evt) return;
+    setSampleData((prev) => ({
+      ...prev,
+      eventTitle: evt.title,
+      venue: evt.venue || prev.venue,
+      startDate: evt.startDate || prev.startDate,
+      category: (evt.category || "OFFICIAL EVENT").toUpperCase(),
+    }));
+  };
+
+  const handleMatchEventPosterPalette = async () => {
+    const evt = initialEvents.find((e) => e.id === contextEventId) || initialEvents[0];
+    const posterUrl = evt?.heroImage || evt?.posterUrl || evt?.directoryImage;
+    if (!posterUrl) {
+      setFeedback({ type: "error", text: "Selected event does not have an uploaded poster image yet." });
+      return;
+    }
+    setIsMatchingPalette(true);
+    try {
+      const palette = await extractPaletteFromImageUrl(posterUrl);
+      if (!palette) {
+        setFeedback({ type: "error", text: "Could not sample colors from this poster image (CORS or format)." });
+        return;
+      }
+      updateDesign((prev) => ({
+        ...prev,
+        theme: {
+          ...prev.theme,
+          background: palette.background,
+          surface: palette.surface,
+          accent: palette.accent,
+          textColor: palette.textColor,
+          secondaryTextColor: palette.secondaryTextColor,
+          borderColor: palette.borderColor,
+        },
+      }));
+      setFeedback({ type: "success", text: `Matched studio palette to "${evt.title}" poster!` });
+    } finally {
+      setIsMatchingPalette(false);
+    }
+  };
 
   const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
@@ -796,6 +855,66 @@ export default function StudioClient({
     }
   };
 
+  const handleAlignSelectedElement = (action: AlignmentAction) => {
+    if (!selectedElement || selectedElement.isLocked) return;
+    const stubW = design.stub?.stubWidth || 240;
+    const contentMaxX =
+      design.stub?.perforationPosition === "right"
+        ? Math.max(300, (design.canvas.width || 800) - stubW)
+        : design.canvas.width || 800;
+    const { x, y } = alignElementToCanvas({
+      x: selectedElement.x,
+      y: selectedElement.y,
+      width: selectedElement.width,
+      height: selectedElement.height,
+      action,
+      canvasWidth: design.canvas.width || 800,
+      canvasHeight: design.canvas.height || 380,
+      safeMargin: 28,
+      contentMaxX,
+    });
+    updateDesign((prev) => ({
+      ...prev,
+      elements: prev.elements.map((el) => (el.id === selectedElement.id ? { ...el, x, y } : el)),
+    }));
+  };
+
+  const handleNudgeSelectedElement = (dx: number, dy: number) => {
+    if (!selectedElement || selectedElement.isLocked) return;
+    const nextX = Math.max(0, Math.min((design.canvas.width || 800) - selectedElement.width, selectedElement.x + dx));
+    const nextY = Math.max(0, Math.min((design.canvas.height || 380) - selectedElement.height, selectedElement.y + dy));
+    updateDesign((prev) => ({
+      ...prev,
+      elements: prev.elements.map((el) =>
+        el.id === selectedElement.id ? { ...el, x: nextX, y: nextY } : el
+      ),
+    }));
+  };
+
+  const selectedElementContrast = useMemo(() => {
+    if (!selectedElement || !selectedElement.color) return null;
+    const effectiveBg = design.backgroundImage?.url
+      ? blendHexColors(
+          design.theme.background || "#111315",
+          design.backgroundImage.overlayColor || "#000000",
+          design.backgroundImage.overlayOpacity ?? 0.4
+        )
+      : design.theme.background || "#111315";
+    return evaluateContrast(selectedElement.color, effectiveBg);
+  }, [selectedElement, design.theme.background, design.backgroundImage]);
+
+  useStudioKeyboard({
+    enabled: editorMode === "visual",
+    hasSelection: Boolean(selectedElement),
+    isSelectedLocked: Boolean(selectedElement?.isLocked),
+    onNudge: handleNudgeSelectedElement,
+    onUndo: handleUndo,
+    onRedo: handleRedo,
+    onDuplicate: () => selectedElement && handleDuplicateElement(selectedElement.id),
+    onDelete: () => selectedElement && handleDeleteElement(selectedElement.id),
+    onDeselect: () => setSelectedElementId(null),
+  });
+
   return (
     <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#17191C]">
       {/* Top Header */}
@@ -930,24 +1049,70 @@ export default function StudioClient({
           </button>
         </div>
 
-        {/* Starter Layout Selector */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[#858B93]  font-medium hidden sm:inline">
-            Preset:
-          </span>
-          <select
-            value={design.theme.accent === "#E2B857" ? "cinematic-midnight" : design.theme.accent === "#38BDF8" ? "minimal-carbon" : design.theme.accent === "#10B981" ? "vip-emerald" : "electric-pulse"}
-            onChange={(e) => {
-              const preset = STARTER_TEMPLATES[e.target.value];
-              if (preset) updateDesign(() => preset);
-            }}
-            className="text-xs font-semibold bg-white  border border-[#E5E7E9]  rounded-xl px-3 py-1.5 text-[#34383D] "
-          >
-            <option value="cinematic-midnight">Cinematic Midnight Premiere</option>
-            <option value="minimal-carbon">Minimal Carbon Stub</option>
-            <option value="vip-emerald">VIP Emerald Gala</option>
-            <option value="electric-pulse">Modern Electric Pulse</option>
-          </select>
+        {/* Real-Event Live Context & Editorial Preset Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          {initialEvents.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-[#656B73] dark:text-[#9CA3AF] font-medium hidden sm:inline">
+                Event Preview:
+              </span>
+              <select
+                aria-label="Preview with live event data"
+                value={contextEventId}
+                onChange={(e) => handleSelectContextEvent(e.target.value)}
+                className="text-xs font-semibold bg-white dark:bg-[#1B1E21] border border-[#E5E7E9] dark:border-[#30353A] rounded-xl px-2.5 py-1.5 text-[#17191C] dark:text-[#F1F2F3] max-w-[180px]"
+              >
+                {initialEvents.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.title}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={isMatchingPalette}
+                onClick={handleMatchEventPosterPalette}
+                className="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border border-[#E5E7E9] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] text-[#17191C] dark:text-[#F1F2F3] hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] transition-colors flex items-center gap-1 disabled:opacity-50"
+                title="Extract palette from selected event poster"
+              >
+                <Sparkles className="h-3 w-3 text-amber-500" />
+                <span>{isMatchingPalette ? "Matching..." : "Match Poster"}</span>
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-[#656B73] dark:text-[#9CA3AF] font-medium hidden sm:inline">
+              Preset:
+            </span>
+            <select
+              aria-label="Select editorial ticket preset"
+              defaultValue=""
+              onChange={(e) => {
+                const v2Preset = TICKET_STUDIO_PRESETS.find((p) => p.id === e.target.value);
+                if (v2Preset) {
+                  updateDesign((prev) => ({
+                    ...v2Preset.design,
+                    backgroundImage: prev.backgroundImage,
+                    elements: v2Preset.design.elements.length > 0 ? v2Preset.design.elements : prev.elements,
+                  }));
+                  return;
+                }
+                const legacy = STARTER_TEMPLATES[e.target.value];
+                if (legacy) updateDesign(() => legacy);
+              }}
+              className="text-xs font-semibold bg-white dark:bg-[#1B1E21] border border-[#E5E7E9] dark:border-[#30353A] rounded-xl px-3 py-1.5 text-[#17191C] dark:text-[#F1F2F3]"
+            >
+              <option value="" disabled>
+                Choose Preset...
+              </option>
+              {TICKET_STUDIO_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — {p.tagline}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1533,7 +1698,39 @@ export default function StudioClient({
           </div>
 
           {/* Interactive Canvas Workspace */}
-          <div className="lg:col-span-8 p-6 sm:p-12 bg-[#0A0B0D] rounded-3xl border border-[#23272C] flex items-center justify-center overflow-auto min-h-[480px]">
+          <div className="lg:col-span-8 p-6 sm:p-10 bg-[#0A0B0D] rounded-3xl border border-[#23272C] flex flex-col items-center justify-center gap-4 overflow-auto min-h-[500px]">
+            {selectedElement && (
+              <FloatingAlignBar
+                elementLabel={selectedElement.bindingKey ? `{{${selectedElement.bindingKey}}}` : "Custom Layer"}
+                x={selectedElement.x}
+                y={selectedElement.y}
+                width={selectedElement.width}
+                height={selectedElement.height}
+                isLocked={Boolean(selectedElement.isLocked)}
+                contrast={selectedElementContrast}
+                onAlign={handleAlignSelectedElement}
+                onBringForward={() => handleBringForward(selectedElement.id)}
+                onSendBackward={() => handleSendBackward(selectedElement.id)}
+                onToggleLock={() =>
+                  updateDesign((prev) => ({
+                    ...prev,
+                    elements: prev.elements.map((el) =>
+                      el.id === selectedElement.id ? { ...el, isLocked: !el.isLocked } : el
+                    ),
+                  }))
+                }
+                onDuplicate={() => handleDuplicateElement(selectedElement.id)}
+                onDelete={() => handleDeleteElement(selectedElement.id)}
+                onAutoFixContrast={(suggestedHex) =>
+                  updateDesign((prev) => ({
+                    ...prev,
+                    elements: prev.elements.map((el) =>
+                      el.id === selectedElement.id ? { ...el, color: suggestedHex } : el
+                    ),
+                  }))
+                }
+              />
+            )}
             <div
               style={{
                 transform: `scale(${zoomLevel})`,
@@ -2304,11 +2501,12 @@ function InteractiveCanvas({
 }) {
   const isDraggingRef = useRef(false);
   const dragStartRef = useRef<{ startMouseX: number; startMouseY: number; startElX: number; startElY: number } | null>(null);
+  const [activeGuides, setActiveGuides] = useState<SnapGuide[]>([]);
 
   const handleElementMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
     e.stopPropagation();
     onSelectElement(el.id);
-    if (!onUpdateElementPosition) return;
+    if (!onUpdateElementPosition || el.isLocked) return;
 
     isDraggingRef.current = true;
     dragStartRef.current = {
@@ -2318,6 +2516,12 @@ function InteractiveCanvas({
       startElY: el.y,
     };
 
+    const stubW = design.stub?.stubWidth || 240;
+    const contentMaxX =
+      design.stub?.perforationPosition === "right"
+        ? Math.max(300, design.canvas.width - stubW)
+        : design.canvas.width;
+
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (!isDraggingRef.current || !dragStartRef.current) return;
       const dx = (moveEvent.clientX - dragStartRef.current.startMouseX) / zoomLevel;
@@ -2325,19 +2529,34 @@ function InteractiveCanvas({
 
       const rawX = dragStartRef.current.startElX + dx;
       const rawY = dragStartRef.current.startElY + dy;
-      // Snap to 5px grid
-      const snappedX = Math.round(rawX / 5) * 5;
-      const snappedY = Math.round(rawY / 5) * 5;
 
-      const clampedX = Math.max(0, Math.min(design.canvas.width - el.width, snappedX));
-      const clampedY = Math.max(0, Math.min(design.canvas.height - el.height, snappedY));
+      const snap = computeSmartSnaps({
+        active: { id: el.id, x: rawX, y: rawY, width: el.width, height: el.height },
+        siblings: design.elements.map((s) => ({
+          id: s.id,
+          x: s.x,
+          y: s.y,
+          width: s.width,
+          height: s.height,
+        })),
+        canvasWidth: design.canvas.width,
+        canvasHeight: design.canvas.height,
+        safeMargin: 28,
+        contentMaxX,
+        threshold: 6,
+      });
 
+      const clampedX = Math.max(0, Math.min(design.canvas.width - el.width, snap.x));
+      const clampedY = Math.max(0, Math.min(design.canvas.height - el.height, snap.y));
+
+      setActiveGuides(snap.guides);
       onUpdateElementPosition(el.id, clampedX, clampedY);
     };
 
     const handleMouseUp = () => {
       isDraggingRef.current = false;
       dragStartRef.current = null;
+      setActiveGuides([]);
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
     };
@@ -2402,14 +2621,25 @@ function InteractiveCanvas({
         </div>
       )}
 
-      {/* Safe Print Margins Guide */}
-      {showSafeMargins && (
-        <div className="absolute inset-4 border border-dashed border-emerald-500/30 rounded-xl pointer-events-none z-50">
-          <span className="absolute top-1 left-2 text-[8px] font-mono font-bold text-emerald-500/60 uppercase">
-            Safe Printable Boundary
-          </span>
-        </div>
-      )}
+      {/* Smart Snap Guides, Safe Print Margins & QR Quiet-Zone Overlay */}
+      <SnapGuidesOverlay
+        canvasWidth={design.canvas.width}
+        canvasHeight={design.canvas.height}
+        guides={activeGuides}
+        showSafeZones={showSafeMargins}
+        safeMargin={28}
+        qrSafeZone={
+          design.stub?.perforationPosition === "right"
+            ? {
+                x: design.canvas.width - (design.stub?.stubWidth || 240) + 16,
+                y: 28,
+                width: (design.stub?.stubWidth || 240) - 32,
+                height: design.canvas.height - 56,
+                label: "QR STUB SAFE ZONE",
+              }
+            : null
+        }
+      />
 
       {/* Render Canvas Elements with Dragging, Inline Edit & Resize */}
       {design.elements.map((el) => {

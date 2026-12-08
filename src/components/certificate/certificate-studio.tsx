@@ -55,6 +55,16 @@ import {
   saveActiveCertificateDesign,
 } from "@/lib/certificate/certificate-store";
 import { ColorPickerField } from "@/components/ui/circular-color-picker";
+import {
+  computeSmartSnaps,
+  alignElementToCanvas,
+  AlignmentAction,
+  SnapGuide,
+} from "@/components/studio-core/snap-engine";
+import { evaluateContrast } from "@/components/studio-core/contrast-guard";
+import { FloatingAlignBar } from "@/components/studio-core/floating-align-bar";
+import { SnapGuidesOverlay } from "@/components/studio-core/snap-guides-overlay";
+import { CERTIFICATE_STUDIO_PRESETS } from "@/components/studio-core/studio-presets";
 
 interface CertificateStudioProps {
   initialDesign?: CertificateDesignData;
@@ -80,6 +90,8 @@ export function CertificateStudio({
   const [selectedElementId, setSelectedElementId] = useState<string | null>("cert-recipient-name");
   const [zoomLevel, setZoomLevel] = useState<number>(0.9);
   const [showSyntheticData, setShowSyntheticData] = useState<boolean>(true);
+  const [showSafeMargins, setShowSafeMargins] = useState<boolean>(true);
+  const [activeGuides, setActiveGuides] = useState<SnapGuide[]>([]);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
@@ -170,6 +182,10 @@ export function CertificateStudio({
     });
     setHistoryIdx((prev) => prev + 1);
   }, [historyIdx]);
+
+  const updateDesign = (updater: (prev: CertificateDesignData) => CertificateDesignData) => {
+    commitDesignToHistory(updater(design));
+  };
 
   // Undo / Redo
   const handleUndo = useCallback(() => {
@@ -638,12 +654,28 @@ export function CertificateStudio({
       if (hasMovedRef.current) {
         const rawX = dragStartPosRef.current.elX + dx;
         const rawY = dragStartPosRef.current.elY + dy;
-        const snappedX = Math.round(rawX / 2) * 2;
-        const snappedY = Math.round(rawY / 2) * 2;
 
-        const clampedX = Math.max(0, Math.min(design.canvas.width - el.width, snappedX));
-        const clampedY = Math.max(0, Math.min(design.canvas.height - el.height, snappedY));
+        const snap = computeSmartSnaps({
+          active: { id: el.id, x: rawX, y: rawY, width: el.width, height: el.height },
+          siblings: design.elements
+            .filter((s) => s.isVisible !== false)
+            .map((s) => ({
+              id: s.id,
+              x: s.x,
+              y: s.y,
+              width: s.width,
+              height: s.height,
+            })),
+          canvasWidth: design.canvas.width,
+          canvasHeight: design.canvas.height,
+          safeMargin: 36,
+          threshold: 6,
+        });
 
+        const clampedX = Math.max(0, Math.min(design.canvas.width - el.width, snap.x));
+        const clampedY = Math.max(0, Math.min(design.canvas.height - el.height, snap.y));
+
+        setActiveGuides(snap.guides);
         setDesign((prev) => ({
           ...prev,
           elements: prev.elements.map((item) =>
@@ -656,6 +688,7 @@ export function CertificateStudio({
     const handleMouseUp = () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
+      setActiveGuides([]);
 
       if (hasMovedRef.current) {
         setDesign((current) => {
@@ -1842,7 +1875,53 @@ export function CertificateStudio({
               </Button>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <select
+                aria-label="Apply certificate studio preset"
+                defaultValue=""
+                onChange={(e) => {
+                  const preset = CERTIFICATE_STUDIO_PRESETS.find((p) => p.id === e.target.value);
+                  if (!preset?.patch?.theme) return;
+                  const nextTheme = preset.patch.theme;
+                  updateDesign((prev) => ({
+                    ...prev,
+                    theme: { ...prev.theme, ...nextTheme },
+                    elements: prev.elements.map((el) =>
+                      el.type === "text"
+                        ? {
+                            ...el,
+                            color:
+                              el.bindingKey === "recipient_name" || el.bindingKey === "event_title"
+                                ? nextTheme.textColor
+                                : nextTheme.accentColor,
+                          }
+                        : el
+                    ),
+                  }));
+                  setFeedback({ type: "success", text: `Applied "${preset.name}" editorial preset.` });
+                }}
+                className="text-xs font-semibold bg-white dark:bg-[#1B1E21] border border-[#E5E7EA] dark:border-[#30353A] rounded-xl px-2.5 py-1.5 text-[#17191C] dark:text-[#F1F2F3]"
+              >
+                <option value="" disabled>
+                  Editorial Presets...
+                </option>
+                {CERTIFICATE_STUDIO_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} — {p.tagline}
+                  </option>
+                ))}
+              </select>
+
+              <label className="flex items-center gap-1.5 text-xs text-[#8A9098] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showSafeMargins}
+                  onChange={(e) => setShowSafeMargins(e.target.checked)}
+                  className="rounded border-[#E5E7EA]"
+                />
+                <span>Print Margins</span>
+              </label>
+
               <button
                 type="button"
                 onClick={() => setShowSyntheticData(!showSyntheticData)}
@@ -1854,7 +1933,88 @@ export function CertificateStudio({
           </div>
 
           {/* Canvas Workspace Viewport */}
-          <div className="p-6 sm:p-10 rounded-3xl bg-[#090B0D] border border-[#23272C] flex items-center justify-center overflow-auto min-h-[540px] select-none">
+          <div className="p-6 sm:p-8 rounded-3xl bg-[#090B0D] border border-[#23272C] flex flex-col items-center justify-center gap-4 overflow-auto min-h-[560px] select-none">
+            {selectedElement && (
+              <FloatingAlignBar
+                elementLabel={
+                  selectedElement.bindingKey
+                    ? `{{${selectedElement.bindingKey}}}`
+                    : selectedElement.type === "mask"
+                    ? "Mask Layer"
+                    : "Custom Layer"
+                }
+                x={selectedElement.x}
+                y={selectedElement.y}
+                width={selectedElement.width}
+                height={selectedElement.height}
+                isLocked={Boolean(selectedElement.isLocked)}
+                contrast={
+                  selectedElement.type === "text" && selectedElement.color
+                    ? evaluateContrast(
+                        selectedElement.color,
+                        selectedElement.backgroundColor && selectedElement.backgroundColor !== "transparent"
+                          ? selectedElement.backgroundColor
+                          : design.theme?.background || "#FCFBF7"
+                      )
+                    : null
+                }
+                onAlign={(action: AlignmentAction) => {
+                  if (selectedElement.isLocked) return;
+                  const { x, y } = alignElementToCanvas({
+                    x: selectedElement.x,
+                    y: selectedElement.y,
+                    width: selectedElement.width,
+                    height: selectedElement.height,
+                    action,
+                    canvasWidth: design.canvas.width,
+                    canvasHeight: design.canvas.height,
+                    safeMargin: 36,
+                  });
+                  updateDesign((prev) => ({
+                    ...prev,
+                    elements: prev.elements.map((item) =>
+                      item.id === selectedElement.id ? { ...item, x, y } : item
+                    ),
+                  }));
+                }}
+                onBringForward={() =>
+                  updateDesign((prev) => ({
+                    ...prev,
+                    elements: prev.elements.map((item) =>
+                      item.id === selectedElement.id ? { ...item, zIndex: (item.zIndex || 1) + 1 } : item
+                    ),
+                  }))
+                }
+                onSendBackward={() =>
+                  updateDesign((prev) => ({
+                    ...prev,
+                    elements: prev.elements.map((item) =>
+                      item.id === selectedElement.id
+                        ? { ...item, zIndex: Math.max(1, (item.zIndex || 1) - 1) }
+                        : item
+                    ),
+                  }))
+                }
+                onToggleLock={() =>
+                  updateDesign((prev) => ({
+                    ...prev,
+                    elements: prev.elements.map((item) =>
+                      item.id === selectedElement.id ? { ...item, isLocked: !item.isLocked } : item
+                    ),
+                  }))
+                }
+                onDuplicate={() => handleDuplicateElement(selectedElement)}
+                onDelete={() => handleDeleteElement(selectedElement.id)}
+                onAutoFixContrast={(suggestedHex) =>
+                  updateDesign((prev) => ({
+                    ...prev,
+                    elements: prev.elements.map((item) =>
+                      item.id === selectedElement.id ? { ...item, color: suggestedHex } : item
+                    ),
+                  }))
+                }
+              />
+            )}
             <div
               style={{
                 transform: `scale(${zoomLevel})`,
@@ -1884,6 +2044,15 @@ export function CertificateStudio({
                   selectedElementId={selectedElementId}
                   onSelectElement={(id) => setSelectedElementId(id)}
                   interactive={true}
+                />
+
+                {/* Smart Snap Guides & Print Bleed Safe Margin Overlay */}
+                <SnapGuidesOverlay
+                  canvasWidth={design.canvas.width}
+                  canvasHeight={design.canvas.height}
+                  guides={activeGuides}
+                  showSafeZones={showSafeMargins}
+                  safeMargin={36}
                 />
 
                 {/* Interactive Drag & Selection Overlays */}
