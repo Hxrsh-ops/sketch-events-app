@@ -33,6 +33,7 @@ import { EmptyState } from "@/components/feedback/feedback-states";
 import { MOCK_COMMUNICATIONS, MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-data";
 import { CommunicationJob, EventItem, Participant } from "@/types";
 import { cn } from "@/lib/utils";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import {
   enqueueDispatchAction,
   retryFailedDispatchAction,
@@ -532,43 +533,32 @@ export default function CommunicationsClient({
   return (
     <div className="flex flex-col space-y-6 pb-16 max-w-[1400px] mx-auto">
       {/* Header with Breadcrumb */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1.5">
-          <nav className="flex items-center gap-2 text-xs font-medium text-[#6B7280]">
-            <Link href="/" className="hover:text-[#111827] transition-colors">
-              Workspace
-            </Link>
-            <span className="text-[#D1D5DB]">/</span>
-            <span className="text-[#111827]">Communications &amp; Outbox</span>
-          </nav>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#111827] dark:text-[#F1F3F5]">
-              Communications
-            </h1>
-            {isPreview && (
-              <Badge
-                variant="outline"
-                className="text-[10px] uppercase font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 tracking-wider bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]"
-              >
-                Preview
-              </Badge>
-            )}
-          </div>
-          <p className="text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF] max-w-2xl leading-relaxed">
-            Email delivery history, event announcements, and outbox status.
-          </p>
-        </div>
-
-        <Button
-          variant="default"
-          className="rounded-lg gap-2 text-xs sm:text-sm font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.08)] hover:shadow-[0_2px_4px_rgba(0,0,0,0.12)] h-10 px-4 bg-[#18181B] text-white hover:bg-[#27272A] active:bg-[#09090B] transition-all shrink-0 self-start sm:self-auto"
-          onClick={() => setIsComposeOpen(true)}
-          disabled={events.length === 0}
-        >
-          <Plus className="h-4 w-4 stroke-[2.25]" />
-          <span>New Dispatch</span>
-        </Button>
-      </div>
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Communications & Outbox"
+        description="Email delivery history, event announcements, and outbox status."
+        badge={
+          isPreview ? (
+            <Badge
+              variant="outline"
+              className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-white/90 border-[#172033]/20 text-[#172033]"
+            >
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
+          <Button
+            variant="default"
+            className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-sm h-10 px-4 bg-[#172033] text-white hover:bg-[#24304A] transition-all shrink-0"
+            onClick={() => setIsComposeOpen(true)}
+            disabled={events.length === 0}
+          >
+            <Plus className="h-4 w-4 stroke-[2.25] text-white" />
+            <span>New Dispatch</span>
+          </Button>
+        }
+      />
 
       {/* Production Database Error Banner */}
       {error && (

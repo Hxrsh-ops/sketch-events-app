@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { CustomSwitch } from "@/components/ui/custom-switch";
 import { ThemeSegmentedControl } from "@/components/theme/theme-toggle";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import { getAppEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -128,24 +129,19 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto text-[#17191C]">
-      {/* Header */}
-      <div>
-        <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-          SKETCHHUB WORKSPACE / SETTINGS
-        </span>
-        <div className="flex items-center gap-2 mt-0.5">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-            System Settings &amp; Preferences
-          </h1>
-          <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-            {isProduction ? "Production Live" : "Preview Mode"}
-          </Badge>
-        </div>
-        <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-          Appearance theme, platform infrastructure state, terminal operational controls, and cryptographic parameters.
-        </p>
-      </div>
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="System Settings & Preferences"
+        description="Appearance theme, platform infrastructure state, terminal operational controls, and security parameters."
+        badge={
+          !isProduction ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview Mode
+            </Badge>
+          ) : undefined
+        }
+      />
 
       {savedFeedback && (
         <div className="rounded-xl border border-[#17191C] dark:border-[#E8EAED] bg-[#17191C] dark:bg-[#E8EAED] text-white dark:text-[#111315] p-4 text-xs flex items-center justify-between shadow-sm">

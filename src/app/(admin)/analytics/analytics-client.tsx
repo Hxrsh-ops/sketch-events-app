@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { ModuleHeroBanner, KpiMetricCard } from "@/components/theme/memphis-ui";
 import { RegistrationAnalytics } from "@/components/dashboard/registration-analytics";
 import { EventProgressGauge } from "@/components/dashboard/event-progress-gauge";
 import { MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-data";
@@ -107,61 +108,65 @@ export default function AnalyticsClient({
       : 0;
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto text-[#17191C]">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Analytics
-            </h1>
-            {isPreview && (
-              <Badge variant="outline" className="text-[10px] uppercase font-semibold bg-[#F6F7F8] border-[#E5E7E9] text-[#858B93]">
-                Preview
-              </Badge>
-            )}
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Analytics"
+        description="Registration trends, check-in rates, and department breakdown."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
+          <div className="w-full sm:w-64">
+            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#172033]/80 mb-1">
+              Analytics Scope
+            </label>
+            <CustomSelect
+              options={eventOptions}
+              value={selectedEventId}
+              onChange={setSelectedEventId}
+            />
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Registration trends, check-in rates, and department breakdown.
-          </p>
-        </div>
-
-        <div className="w-full sm:w-72">
-          <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#858B93] mb-1">
-            Analytics Scope
-          </label>
-          <CustomSelect
-            options={eventOptions}
-            value={selectedEventId}
-            onChange={setSelectedEventId}
-          />
-        </div>
-      </div>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="sketch-card-hero rounded-xl border border-[#E5E7E9] bg-white p-5 select-none cursor-default shadow-xs text-[#34383D]">
-          <span className="text-xs font-medium text-[#858B93]">Overall Turnout</span>
-          <div className="text-3xl font-bold text-[#34383D] mt-2 tabular-nums">{overallTurnout}</div>
-          <span className="text-[11px] text-[#858B93] mt-1 inline-flex items-center gap-1">
-            <TrendingUp className="h-3 w-3 text-[#777E86]" /> Verified at terminal
-          </span>
-        </div>
-        <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#34383D] p-5 shadow-xs transition-colors hover:border-[#D9DCE0] select-none cursor-default">
-          <span className="text-xs font-medium text-[#858B93]">Active Registrations</span>
-          <div className="text-3xl font-bold text-[#34383D] mt-2 tabular-nums">{totalRegistered}</div>
-          <span className="text-[11px] text-[#858B93] mt-1 block">In current scope</span>
-        </div>
-        <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#34383D] p-5 shadow-xs transition-colors hover:border-[#D9DCE0] select-none cursor-default">
-          <span className="text-xs font-medium text-[#858B93]">Checked In</span>
-          <div className="text-3xl font-bold text-[#34383D] mt-2 tabular-nums">{totalCheckedIn}</div>
-          <span className="text-[11px] text-[#858B93] mt-1 block">Passes validated</span>
-        </div>
-        <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#34383D] p-5 shadow-xs transition-colors hover:border-[#D9DCE0] select-none cursor-default">
-          <span className="text-xs font-medium text-[#858B93]">Certificates Issued</span>
-          <div className="text-3xl font-bold text-[#34383D] mt-2 tabular-nums">{totalCertificatesIssued}</div>
-          <span className="text-[11px] text-[#858B93] font-medium mt-1 block">100% delivery rate</span>
-        </div>
+        <KpiMetricCard
+          label="Overall Turnout"
+          value={overallTurnout}
+          subtitle="Verified at terminal"
+          icon={TrendingUp}
+          tone="lavender"
+          corner="sunburst"
+        />
+        <KpiMetricCard
+          label="Active Registrations"
+          value={totalRegistered}
+          subtitle="In current scope"
+          icon={Users}
+          tone="coral"
+          corner="cobalt"
+        />
+        <KpiMetricCard
+          label="Checked In"
+          value={totalCheckedIn}
+          subtitle="Passes validated"
+          icon={CheckCircle2}
+          tone="mint"
+        />
+        <KpiMetricCard
+          label="Certificates Issued"
+          value={totalCertificatesIssued}
+          subtitle="100% delivery rate"
+          icon={Award}
+          tone="sunburst"
+          corner="coral"
+        />
       </div>
 
       {/* Main Charts Row */}

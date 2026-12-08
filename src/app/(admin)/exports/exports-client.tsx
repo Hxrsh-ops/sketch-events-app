@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import {
   MOCK_EVENTS,
   MOCK_PARTICIPANTS,
@@ -370,38 +371,31 @@ export default function ExportsClient({
   ];
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / EXPORTS
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-              Exports &amp; Data Reports
-            </h1>
-            <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-              {isPreview ? "Preview Mode" : "Production Live"}
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Exports & Data Reports"
+        description="Generate CSV rosters, structured JSON archives, and compliance logs from your operational dataset."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
             </Badge>
+          ) : undefined
+        }
+        action={
+          <div className="w-full sm:w-64">
+            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#172033]/80 mb-1">
+              Export Event Scope
+            </label>
+            <CustomSelect
+              options={eventOptions}
+              value={selectedEventId}
+              onChange={setSelectedEventId}
+            />
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-            Generate client-side CSV rosters, structured JSON archives, and compliance logs from current operational dataset.
-          </p>
-        </div>
-
-        {/* Global Export Scope Filter */}
-        <div className="w-full sm:w-72">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#858B93] mb-1">
-            Export Event Scope
-          </label>
-          <CustomSelect
-            options={eventOptions}
-            value={selectedEventId}
-            onChange={setSelectedEventId}
-          />
-        </div>
-      </div>
+        }
+      />
 
       {/* Success Receipt Banner */}
       {lastExportMessage && (

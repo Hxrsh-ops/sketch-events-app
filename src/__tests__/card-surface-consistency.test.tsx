@@ -24,16 +24,15 @@ describe("Card Surface Consistency & Precise Theme Requirements", () => {
       />
     );
 
-    // Featured card (1 of the 5 designated cards) uses luminous charcoal hero styling
+    // Featured card uses Petal Pop x Memphis warm sunburst-bordered hero styling
     expect(featuredHtml).toContain("sketch-card-hero");
-    expect(featuredHtml).toContain("text-white");
-    expect(featuredHtml).not.toContain("border-[#E5E7EA]");
+    expect(featuredHtml).toContain("border-[#E5C200]");
+    expect(featuredHtml).not.toContain("border-[#E6DEC8]");
 
-    // Standard cards in light mode are clean white surfaces, dark mode are refined charcoal
+    // Standard cards use clean white surfaces with warm ivory borders
     expect(standardHtml).toContain("bg-white");
-    expect(standardHtml).toContain("dark:from-[#282D34]");
-    expect(standardHtml).toContain("border-[#E5E7EA]");
-    expect(standardHtml).toContain("dark:border-[#363C46]");
+    expect(standardHtml).toContain("border-[#E6DEC8]");
+    expect(standardHtml).toContain("text-[#172033]");
     expect(standardHtml).not.toContain("sketch-card-hero");
   });
 
@@ -51,10 +50,9 @@ describe("Card Surface Consistency & Precise Theme Requirements", () => {
     expect(rowHtml).toContain("Active Events");
     expect(rowHtml).toContain("Certificates Issued");
 
-    // Standard cards have bg-white in light mode and dark:from-[#282D34] in dark mode
+    // Standard cards have bg-white and warm ivory borders
     expect(rowHtml).toContain("bg-white");
-    expect(rowHtml).toContain("dark:from-[#282D34]");
-    expect(rowHtml).toContain("dark:border-[#363C46]");
+    expect(rowHtml).toContain("border-[#E6DEC8]");
     expect(rowHtml).toContain("hover:-translate-y-0.5");
     expect(rowHtml).toContain("motion-reduce:transition-none");
   });

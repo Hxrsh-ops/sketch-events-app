@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import { SlideOver } from "@/components/ui/slide-over";
 import { EmptyState } from "@/components/feedback/feedback-states";
 import { MOCK_RECENT_ACTIVITY } from "@/lib/mock-data";
@@ -105,46 +106,33 @@ export default function AuditClient({ initialLogs, isPreview }: AuditClientProps
   };
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / AUDIT &amp; RECORDS
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-              Audit Trails &amp; Records
-            </h1>
-            <Badge
-              variant="outline"
-              className={`text-[10px] uppercase font-semibold ${
-                isPreview
-                  ? "border-[#E5E7E9] text-[#858B93]"
-                  : "border-emerald-300 text-emerald-700 bg-emerald-50/50"
-              }`}
-            >
-              {isPreview ? "Preview Mode" : "Production Live"}
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Audit Trails & Records"
+        description="Complete record of administrative operations, capacity changes, attendance scans, and certificate batches."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
             </Badge>
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-            Comprehensive record of administrative operations, capacity overrides, manual attendance validations, and certificate batches.
-          </p>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleExportAuditCsv}
-          className="rounded-full border-[#E5E7E9] text-xs font-semibold gap-1.5 h-9"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span>Export Audit CSV</span>
-        </Button>
-      </div>
+          ) : undefined
+        }
+        action={
+          <Button
+            variant="default"
+            size="sm"
+            onClick={handleExportAuditCsv}
+            className="rounded-xl bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-2 h-10 px-4 shadow-sm"
+          >
+            <Download className="h-4 w-4 text-white" />
+            <span>Export Audit CSV</span>
+          </Button>
+        }
+      />
 
       {/* Filter & Search */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#E5E7E9] bg-white p-3.5 shadow-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <AnimatedTabs
           tabs={filterTabs}
           activeTab={activeTab}
@@ -153,13 +141,13 @@ export default function AuditClient({ initialLogs, isPreview }: AuditClientProps
         />
 
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#858B93]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5B6475]" />
           <input
             type="text"
             placeholder="Search audit trail by actor or action..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 w-full rounded-full border border-[#E5E7E9] bg-[#F6F7F8] pl-9 pr-4 text-xs text-[#17191C] placeholder:text-[#858B93] transition-all focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#17191C]"
+            className="h-10 w-full rounded-full border border-[#E6DEC8] bg-white pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-all focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
           />
         </div>
       </div>

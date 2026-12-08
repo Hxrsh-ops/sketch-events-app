@@ -53,45 +53,49 @@
 
 @layer base {
   :root {
-    --background: #F8F9FA;
-    --foreground: #34383D;
-    --canvas: #F8F9FA;
+    /* Petal Pop x Memphis — Locked SketchHUB Theme Tokens */
+    --background: #FFF9EF;
+    --foreground: #172033;
+    --canvas: #FFF9EF;
 
     --card: #FFFFFF;
-    --card-foreground: #34383D;
-    --card-border: #E5E7E9;
-    --card-border-hover: #D9DCE0;
-    --card-muted: #F6F7F8;
+    --card-foreground: #172033;
+    --card-border: #E6DEC8;
+    --card-border-hover: #D4C9AC;
+    --card-muted: #FAF5E8;
 
-    --surface-inset: #F6F7F8;
-    --surface-inset-border: #E5E7E9;
+    --surface-inset: #FAF5E8;
+    --surface-inset-border: #E6DEC8;
     --surface-elevated: #FFFFFF;
 
     --popover: #FFFFFF;
-    --popover-foreground: #34383D;
+    --popover-foreground: #172033;
 
-    --primary: #E3E5E8;
-    --primary-foreground: #34383D;
-    --primary-hover: #D9DCE0;
+    --primary: #FFD600;
+    --primary-foreground: #172033;
+    --primary-hover: #F2CB00;
 
-    --secondary: #F6F7F8;
-    --secondary-foreground: #34383D;
-    --secondary-hover: #EAECEF;
+    --secondary: #172033;
+    --secondary-foreground: #FFFFFF;
+    --secondary-hover: #24304A;
 
-    --muted: #F6F7F8;
-    --muted-foreground: #858B93;
+    --muted: #F5EFE0;
+    --muted-foreground: #5B6475;
 
-    --accent: #E5E7E9;
-    --accent-foreground: #34383D;
+    --accent: #F04438;
+    --accent-foreground: #FFFFFF;
 
-    --destructive: #34383D;
+    --cobalt: #1769E8;
+    --success: #43A66B;
+
+    --destructive: #F04438;
     --destructive-foreground: #FFFFFF;
 
-    --border: #E5E7E9;
-    --input: #E5E7E9;
-    --ring: #858B93;
+    --border: #E6DEC8;
+    --input: #DDD4BE;
+    --ring: #1769E8;
 
-    --radius: 0.75rem;
+    --radius: 0.875rem;
   }
 
   .dark {
@@ -169,15 +173,15 @@
 /* Monochromatic Enterprise Card Standards */
 .sketch-card-hero {
   background: #FFFFFF !important;
-  color: #34383D !important;
-  border: 1px solid #E5E7E9 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+  color: #172033 !important;
+  border: 1px solid #E6DEC8 !important;
+  box-shadow: 0 1px 3px rgba(23, 32, 51, 0.04) !important;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sketch-card-hero:hover {
-  border-color: #D9DCE0 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03) !important;
+  border-color: #D4C9AC !important;
+  box-shadow: 0 4px 12px rgba(23, 32, 51, 0.06) !important;
 }
 
 .sketch-card-hero * {

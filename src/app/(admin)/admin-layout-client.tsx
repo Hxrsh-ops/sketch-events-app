@@ -20,7 +20,7 @@ export function AdminLayoutClient({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#F8F9FA] dark:bg-[#0D1014] text-[#111827] dark:text-[#F1F3F5] transition-colors duration-150">
+    <div className="flex min-h-screen bg-[#FFF9EF] text-[#172033] transition-colors duration-150">
       {/* Persistent Left Sidebar for Desktop */}
       <Sidebar className="hidden lg:flex" eventCount={eventCount} isPreview={isPreview} />
 
@@ -35,7 +35,7 @@ export function AdminLayoutClient({
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0 overflow-x-hidden">
         <Topbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 p-6 md:p-8 lg:p-10 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 px-5 py-6 md:px-7 md:py-7 lg:px-8 max-w-[1560px] w-full mx-auto">
           {children}
         </main>
       </div>

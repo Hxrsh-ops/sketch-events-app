@@ -34,42 +34,41 @@ export function KpiCard({
       role="region"
       aria-label={`${title}: ${displayValue}`}
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-xl p-4 transition-all duration-150 motion-reduce:transition-none motion-reduce:transform-none select-none cursor-default",
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all duration-150 motion-reduce:transition-none motion-reduce:transform-none select-none cursor-default border",
         isFeatured
-          ? "sketch-card-hero text-white"
-          : "border border-[#E5E7EA] dark:border-[#363C46] bg-white dark:bg-[#1B1E21] dark:bg-gradient-to-b dark:from-[#282D34] dark:to-[#1B1E21] text-[#34383D] dark:text-[#F1F3F5] shadow-xs hover:-translate-y-0.5 hover:border-[#D9DCE0] dark:hover:border-[#48515E]"
+          ? "sketch-card-hero border-[#E5C200] bg-[#FFFDF2] text-[#172033] shadow-[0_2px_8px_rgba(23,32,51,0.05)] hover:-translate-y-0.5"
+          : "border-[#E6DEC8] bg-white text-[#172033] shadow-[0_1px_2px_rgba(23,32,51,0.04)] hover:-translate-y-0.5 hover:border-[#D4C9AC]"
       )}
     >
       <div>
         {/* Top Header: Label & Icon or Status Badge */}
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             {Icon && (
-              <Icon
+              <div
                 className={cn(
-                  "h-3.5 w-3.5",
-                  isFeatured ? "text-white/80" : "text-[#5B616A] dark:text-[#9CA3AF]"
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+                  isFeatured
+                    ? "bg-[#FFD600] text-[#172033]"
+                    : "bg-[#F5EFE0] text-[#172033]"
                 )}
-              />
+              >
+                <Icon className="h-4 w-4 stroke-[2]" />
+              </div>
             )}
-            <span
-              className={cn(
-                "text-[10px] font-semibold tracking-wider uppercase",
-                isFeatured ? "text-white/85" : "text-[#5B616A] dark:text-[#9CA3AF]"
-              )}
-            >
+            <span className="text-xs font-bold text-[#5B6475]">
               {title}
             </span>
           </div>
           {displayBadge && (
             <span
               className={cn(
-                "rounded px-1.5 py-0.5 text-[9px] font-medium border tabular-nums",
+                "rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums",
                 isFeatured
-                  ? "bg-white/15 border-white/20 text-white"
+                  ? "bg-[#FEF08A] text-[#854D0E]"
                   : !isConnected
-                    ? "bg-[#F6F7F8] dark:bg-[#232831] border-[#E5E7E9] dark:border-[#363C46] text-[#5B616A] dark:text-[#9CA3AF]"
-                    : "bg-[#F6F7F8] dark:bg-[#232831] border-[#E5E7E9] dark:border-[#363C46] text-[#34383D] dark:text-[#E5E7EB]"
+                    ? "bg-[#F5EFE0] text-[#5B6475]"
+                    : "bg-[#DCFCE7] text-[#166534]"
               )}
             >
               {displayBadge}
@@ -78,22 +77,12 @@ export function KpiCard({
         </div>
 
         {/* Dynamic Statistic */}
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <span
-            className={cn(
-              "text-2xl font-bold tracking-tight tabular-nums",
-              isFeatured ? "text-white" : "text-[#17191C] dark:text-[#F1F3F5]"
-            )}
-          >
+        <div className="mt-3 flex items-baseline gap-1.5">
+          <span className="text-2xl sm:text-[28px] font-extrabold tracking-tight tabular-nums text-[#172033]">
             {displayValue}
           </span>
           {capacity !== undefined && isConnected && (
-            <span
-              className={cn(
-                "text-[11px] font-normal tabular-nums",
-                isFeatured ? "text-white/80" : "text-[#5B616A] dark:text-[#9CA3AF]"
-              )}
-            >
+            <span className="text-xs font-medium tabular-nums text-[#5B6475]">
               / {capacity.toLocaleString()} cap
             </span>
           )}
@@ -102,58 +91,28 @@ export function KpiCard({
 
       {/* Progress or Contextual Description */}
       {progressPercent !== undefined && isConnected ? (
-        <div
-          className={cn(
-            "mt-3 space-y-1 border-t pt-2",
-            isFeatured ? "border-white/15" : "border-[#E5E7E9] dark:border-[#2E343E]"
-          )}
-        >
-          <div
-            className={cn(
-              "h-1 w-full overflow-hidden rounded-full",
-              isFeatured ? "bg-white/20" : "bg-[#EAECEF] dark:bg-[#2E343E]"
-            )}
-          >
+        <div className="mt-3.5 space-y-1.5 border-t border-[#F1ECE0] pt-2.5">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1ECE0]">
             <div
               style={{ width: `${progressPercent}%` }}
               className={cn(
                 "h-full rounded-full transition-all duration-300",
-                isFeatured ? "bg-white" : "bg-[#34383D] dark:bg-[#E5E7EB]"
+                isFeatured ? "bg-[#1769E8]" : "bg-[#43A66B]"
               )}
             />
           </div>
           {subtext && (
-            <div
-              className={cn(
-                "flex items-center justify-between text-[10px]",
-                isFeatured ? "text-white/85" : "text-[#5B616A] dark:text-[#9CA3AF]"
-              )}
-            >
+            <div className="flex items-center justify-between text-[11px] text-[#5B6475] font-medium">
               <span>{subtext}</span>
-              <span
-                className={cn(
-                  "tabular-nums font-medium",
-                  isFeatured ? "text-white" : "text-[#17191C] dark:text-[#F1F3F5]"
-                )}
-              >
+              <span className="tabular-nums font-bold text-[#172033]">
                 {progressPercent}%
               </span>
             </div>
           )}
         </div>
       ) : subtext ? (
-        <div
-          className={cn(
-            "mt-3 border-t pt-2",
-            isFeatured ? "border-white/15" : "border-[#E5E7E9] dark:border-[#2E343E]"
-          )}
-        >
-          <span
-            className={cn(
-              "text-[10px] line-clamp-1",
-              isFeatured ? "text-white/85" : "text-[#5B616A] dark:text-[#9CA3AF]"
-            )}
-          >
+        <div className="mt-3 border-t border-[#F1ECE0] pt-2.5">
+          <span className="text-[11px] font-medium text-[#5B6475] line-clamp-1">
             {subtext}
           </span>
         </div>

@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { SlideOver } from "@/components/ui/slide-over";
+import { ModuleHeroBanner, KpiMetricCard } from "@/components/theme/memphis-ui";
 import { ParticipantQrCode } from "@/components/ticket/participant-qr-code";
 import { Participant, EventItem, AwardTier } from "@/types";
 import { formatDate } from "@/lib/utils";
@@ -319,37 +320,30 @@ export default function ParticipantsClient({
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto text-[#17191C]">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Participants
-            </h1>
-            {isPreview && (
-              <Badge variant="outline" className="text-[10px] uppercase font-semibold bg-white border-[#E5E7E9] text-[#777E86]">
-                Preview
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Search attendees, inspect passes, and manage check-ins or event awards.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Participants"
+        description="Search attendees, inspect passes, and manage check-ins or event awards."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={handleExportCsv}
-            className="rounded-lg border-[#E5E7E9] bg-white hover:bg-[#F6F7F8] text-xs font-semibold text-[#17191C] gap-1.5 h-9"
+            className="rounded-xl bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-2 h-10 px-4 shadow-sm"
           >
-            <Download className="h-3.5 w-3.5 text-[#777E86]" />
+            <Download className="h-4 w-4 text-white" />
             <span>Export Filtered CSV</span>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {actionError && (
         <div className="rounded-lg border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-800 flex items-center justify-between">
@@ -366,31 +360,28 @@ export default function ParticipantsClient({
 
       {/* Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="sketch-card-hero rounded-xl border border-[#E5E7E9] bg-white p-4 flex items-center justify-between select-none cursor-default shadow-xs">
-          <div>
-            <span className="text-xs font-medium text-[#858B93]">Total Registrations</span>
-            <div className="text-2xl font-bold text-[#17191C] mt-1 tabular-nums">{totalAttendees}</div>
-          </div>
-          <Users className="h-5 w-5 text-[#777E86]" />
-        </div>
-        <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#17191C] p-4 shadow-xs transition-colors hover:border-[#D9DCE0] flex items-center justify-between select-none cursor-default">
-          <div>
-            <span className="text-xs font-medium text-[#858B93]">Verified Checked-In</span>
-            <div className="text-2xl font-bold text-[#17191C] mt-1 tabular-nums">{checkedInTotal}</div>
-          </div>
-          <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-        </div>
-        <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#17191C] p-4 shadow-xs transition-colors hover:border-[#D9DCE0] flex items-center justify-between select-none cursor-default">
-          <div>
-            <span className="text-xs font-medium text-[#858B93]">Pending Check-in</span>
-            <div className="text-2xl font-bold text-[#17191C] mt-1 tabular-nums">{pendingTotal}</div>
-          </div>
-          <Clock className="h-5 w-5 text-[#777E86]" />
-        </div>
+        <KpiMetricCard
+          label="Total Registrations"
+          value={totalAttendees}
+          icon={Users}
+          tone="lavender"
+        />
+        <KpiMetricCard
+          label="Verified / Checked-In"
+          value={checkedInTotal}
+          icon={CheckCircle2}
+          tone="mint"
+        />
+        <KpiMetricCard
+          label="Pending Check-In"
+          value={pendingTotal}
+          icon={Clock}
+          tone="coral"
+        />
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-[#E5E7E9] bg-white p-3.5 shadow-xs">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <AnimatedTabs
             tabs={filterTabs}
@@ -410,22 +401,22 @@ export default function ParticipantsClient({
         </div>
 
         <div className="relative w-full lg:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#777E86]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5B6475]" />
           <input
             type="text"
             placeholder="Search by name, ID, email, team..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 w-full rounded-lg border border-[#E5E7E9] bg-[#F6F7F8] pl-9 pr-4 text-xs text-[#17191C] placeholder:text-[#858B93] transition-colors focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#858B93] focus:border-[#858B93]"
+            className="h-10 w-full rounded-full border border-[#E6DEC8] bg-white pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
           />
         </div>
       </div>
 
       {/* Participants Table */}
-      <div className="overflow-hidden rounded-xl border border-[#E5E7E9] bg-white shadow-xs">
+      <div className="overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E7E9] bg-[#F6F7F8] text-[11px] font-semibold text-[#858B93]">
+            <thead className="border-b border-[#EAE2D3] bg-[#FAF5E8] text-[11px] font-bold text-[#5B6475]">
               <tr>
                 <th className="py-3.5 pl-6 pr-4">Attendee</th>
                 <th className="px-4 py-3.5">Registration ID</th>

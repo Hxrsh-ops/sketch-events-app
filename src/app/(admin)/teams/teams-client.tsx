@@ -20,6 +20,7 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { SlideOver } from "@/components/ui/slide-over";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/feedback/feedback-states";
+import { ModuleHeroBanner, MemphisCornerAccent, MemphisCornerVariant } from "@/components/theme/memphis-ui";
 import { Team, EventItem, AwardTier } from "@/types";
 import { assignTeamAwardAction } from "@/app/actions/winner-actions";
 
@@ -184,37 +185,30 @@ export default function TeamsClient({
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Teams
-            </h1>
-            {isPreview && (
-              <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-                Preview
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Manage team rosters, captain contacts, and team awards.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Teams"
+        description="Manage team rosters, captain contacts, and team awards."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={handleExportTeamsCsv}
-            className="rounded-full border-[#E5E7E9] text-xs font-semibold gap-1.5 h-9"
+            className="rounded-xl bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-2 h-10 px-4 shadow-sm"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-4 w-4 text-white" />
             <span>Export Teams CSV</span>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-[#E5E7E9] bg-white p-3.5 shadow-sm">
@@ -292,9 +286,16 @@ export default function TeamsClient({
                     setTeamAwardNotice(null);
                   }
                 }}
-                className="group cursor-pointer flex flex-col justify-between rounded-xl border border-[#E5E7E9]  bg-white p-5 shadow-sm transition-all duration-200 ease-out hover:border-[#CBD0D6] dark:hover:border-[#4A515A] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_20px_rgba(0,0,0,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25292F] dark:focus-visible:ring-[#E8EAED] motion-reduce:transition-none motion-reduce:transform-none select-none"
+                className="relative overflow-hidden group cursor-pointer flex flex-col justify-between rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_3px_rgba(23,32,51,0.04)] transition-all duration-200 ease-out hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 motion-reduce:transition-none motion-reduce:transform-none select-none"
               >
-                <div>
+                <MemphisCornerAccent
+                  variant={
+                    (["sunburst", "coral", "cobalt", "stripes"][
+                      teams.indexOf(team) % 4
+                    ] as MemphisCornerVariant)
+                  }
+                />
+                <div className="relative z-10">
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">

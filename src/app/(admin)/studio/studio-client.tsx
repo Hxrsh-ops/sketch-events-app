@@ -73,6 +73,7 @@ import { useStudioKeyboard } from "@/components/studio-core/use-studio-keyboard"
 import { FloatingAlignBar } from "@/components/studio-core/floating-align-bar";
 import { SnapGuidesOverlay } from "@/components/studio-core/snap-guides-overlay";
 import { TICKET_STUDIO_PRESETS } from "@/components/studio-core/studio-presets";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 
 interface StudioClientProps {
   initialTemplates: TicketTemplate[];
@@ -916,63 +917,54 @@ export default function StudioClient({
   });
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#17191C]">
-      {/* Top Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / FORM GENERATOR &amp; PASS STUDIO
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Ticket & Pass Studio"
+        description="Create personalized event passes, customize visual themes, and publish immutable template versions."
+        badge={
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#172033] shadow-xs">
+            <span className="h-2 w-2 rounded-full bg-[#43A66B]" />
+            v{activeVersionNumber} Published
           </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] flex items-center gap-2.5">
-              <Ticket className="h-6 w-6 text-[#17191C]" />
-              Ticket &amp; Pass Studio
-            </h1>
-            <Badge variant="outline" className="text-[10px] uppercase font-semibold border-[#E5E7E9] bg-white text-[#17191C]">
-              v{activeVersionNumber} Published
-            </Badge>
+        }
+        action={
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportSvg}
+              disabled={isExportingSvg}
+              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-white text-[#172033] hover:bg-[#FFF9EF] shadow-xs"
+            >
+              <Download className="h-3.5 w-3.5 text-[#172033]" />
+              <span>Export SVG</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSaveDraft}
+              disabled={isSaving}
+              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-white text-[#172033] hover:bg-[#FFF9EF] shadow-xs"
+            >
+              <Save className="h-3.5 w-3.5 text-[#172033]" />
+              <span>{isSaving ? "Saving..." : "Save Draft"}</span>
+            </Button>
+
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handlePublish}
+              disabled={isPublishing}
+              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 shadow-sm bg-[#172033] text-white hover:bg-[#24304A]"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-white" />
+              <span>{isPublishing ? "Publishing..." : "Publish Version"}</span>
+            </Button>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#858B93]">
-            Create personalized event passes, customize visual themes, and publish immutable template versions.
-          </p>
-        </div>
-
-        {/* Global Studio Actions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportSvg}
-            disabled={isExportingSvg}
-            className="rounded-lg h-9 px-3.5 text-xs font-semibold gap-1.5 border-[#E5E7E9] text-[#17191C]"
-          >
-            <Download className="h-3.5 w-3.5 text-[#777E86]" />
-            <span>Export SVG</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleSaveDraft}
-            disabled={isSaving}
-            className="rounded-lg h-9 px-4 text-xs font-semibold gap-1.5 border-[#E5E7E9] text-[#17191C]"
-          >
-            <Save className="h-3.5 w-3.5 text-[#777E86]" />
-            <span>{isSaving ? "Saving..." : "Save Draft"}</span>
-          </Button>
-
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handlePublish}
-            disabled={isPublishing}
-            className="rounded-lg h-9 px-4 text-xs font-semibold gap-1.5 shadow-xs bg-[#17191C] text-white hover:bg-[#25292F]"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-white/80" />
-            <span>{isPublishing ? "Publishing..." : "Publish Version"}</span>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Database Schema Notice Banner */}
       {initialError && (

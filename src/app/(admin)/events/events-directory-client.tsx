@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import { getStoredEvents } from "@/lib/registration-store";
 import { formatDate } from "@/lib/utils";
 import { EventItem } from "@/types";
@@ -148,32 +149,27 @@ export default function EventsDirectoryClient({
   }, [events, activeTab, selectedCategory, searchQuery]);
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto text-[#17191C]">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Events
-            </h1>
-            {isPreview && (
-              <Badge variant="outline" className="text-[10px] uppercase font-semibold bg-white border-[#E5E7E9] text-[#777E86]">
-                Preview
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Manage your events, schedules, and registration capacity.
-          </p>
-        </div>
-
-        <Link href="/events/new">
-          <Button variant="default" className="rounded-lg gap-2 font-semibold shadow-xs text-xs sm:text-sm h-9 sm:h-10 px-4 sm:px-5 bg-[#17191C] text-white hover:bg-[#25292F]">
-            <Plus className="h-4 w-4 text-white/80" />
-            <span>Create Event</span>
-          </Button>
-        </Link>
-      </div>
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Events"
+        description="Manage your events, schedules, and registration capacity."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
+          <Link href="/events/new">
+            <Button variant="default" className="rounded-xl gap-2 font-bold shadow-sm text-xs sm:text-sm h-10 px-5 bg-[#172033] text-white hover:bg-[#24304A]">
+              <Plus className="h-4 w-4 text-white" />
+              <span>Create Event</span>
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Production Database Error Banner */}
       {error && (
@@ -206,7 +202,7 @@ export default function EventsDirectoryClient({
       )}
 
       {/* Filter Tabs, Category Selector & Search Bar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-[#E5E7E9] bg-white p-3.5 shadow-xs">
+      <div className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Lifecycle Tabs */}
           <AnimatedTabs
@@ -217,21 +213,21 @@ export default function EventsDirectoryClient({
           />
 
           {/* Search Input */}
-          <div className="relative w-full lg:w-72">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#777E86]" />
+          <div className="relative w-full lg:w-80">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5B6475]" />
             <input
               type="text"
               placeholder="Search events, venues, tags..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 w-full rounded-lg border border-[#E5E7E9] bg-[#F6F7F8] pl-9 pr-4 text-xs text-[#17191C] placeholder:text-[#858B93] transition-colors focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#858B93] focus:border-[#858B93]"
+              className="h-10 w-full rounded-full border border-[#E6DEC8] bg-white pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
             />
           </div>
         </div>
 
         {/* Category Pill Filters */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-[#E5E7E9] text-xs">
-          <span className="text-[#858B93] text-[11px] font-semibold pr-1 shrink-0">Category:</span>
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 text-xs">
+          <span className="text-[#5B6475] text-xs font-bold pr-1 shrink-0">Category:</span>
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
             return (
@@ -239,10 +235,10 @@ export default function EventsDirectoryClient({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all shrink-0 ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all shrink-0 ${
                   isSelected
-                    ? "bg-[#17191C] text-white shadow-xs"
-                    : "bg-[#F6F7F8] border border-[#E5E7E9] text-[#777E86] hover:text-[#17191C] hover:bg-[#EAECEF]"
+                    ? "bg-[#172033] text-white shadow-xs"
+                    : "bg-white border border-[#E6DEC8] text-[#334155] hover:border-[#172033]/40 hover:text-[#172033]"
                 }`}
               >
                 {cat === "all" ? "All Categories" : cat}
@@ -297,79 +293,88 @@ export default function EventsDirectoryClient({
                 100,
                 Math.round((event.registeredCount / event.capacity) * 100)
               );
+              const barColor =
+                percentFilled >= 80
+                  ? "bg-[#FFD600]"
+                  : percentFilled >= 30
+                  ? "bg-[#1769E8]"
+                  : "bg-[#F04438]";
+              const lifecyclePill =
+                event.lifecycle === "published" || event.lifecycle === "live"
+                  ? "bg-[#43A66B] text-white"
+                  : event.lifecycle === "completed"
+                  ? "bg-[#DDD6FE] text-[#4C1D95]"
+                  : "bg-[#EFE8D8] text-[#172033]";
 
               return (
                 <div
                   key={event.id}
-                  className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5E7E9] bg-white shadow-xs transition-all duration-150 hover:border-[#D9DCE0] hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)] transition-all duration-150 hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none"
                 >
                   {/* Poster / Artwork Header */}
-                  <div className="relative h-44 w-full overflow-hidden bg-[#F6F7F8]">
+                  <div className="relative h-44 w-full overflow-hidden bg-[#FAF5E8]">
                     <img
                       src={event.directoryImage || event.posterUrl || event.heroImage || "/sketch-logo.png"}
                       alt={event.title}
                       style={{ objectPosition: event.directoryImageFocalPoint || event.focalPoint || "center center" }}
-                      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transform-none"
+                      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#34383D]/70 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#172033]/55 via-transparent to-transparent" />
 
                     <div className="absolute top-3 left-3 flex gap-2">
-                      <span className="rounded-md bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#34383D] shadow-xs">
+                      <span className="rounded-full bg-[#172033] px-3 py-1 text-[10.5px] font-bold text-white shadow-xs">
                         {event.category}
                       </span>
                     </div>
 
                     <div className="absolute top-3 right-3">
-                      <span className="rounded-md bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#34383D] border border-[#E5E7E9]">
+                      <span className={`rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider shadow-xs ${lifecyclePill}`}>
                         {event.lifecycle}
                       </span>
-                    </div>
-
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <h3 className="text-base font-bold text-white drop-shadow-xs line-clamp-1">
-                        {event.title}
-                      </h3>
                     </div>
                   </div>
 
                   {/* Body Details */}
-                  <div className="flex flex-1 flex-col p-4">
-                    <p className="text-xs text-[#858B93] line-clamp-2 leading-relaxed">
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="text-base font-extrabold text-[#172033] line-clamp-1 tracking-tight">
+                      {event.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#5B6475] line-clamp-2 leading-relaxed">
                       {event.shortDescription || event.description}
                     </p>
 
                     {/* Meta info */}
-                    <div className="mt-4 space-y-2 border-t border-[#E5E7E9] pt-3 text-xs text-[#858B93]">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-3.5 w-3.5 text-[#777E86]" />
+                    <div className="mt-4 space-y-1.5 border-t border-[#F1ECE0] pt-3 text-xs text-[#334155]">
+                      <div className="flex items-center gap-2 font-medium">
+                        <Calendar className="h-3.5 w-3.5 text-[#5B6475] shrink-0" />
                         <span>{formatDate(event.startDate)}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-3.5 w-3.5 text-[#777E86]" />
+                      <div className="flex items-center gap-2 font-medium">
+                        <MapPin className="h-3.5 w-3.5 text-[#5B6475] shrink-0" />
                         <span className="truncate">{event.venue}</span>
                       </div>
                     </div>
 
                     {/* Capacity Progress Bar */}
-                    <div className="mt-3 space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="text-[#858B93] flex items-center gap-1">
-                          <Users className="h-3 w-3 text-[#777E86]" />
-                          <strong className="text-[#34383D] font-semibold font-mono tabular-nums">{event.registeredCount}</strong> / <span className="font-mono tabular-nums">{event.capacity}</span>
+                    <div className="mt-3.5 space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-[#5B6475] flex items-center gap-1.5">
+                          <Users className="h-3.5 w-3.5 text-[#5B6475]" />
+                          <strong className="text-[#172033] font-bold tabular-nums">{event.registeredCount}</strong> / <span className="tabular-nums">{event.capacity}</span>
                         </span>
-                        <span className="text-[#858B93] font-medium font-mono tabular-nums">{percentFilled}% Filled</span>
+                        <span className="text-[#172033] font-bold tabular-nums">{percentFilled}% Filled</span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAECEF]">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1ECE0]">
                         <div
-                          style={{ width: `${percentFilled}%` }}
-                          className="h-full rounded-full bg-[#34383D] transition-all duration-300"
+                          style={{ width: `${Math.max(percentFilled, event.registeredCount > 0 ? 4 : 0)}%` }}
+                          className={`h-full rounded-full ${barColor} transition-all duration-300`}
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Footer Actions */}
-                  <div className="flex items-center justify-between border-t border-[#E5E7E9] bg-[#F6F7F8] px-4 py-2.5">
+                  <div className="flex items-center justify-between border-t border-[#F1ECE0] bg-[#FFFDF8] px-5 py-3">
                     {event.lifecycle === "published" || event.lifecycle === "live" ? (
                       <div className="flex items-center gap-2">
                         <button

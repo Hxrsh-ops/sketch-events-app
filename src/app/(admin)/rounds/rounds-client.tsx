@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import { SlideOver } from "@/components/ui/slide-over";
 import { Input } from "@/components/ui/input";
 import { Round, EventItem } from "@/types";
@@ -300,42 +301,35 @@ export default function RoundsClient({
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Rounds &amp; Stages
-            </h1>
-            {isPreview && (
-              <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-                Preview
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Configure competition stages, shortlist finalists, and track progression.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Rounds & Stages"
+        description="Configure competition stages, shortlist finalists, and track progression."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
           <Button
             variant="default"
-            className="rounded-full gap-2 text-xs sm:text-sm font-semibold shadow-sm h-9 sm:h-10 px-4 sm:px-5 bg-[#17191C] text-white hover:bg-[#25292F]"
+            className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-sm h-10 px-5 bg-[#172033] text-white hover:bg-[#24304A]"
             onClick={handleOpenAddStage}
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 text-white" />
             <span>Add Stage</span>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Scope Selector Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#E5E7E9]  bg-white p-3.5 shadow-sm gap-3">
-        <div className="flex items-center gap-2 text-xs text-[#34383D]  font-semibold">
-          <Layers className="h-4 w-4 text-[#858B93] " />
-          <span>Competition Scope:</span>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#E6DEC8] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(23,32,51,0.03)] gap-3">
+        <div className="flex items-center gap-2 text-sm text-[#172033] font-bold">
+          <Layers className="h-4 w-4 text-[#172033]" />
+          <span>Competition Scope</span>
         </div>
         <div className="w-full sm:w-80">
           <CustomSelect

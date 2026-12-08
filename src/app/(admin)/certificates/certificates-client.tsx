@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { SlideOver } from "@/components/ui/slide-over";
+import { ModuleHeroBanner, KpiMetricCard } from "@/components/theme/memphis-ui";
 import { EmptyState } from "@/components/feedback/feedback-states";
 import { MOCK_CERTIFICATES, MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-data";
 import { CertificateRecord, EventItem, Participant } from "@/types";
@@ -252,63 +253,58 @@ export default function CertificatesClient({
   });
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto text-[#17191C]">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Certificates
-            </h1>
-            {isPreview && (
-              <Badge
-                variant="outline"
-                className="text-[10px] uppercase font-semibold bg-[#F6F7F8] border-[#E5E7E9] text-[#858B93]"
-              >
-                Preview
-              </Badge>
-            )}
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Certificates"
+        description="Issue participation and winner certificates with attached verification PDFs."
+        badge={
+          isPreview ? (
+            <Badge
+              variant="outline"
+              className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]"
+            >
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="outline"
+              disabled={isIssuingWinners || eligibleWinners.length === 0}
+              className="rounded-xl gap-2 text-xs sm:text-sm font-bold h-10 px-4 border-[#172033]/15 bg-white text-[#172033] hover:bg-[#FFF9EF] disabled:opacity-60 shadow-xs"
+              onClick={handleIssueWinnerCertificates}
+              title="Tag winners in Participants or Teams first to issue gold Winner PDF certificates"
+            >
+              <Trophy className="h-4 w-4 text-[#172033]" />
+              <span>
+                {isIssuingWinners
+                  ? "Issuing Winners..."
+                  : `Issue Winner Certs (${eligibleWinners.length})`}
+              </span>
+            </Button>
+            <Button
+              variant="default"
+              className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-sm h-10 px-5 bg-[#172033] text-white hover:bg-[#24304A]"
+              onClick={() => setIsBatchModalOpen(true)}
+            >
+              <Send className="h-4 w-4 text-white" />
+              <span>Issue Participation ({eligibleAttendees.length})</span>
+            </Button>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Issue participation and winner certificates with attached verification PDFs.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            disabled={isIssuingWinners || eligibleWinners.length === 0}
-            className="rounded-full gap-2 text-xs sm:text-sm font-semibold h-9 sm:h-10 px-4 border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100/80 disabled:opacity-50"
-            onClick={handleIssueWinnerCertificates}
-            title="Tag winners in Participants or Teams first to issue gold Winner PDF certificates"
-          >
-            <Trophy className="h-4 w-4 text-amber-600" />
-            <span>
-              {isIssuingWinners
-                ? "Issuing Winners..."
-                : `Issue Winner Certs (${eligibleWinners.length})`}
-            </span>
-          </Button>
-          <Button
-            variant="default"
-            className="rounded-full gap-2 text-xs sm:text-sm font-semibold shadow-sm h-9 sm:h-10 px-4 sm:px-5 bg-[#17191C] text-white hover:bg-[#25292F]"
-            onClick={() => setIsBatchModalOpen(true)}
-          >
-            <Send className="h-4 w-4" />
-            <span>Issue Participation ({eligibleAttendees.length})</span>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Module Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#E5E7EA] dark:border-[#30353A] pb-2">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setActiveTab("registry")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
             activeTab === "registry"
-              ? "bg-[#17191C] text-white dark:bg-white dark:text-[#17191C] shadow-xs"
-              : "text-[#656B73] dark:text-[#8A9098] hover:text-[#17191C] dark:hover:text-white"
+              ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
+              : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
           }`}
         >
           <Award className="h-4 w-4" />
@@ -317,10 +313,10 @@ export default function CertificatesClient({
         <button
           type="button"
           onClick={() => setActiveTab("studio")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
             activeTab === "studio"
-              ? "bg-[#17191C] text-white dark:bg-white dark:text-[#17191C] shadow-xs"
-              : "text-[#656B73] dark:text-[#8A9098] hover:text-[#17191C] dark:hover:text-white"
+              ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
+              : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
           }`}
         >
           <Sparkles className="h-4 w-4" />
@@ -355,35 +351,34 @@ export default function CertificatesClient({
         <>
           {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="sketch-card-hero rounded-xl border border-[#E5E7E9] bg-white p-5 select-none cursor-default shadow-xs text-[#34383D]">
-          <span className="text-xs font-medium text-[#858B93]">Total Verified &amp; Issued</span>
-          <div className="text-3xl font-bold text-[#34383D] mt-2 tabular-nums">
-            {certificates.length}
-          </div>
-          <span className="text-[11px] text-[#858B93] mt-1 block">
-            {isPreview ? "Recorded in local preview ledger" : "Verified in production database"}
-          </span>
-        </div>
-        <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#34383D] p-5 shadow-xs transition-colors hover:border-[#D9DCE0] select-none cursor-default">
-          <span className="text-xs font-medium text-[#858B93]">Awaiting Issuance</span>
-          <div className="text-3xl font-bold text-[#34383D] mt-2 tabular-nums">
-            {eligibleAttendees.length}
-          </div>
-          <span className="text-[11px] text-[#858B93] mt-1 block">
-            Checked-in attendees
-          </span>
-        </div>
-        <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#34383D] p-5 shadow-xs transition-colors hover:border-[#D9DCE0] select-none cursor-default">
-          <span className="text-xs font-medium text-[#858B93]">Delivery Reliability</span>
-          <div className="text-3xl font-bold text-[#34383D] mt-2 tabular-nums">100%</div>
-          <span className="text-[11px] text-[#858B93] mt-1 block">
-            {isPreview ? "Client Preview Simulation" : "Transactional email outbox"}
-          </span>
-        </div>
+        <KpiMetricCard
+          label="Total Verified & Issued"
+          value={certificates.length}
+          subtitle={isPreview ? "Preview ledger" : "Certificates with QR verification"}
+          icon={Award}
+          tone="lavender"
+          corner="sunburst"
+        />
+        <KpiMetricCard
+          label="Awaiting Issuance"
+          value={eligibleAttendees.length}
+          subtitle="Checked-in attendees"
+          icon={Users}
+          tone="coral"
+          corner="cobalt"
+        />
+        <KpiMetricCard
+          label="Delivery Reliability"
+          value="100%"
+          subtitle={isPreview ? "Preview simulation" : "Email PDF delivery rate"}
+          icon={CheckCircle2}
+          tone="mint"
+          corner="coral"
+        />
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#E5E7E9] bg-white p-3.5 shadow-xs">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="w-full sm:w-80">
           <CustomSelect
             options={eventOptions}
@@ -394,21 +389,21 @@ export default function CertificatesClient({
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#777E86]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5B6475]" />
           <input
             type="text"
             placeholder="Search by recipient or certificate ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 w-full rounded-lg border border-[#E5E7E9] bg-[#F6F7F8] pl-9 pr-4 text-xs text-[#34383D] placeholder:text-[#A4A9AF] transition-colors focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#858B93] focus:border-[#858B93]"
+            className="h-10 w-full rounded-full border border-[#E6DEC8] bg-white pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
           />
         </div>
       </div>
 
       {/* Table of Issued Certificates */}
-      <div className="overflow-hidden rounded-xl border border-[#E5E7E9] bg-white shadow-xs">
-        <div className="flex items-center justify-between border-b border-[#E5E7E9] px-6 py-4 bg-[#F6F7F8]">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#858B93]">
+      <div className="overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
+        <div className="flex items-center justify-between border-b border-[#EAE2D3] px-6 py-4 bg-[#FAF5E8]">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#172033]">
             Issued Certificate Records ({filteredCerts.length})
           </h2>
         </div>

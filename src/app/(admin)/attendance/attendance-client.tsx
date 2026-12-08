@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import { SlideOver } from "@/components/ui/slide-over";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
 import { ParticipantQrCode } from "@/components/ticket/participant-qr-code";
@@ -742,44 +743,38 @@ export default function AttendanceClient({
       : [{ value: "default", label: "Default System Camera" }];
 
   return (
-    <div className="flex flex-col space-y-6 pb-12">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Attendance Desk
-            </h1>
-            {isPreview && (
-              <Badge variant="outline" className="text-[10px] uppercase tracking-wider font-semibold border-[#E5E7E9] text-[#858B93]">
-                Preview
-              </Badge>
-            )}
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+      {/* Sunburst Memphis Hero Banner */}
+      <ModuleHeroBanner
+        title="Attendance Desk"
+        description="Scan attendee QR passes and manage manual check-ins at the venue desk."
+        badge={
+          isPreview ? (
+            <Badge variant="outline" className="text-[10px] uppercase tracking-wider font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+              Preview
+            </Badge>
+          ) : undefined
+        }
+        action={
+          <div className="w-full sm:w-72">
+            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#172033]/80 mb-1">
+              Active Event Scope
+            </label>
+            <CustomSelect
+              options={eventOptions}
+              value={selectedEventId}
+              disabled={events.length === 0}
+              onChange={(val) => {
+                setSelectedEventId(val);
+                setScanOutcome({
+                  status: "idle",
+                  message: "Switched event scope. Ready to scan or search attendees.",
+                });
+              }}
+            />
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Scan attendee QR passes and manage manual check-ins at the venue desk.
-          </p>
-        </div>
-
-        {/* Event Scope Switcher */}
-        <div className="w-full sm:w-80">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#858B93]  mb-1">
-            Active Event Scope
-          </label>
-          <CustomSelect
-            options={eventOptions}
-            value={selectedEventId}
-            disabled={events.length === 0}
-            onChange={(val) => {
-              setSelectedEventId(val);
-              setScanOutcome({
-                status: "idle",
-                message: "Switched event scope. Ready to scan or search attendees.",
-              });
-            }}
-          />
-        </div>
-      </div>
+        }
+      />
 
       {/* Production Database Error Banner (Never silently hides) */}
       {error && (

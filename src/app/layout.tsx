@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 const THEME_INITIALIZER_SCRIPT = `
   (function() {
     try {
-      var theme = localStorage.getItem('sketch-theme');
+      var theme = localStorage.getItem('sketch-theme-v2') || 'light';
       var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       if (isDark) {
         document.documentElement.classList.add('dark');
@@ -53,7 +53,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="font-sans min-h-screen bg-[#F4F5F6] dark:bg-[#111315] text-[#17191C] dark:text-[#F1F2F3] selection:bg-[#25292F] dark:selection:bg-[#E8EAED] selection:text-white dark:selection:text-[#111315] antialiased transition-colors duration-200">
+      <body className="font-sans min-h-screen bg-[#FFF9EF] text-[#172033] selection:bg-[#FFD600] selection:text-[#172033] antialiased transition-colors duration-200">
         <ThemeProvider>
           <NavigationProvider>{children}</NavigationProvider>
         </ThemeProvider>

@@ -30,7 +30,7 @@ export function AnimatedTabs({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F4F5F6] p-1 select-none",
+        "inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E6DEC8] bg-white p-1 select-none shadow-[0_1px_2px_rgba(23,32,51,0.03)]",
         className
       )}
     >
@@ -55,10 +55,10 @@ export function AnimatedTabs({
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              "relative z-10 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#18181B]/20",
+              "relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30",
               isActive
-                ? "text-[#111827] font-semibold"
-                : "text-[#6B7280] hover:text-[#111827] hover:bg-black/[0.03]"
+                ? "text-[#172033] font-bold"
+                : "text-[#5B6475] font-semibold hover:text-[#172033] hover:bg-[#FAF5E8]"
             )}
           >
             {isActive && (
@@ -69,7 +69,7 @@ export function AnimatedTabs({
                     ? { duration: 0 }
                     : { type: "spring", stiffness: 450, damping: 35 }
                 }
-                className="absolute inset-0 z-[-1] rounded-md bg-white border border-[#E5E7EB] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                className="absolute inset-0 z-[-1] rounded-full bg-[#FFD600] border border-[#E5C200] shadow-[0_1px_2px_rgba(23,32,51,0.06)]"
               />
             )}
             {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
@@ -77,10 +77,10 @@ export function AnimatedTabs({
             {displayCount !== undefined && (
               <span
                 className={cn(
-                  "ml-1 inline-flex items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums leading-tight",
+                  "ml-0.5 inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none",
                   isActive
-                    ? "bg-[#F4F5F6] border border-[#E5E7EB] text-[#111827]"
-                    : "bg-[#E5E7EB] text-[#6B7280]"
+                    ? "bg-[#172033]/12 text-[#172033]"
+                    : "bg-[#F3EDE0] text-[#5B6475]"
                 )}
               >
                 {displayCount}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DashboardKpiRow, DashboardKpiMetrics } from "@/components/dashboard/kpi-cards";
@@ -68,47 +69,38 @@ export default async function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-8 max-w-[1400px] mx-auto text-[#17191C] dark:text-[#F1F3F5]">
-      {/* Header: Breadcrumb, Main Heading, Subtitle & Create Event Action */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="sr-only">SKETCHHUB WORKSPACE / OVERVIEW</span>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
-              Overview
-            </h1>
-            {(isPreview || !isConnected) && (
-              <Badge
-                variant="outline"
-                className="text-[10px] uppercase font-semibold bg-white dark:bg-[#1B1F26] border-[#E5E7E9] dark:border-[#2A303B] text-[#5B616A] dark:text-[#9CA3AF]"
-              >
-                {isPreview ? "Preview Mode" : "Disconnected"}
-              </Badge>
-            )}
-            {eventBreakdown && (
-              <span className="text-xs font-medium text-[#667085] dark:text-[#9CA3AF]">
-                · {eventBreakdown}
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
-            Summary of registrations, check-ins, and active events.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+    <div className="flex flex-col space-y-6 pb-8 max-w-[1440px] mx-auto text-[#172033]">
+      <span className="sr-only">SKETCHHUB WORKSPACE / OVERVIEW — Overview</span>
+      <ModuleHeroBanner
+        title="Good things happen here."
+        description={
+          eventBreakdown
+            ? `Events · Communities · Campus — ${eventBreakdown}`
+            : "Manage events, registrations, check-ins, and certificates from one workspace."
+        }
+        badge={
+          isPreview || !isConnected ? (
+            <Badge
+              variant="outline"
+              className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]"
+            >
+              {isPreview ? "Preview Mode" : "Disconnected"}
+            </Badge>
+          ) : undefined
+        }
+        action={
           <Link href="/events/new">
             <Button
               variant="default"
               size="default"
-              className="rounded-lg px-4 sm:px-5 h-11 gap-2 text-xs sm:text-sm font-semibold bg-[#17191C] dark:bg-white text-white dark:text-[#111827] hover:bg-[#25292F] dark:hover:bg-[#E5E7EB] shadow-xs"
+              className="rounded-xl px-5 h-10 gap-2 text-xs sm:text-sm font-bold bg-[#172033] text-white hover:bg-[#24304A] shadow-sm"
             >
-              <Plus className="h-4 w-4 text-white/80 dark:text-[#111827]/80" />
+              <Plus className="h-4 w-4 text-white shrink-0" />
               <span>Create Event</span>
             </Button>
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       {/* Row 1: Five Monochromatic Statistics Cards */}
       <DashboardKpiRow metrics={metrics} isPreview={isPreview} />
