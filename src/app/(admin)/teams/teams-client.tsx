@@ -3,10 +3,10 @@
 import { useState } from "react";
 import {
   Search,
-  Shield,
+  User,
   Mail,
   CheckCircle2,
-  ChevronRight,
+  ArrowRight,
   Download,
   AlertTriangle,
   RefreshCw,
@@ -15,12 +15,16 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AnimatedTabs } from "@/components/ui/animated-tabs";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { SlideOver } from "@/components/ui/slide-over";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/feedback/feedback-states";
-import { ModuleHeroBanner, MemphisCornerAccent, MemphisCornerVariant } from "@/components/theme/memphis-ui";
+import {
+  MemphisHeroBanner,
+  MemphisCornerAccent,
+  MemphisCornerVariant,
+  MemphisFilterPill,
+} from "@/components/theme/memphis-ui";
 import { Team, EventItem, AwardTier } from "@/types";
 import { assignTeamAwardAction } from "@/app/actions/winner-actions";
 
@@ -147,9 +151,9 @@ export default function TeamsClient({
   ];
 
   const filterTabs = [
-    { id: "all", label: `All Teams (${filteredTeams.length})` },
-    { id: "complete", label: `Full Roster` },
-    { id: "open", label: `Open Slots` },
+    { id: "all", label: "All Teams", count: filteredTeams.length },
+    { id: "complete", label: "Full Roster" },
+    { id: "open", label: "Open Slots" },
   ];
 
   if (initialError) {
@@ -185,14 +189,14 @@ export default function TeamsClient({
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
       {/* Sunburst Memphis Hero Banner */}
-      <ModuleHeroBanner
+      <MemphisHeroBanner
         title="Teams"
         description="Manage team rosters, captain contacts, and team awards."
         badge={
           isPreview ? (
-            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-[#FFFDF7] border-[#172033]/20 text-[#172033]">
               Preview
             </Badge>
           ) : undefined
@@ -202,25 +206,36 @@ export default function TeamsClient({
             variant="default"
             size="sm"
             onClick={handleExportTeamsCsv}
-            className="rounded-xl bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-2 h-10 px-4 shadow-sm"
+            className="rounded-xl bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-2 h-10 px-4 shadow-none"
           >
-            <Download className="h-4 w-4 text-white" />
+            <Download className="h-4 w-4 text-[#FFFDF7]" />
             <span>Export Teams CSV</span>
           </Button>
         }
       />
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-[#E5E7E9] bg-white p-3.5 shadow-sm">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <AnimatedTabs
-            tabs={filterTabs}
-            activeTab={activeTab}
-            onChange={setActiveTab}
-            layoutId="teamsFilterPill"
-          />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Team capacity filter">
+            {filterTabs.map((tab) => (
+              <MemphisFilterPill
+                key={tab.id}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                active={activeTab === tab.id}
+                activeTone="yellow"
+                count={tab.count}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </MemphisFilterPill>
+            ))}
+          </div>
 
-          <div className="w-full sm:w-60">
+          <span className="hidden sm:block h-6 w-px bg-[#DDD6C5] mx-0.5" aria-hidden="true" />
+
+          <div className="w-full sm:w-56">
             <CustomSelect
               options={eventOptions}
               value={selectedEventId}
@@ -231,13 +246,13 @@ export default function TeamsClient({
         </div>
 
         <div className="relative w-full lg:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#858B93]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C6475]" />
           <input
             type="text"
             placeholder="Search by team, captain, or event..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 w-full rounded-full border border-[#E5E7E9] bg-[#F6F7F8] pl-9 pr-4 text-xs text-[#17191C] placeholder:text-[#858B93] transition-all focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#17191C]"
+            className="h-10 w-full rounded-full border border-[#DDD6C5] bg-[#FFFDF7] pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
           />
         </div>
       </div>
@@ -261,9 +276,16 @@ export default function TeamsClient({
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredTeams.map((team) => {
+          {filteredTeams.map((team, cardIdx) => {
             const isFull = team.memberCount === team.maxMembers;
             const members = team.members || [];
+            const cornerCycle: MemphisCornerVariant[] = ["yellow", "coral", "blue", "stripes"];
+            const barPalette = ["bg-[#1769E8]", "bg-[#FFD600]", "bg-[#1769E8]", "bg-[#FFD600]", "bg-[#1769E8]", "bg-[#F04438]"];
+            const barColor = isFull
+              ? "bg-[#1769E8]"
+              : team.memberCount >= 2
+              ? "bg-[#FFD600]"
+              : barPalette[cardIdx % barPalette.length];
 
             return (
               <div
@@ -286,33 +308,31 @@ export default function TeamsClient({
                     setTeamAwardNotice(null);
                   }
                 }}
-                className="relative overflow-hidden group cursor-pointer flex flex-col justify-between rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_3px_rgba(23,32,51,0.04)] transition-all duration-200 ease-out hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 motion-reduce:transition-none motion-reduce:transform-none select-none"
+                className="relative overflow-hidden group cursor-pointer flex flex-col justify-between rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none transition-colors duration-150 hover:border-[#C9C0AC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 select-none"
               >
                 <MemphisCornerAccent
-                  variant={
-                    (["sunburst", "coral", "cobalt", "stripes"][
-                      teams.indexOf(team) % 4
-                    ] as MemphisCornerVariant)
-                  }
+                  variant={cornerCycle[cardIdx % cornerCycle.length]}
                 />
                 <div className="relative z-10">
-                  <div className="flex items-start justify-between">
-                    <div>
+                  <div className="flex items-start justify-between gap-2 pr-7">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-base font-bold text-[#34383D] group-hover:underline">
+                        <h3 className="text-[17px] font-extrabold text-[#172033] tracking-tight group-hover:underline truncate">
                           {team.name}
                         </h3>
                         {team.awardLabel && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold">
-                            <Trophy className="h-2.5 w-2.5 text-amber-600 dark:text-amber-400" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF08A] text-[#854D0E] border border-[#E5C200]/50 px-2 py-0.5 text-[10px] font-bold">
+                            <Trophy className="h-2.5 w-2.5 text-[#854D0E]" />
                             {team.awardLabel}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-[#858B93] ">{team.eventTitle}</span>
+                      <span className="text-xs font-medium text-[#5C6475] block truncate mt-0.5">
+                        {team.eventTitle}
+                      </span>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider shrink-0 whitespace-nowrap ${
                         isFull
                           ? "bg-[#BBF7D0] text-[#166534]"
                           : team.memberCount >= 2
@@ -326,41 +346,37 @@ export default function TeamsClient({
 
                   {/* Roster Capacity Progress Bar */}
                   <div className="mt-4">
-                    <div className="flex justify-between text-xs font-medium text-[#5B6475] mb-1.5">
+                    <div className="flex justify-between text-xs font-medium text-[#5C6475] mb-1.5">
                       <span>Roster Capacity</span>
-                      <span className="font-bold text-[#172033] tabular-nums">{team.memberCount} of {team.maxMembers}</span>
+                      <span className="font-bold text-[#172033] tabular-nums">
+                        {team.memberCount} of {team.maxMembers}
+                      </span>
                     </div>
-                    <div className="h-2 w-full bg-[#F1ECE0] rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-[#EFE9DA] rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${
-                          isFull
-                            ? "bg-[#1769E8]"
-                            : team.memberCount >= 2
-                            ? "bg-[#FFD600]"
-                            : "bg-[#1769E8]"
-                        }`}
+                        className={`h-full rounded-full transition-all ${barColor}`}
                         style={{ width: `${Math.min(100, (team.memberCount / Math.max(1, team.maxMembers)) * 100)}%` }}
                       />
                     </div>
                   </div>
 
-                  <div className="mt-4 space-y-2 border-t border-[#F1ECE0] pt-3.5 text-xs">
+                  <div className="mt-4 space-y-2 border-t border-[#E8E1D1] pt-3.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#5B6475] font-medium flex items-center gap-1.5">
-                        <Shield className="h-3.5 w-3.5" /> Captain
+                      <span className="text-[#5C6475] font-medium flex items-center gap-1.5 shrink-0">
+                        <User className="h-3.5 w-3.5" /> Captain
                       </span>
                       <span className="font-bold text-[#172033] truncate">{team.captainName}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#5B6475] font-medium flex items-center gap-1.5">
+                      <span className="text-[#5C6475] font-medium flex items-center gap-1.5 shrink-0">
                         <Mail className="h-3.5 w-3.5" /> Email
                       </span>
-                      <span className="text-[#334155] font-medium truncate max-w-[180px]">{team.captainEmail}</span>
+                      <span className="text-[#172033] font-medium truncate max-w-[190px]">{team.captainEmail}</span>
                     </div>
                   </div>
 
                   {/* Member Avatars preview & Inspect Roster Pill */}
-                  <div className="mt-4 pt-3.5 border-t border-[#F1ECE0] flex items-center justify-between">
+                  <div className="mt-4 pt-3.5 border-t border-[#E8E1D1] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 overflow-hidden">
                       {members.slice(0, 4).map((m, idx) => {
                         const tones = [
@@ -373,16 +389,16 @@ export default function TeamsClient({
                           <div
                             key={`${m.email}-${idx}`}
                             title={m.name}
-                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${tones[idx % tones.length]}`}
+                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${tones[idx % tones.length]}`}
                           >
                             {m.name.charAt(0).toUpperCase()}
                           </div>
                         );
                       })}
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#E6DEC8] bg-white px-3.5 py-1.5 text-xs font-bold text-[#172033] group-hover:bg-[#172033] group-hover:text-white group-hover:border-[#172033] transition-colors">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6C5] bg-[#FFFDF7] px-3.5 py-1.5 text-xs font-bold text-[#172033] group-hover:bg-[#172033] group-hover:text-[#FFFDF7] group-hover:border-[#172033] transition-colors shrink-0 whitespace-nowrap">
                       Inspect Roster
-                      <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                   </div>
                 </div>

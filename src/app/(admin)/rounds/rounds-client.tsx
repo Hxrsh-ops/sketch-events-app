@@ -3,27 +3,25 @@
 import { useState } from "react";
 import {
   GitBranch,
-  Clock,
   MapPin,
   Users,
   CheckCircle2,
+  Check,
   ArrowRight,
-  ShieldCheck,
   Trophy,
   Plus,
   AlertTriangle,
   RefreshCw,
-  Layers,
   Edit2,
   Trash2,
   ArrowUp,
   ArrowDown,
-  ChevronRight,
+  Flag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import { MemphisHeroBanner, MemphisCornerAccent } from "@/components/theme/memphis-ui";
 import { SlideOver } from "@/components/ui/slide-over";
 import { Input } from "@/components/ui/input";
 import { Round, EventItem } from "@/types";
@@ -301,14 +299,14 @@ export default function RoundsClient({
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
       {/* Sunburst Memphis Hero Banner */}
-      <ModuleHeroBanner
+      <MemphisHeroBanner
         title="Rounds & Stages"
         description="Configure competition stages, shortlist finalists, and track progression."
         badge={
           isPreview ? (
-            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-[#FFFDF7] border-[#172033]/20 text-[#172033]">
               Preview
             </Badge>
           ) : undefined
@@ -316,20 +314,21 @@ export default function RoundsClient({
         action={
           <Button
             variant="default"
-            className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-sm h-10 px-5 bg-[#172033] text-white hover:bg-[#24304A]"
+            className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-none h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A]"
             onClick={handleOpenAddStage}
           >
-            <Plus className="h-4 w-4 text-white" />
+            <Plus className="h-4 w-4 text-[#FFFDF7]" />
             <span>Add Stage</span>
           </Button>
         }
       />
 
-      {/* Scope Selector Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#E6DEC8] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(23,32,51,0.03)] gap-3">
-        <div className="flex items-center gap-2 text-sm text-[#172033] font-bold">
-          <Layers className="h-4 w-4 text-[#172033]" />
+      {/* Competition Scope Flat Ivory Card */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] px-5 py-3 shadow-none gap-3">
+        <div className="flex items-center gap-3 text-sm text-[#172033] font-extrabold">
+          <Trophy className="h-4 w-4 text-[#172033] shrink-0" />
           <span>Competition Scope</span>
+          <span className="hidden sm:block h-5 w-px bg-[#DDD6C5] ml-1" aria-hidden="true" />
         </div>
         <div className="w-full sm:w-80">
           <CustomSelect
@@ -346,15 +345,15 @@ export default function RoundsClient({
 
       {/* Feedback Banner */}
       {feedbackMessage && (
-        <div className="rounded-xl border border-[#E5E7E9] bg-[#F6F7F8] text-[#17191C] p-4 text-xs flex items-center justify-between shadow-xs">
+        <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] p-4 text-xs flex items-center justify-between shadow-none">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#17191C]" />
-            <span className="font-medium">{feedbackMessage}</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22A06B]" />
+            <span className="font-semibold">{feedbackMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedbackMessage(null)}
-            className="text-[11px] text-[#777E86] hover:text-[#17191C] underline ml-3"
+            className="text-[11px] font-bold text-[#5C6475] hover:text-[#172033] underline ml-3"
           >
             Dismiss
           </button>
@@ -363,15 +362,15 @@ export default function RoundsClient({
 
       {/* Error Alert */}
       {actionError && (
-        <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 text-rose-800 dark:text-rose-200 p-4 text-xs flex items-center justify-between shadow-sm">
+        <div className="rounded-2xl border border-[#F04438]/30 bg-[#FEE2E2]/50 text-[#991B1B] p-4 text-xs flex items-center justify-between shadow-none">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-            <span className="font-medium">{actionError}</span>
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#F04438]" />
+            <span className="font-semibold">{actionError}</span>
           </div>
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline ml-3"
+            className="text-[11px] font-bold text-[#B91C1C] hover:underline ml-3"
           >
             Dismiss
           </button>
@@ -380,17 +379,17 @@ export default function RoundsClient({
 
       {/* Single-Stage / No-Rounds Informative State */}
       {eventRounds.length === 0 ? (
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-8 text-center shadow-sm space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F6F7F8]  text-[#25292F] ">
-            <GitBranch className="h-6 w-6" />
+        <div className="rounded-[16px] border border-dashed border-[#DDD6C5] bg-[#FFFDF7] p-10 text-center shadow-none space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FAF4E6] border border-[#DDD6C5] text-[#172033]">
+            <GitBranch className="h-5 w-5" />
           </div>
           <div className="max-w-md mx-auto">
-            <h2 className="text-base font-bold text-[#34383D] ">
+            <h2 className="text-base font-extrabold text-[#172033]">
               {selectedEvent?.hasRounds
                 ? `No Stages Added Yet — ${selectedEvent?.title}`
                 : `Single-Stage Event — ${selectedEvent?.title}`}
             </h2>
-            <p className="mt-1 text-xs text-[#858B93]  leading-relaxed">
+            <p className="mt-1 text-xs text-[#5C6475] leading-relaxed">
               {selectedEvent?.hasRounds
                 ? "This event supports multi-stage progression, but no rounds have been created yet. Add your first stage below to begin advancing participants."
                 : "This event is configured as a single open session without elimination stages. All registered and checked-in attendees participate directly in the main activity."}
@@ -400,7 +399,7 @@ export default function RoundsClient({
             variant="outline"
             size="sm"
             onClick={handleOpenAddStage}
-            className="rounded-full border-[#E5E7E9]  text-xs font-semibold"
+            className="rounded-full border-[#DDD6C5] bg-[#FFFDF7] hover:bg-[#FAF4E6] text-[#172033] text-xs font-bold shadow-none"
           >
             Configure Multi-Stage Pipeline
           </Button>
@@ -409,87 +408,103 @@ export default function RoundsClient({
         /* Multi-Stage Progression Pipeline */
         <div className="space-y-5">
           {/* Active Competition Pipeline Timeline Card */}
-          <div className="rounded-2xl border border-[#E6DEC8] bg-white p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#5B6475]">
-                  Active Competition Pipeline
+                <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#5C6475]">
+                  ACTIVE COMPETITION PIPELINE
                 </span>
-                <div className="flex items-center gap-2.5 mt-1">
-                  <h2 className="text-lg font-extrabold text-[#172033]">
+                <div className="flex flex-wrap items-center gap-2.5 mt-1">
+                  <h2 className="text-[19px] font-extrabold tracking-tight text-[#172033]">
                     {selectedEvent?.title} — {eventRounds.length}-Stage Progression
                   </h2>
-                  <span className="h-1 w-7 rounded-full bg-[#F04438]" aria-hidden="true" />
+                  <span className="h-[4px] w-7 rounded-full bg-[#F04438] shrink-0" aria-hidden="true" />
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] text-[#166534] border border-[#43A66B]/30 px-3.5 py-1 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] text-[#166534] border border-[#43A66B]/40 px-3.5 py-1 text-xs font-bold shrink-0">
+                <span>
+                  {eventRounds.filter((r) => r.status === "completed").length} of {eventRounds.length} Completed
+                </span>
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#166534]" />
-                {eventRounds.filter((r) => r.status === "completed").length} of {eventRounds.length} Completed
               </span>
             </div>
 
             {/* Visual Horizontal Progression Track */}
-            <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2">
+            <div className="mt-7 flex items-start overflow-x-auto pb-1 px-2 sm:px-6">
               {eventRounds.map((rnd) => {
                 const done = rnd.status === "completed";
                 const live = rnd.status === "in_progress";
                 return (
-                  <div key={`track-${rnd.id}`} className="flex items-center flex-1 min-w-[140px]">
+                  <div key={`track-${rnd.id}`} className="flex items-start flex-1 min-w-[150px]">
                     <div className="flex flex-col items-center shrink-0">
                       <div
                         className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold border-2 ${
                           done
-                            ? "bg-[#172033] text-white border-[#43A66B]"
+                            ? "bg-[#172033] text-white border-[#22A06B]"
                             : live
                             ? "bg-[#FFD600] text-[#172033] border-[#E5C200]"
-                            : "bg-[#FFF9EF] text-[#5B6475] border-[#E6DEC8]"
+                            : "bg-[#FFFDF7] text-[#5C6475] border-[#DDD6C5]"
                         }`}
                       >
-                        {done ? <CheckCircle2 className="h-4 w-4 text-[#43A66B]" /> : rnd.order}
+                        {done ? <Check className="h-4 w-4 stroke-[3] text-white" /> : rnd.order}
                       </div>
-                      <span className={`mt-1.5 text-[11px] font-bold truncate max-w-[130px] ${done ? "text-[#166534]" : "text-[#172033]"}`}>
+                      <span
+                        className={`mt-2 text-[11.5px] font-bold text-center truncate max-w-[140px] ${
+                          done ? "text-[#166534]" : "text-[#172033]"
+                        }`}
+                      >
                         {rnd.name}
                       </span>
                     </div>
                     <div
-                      className={`h-2 flex-1 mx-2 rounded-full ${
-                        done ? "bg-[#43A66B]" : live ? "bg-[#FFD600]" : "bg-[#EFE8D8]"
+                      className={`h-[7px] flex-1 mx-2 mt-[15px] rounded-full ${
+                        done ? "bg-[#22A06B]" : live ? "bg-[#FFD600]" : "bg-[#EFE9DA]"
                       }`}
                     />
                   </div>
                 );
               })}
               <div className="flex flex-col items-center shrink-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#43A66B] bg-[#DCFCE7] text-[#166534] text-xs font-extrabold">
-                  ★
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#43A66B] bg-[#FFFDF7] text-[#172033]">
+                  <Flag className="h-4 w-4 text-[#172033]" />
                 </div>
-                <span className="mt-1.5 text-[11px] font-bold text-[#5B6475]">Final</span>
+                <span className="mt-2 text-[11.5px] font-bold text-[#5C6475]">Final</span>
               </div>
             </div>
           </div>
 
           {/* Stage Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {eventRounds.map((round, index) => {
               const isCompleted = round.status === "completed";
               const isActive = round.status === "in_progress";
+              const statusLabel = isCompleted
+                ? "COMPLETED"
+                : isActive
+                ? "ACTIVE"
+                : "PENDING";
 
               return (
                 <div
                   key={round.id}
-                  className={`relative overflow-hidden rounded-2xl border p-5 flex flex-col justify-between transition-all duration-200 ${
+                  className={`relative overflow-hidden rounded-[16px] border bg-[#FFFDF7] shadow-none flex flex-col justify-between transition-colors duration-150 ${
                     isActive
-                      ? "border-[#1769E8] bg-white ring-1 ring-[#1769E8]/20 shadow-sm"
-                      : "border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)]"
+                      ? "border-[#1769E8]"
+                      : "border-[#DDD6C5] hover:border-[#C9C0AC]"
                   }`}
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
+                  {/* Top-Right Yellow Memphis Corner Arc */}
+                  <MemphisCornerAccent variant="yellow" className="h-14 w-14" />
+
+                  {/* Upper Content Area (Header + 3-Column Metadata + Bottom-Right Blue Corner/Dots) */}
+                  <div className="relative overflow-hidden">
+                    {/* Header */}
+                    <div className="relative z-10 flex items-center justify-between gap-3 px-5 pt-5 pb-4 pr-14">
+                      <div className="flex items-center gap-3 min-w-0">
                         <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold ${
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                             isCompleted
-                              ? "bg-[#43A66B] text-white"
+                              ? "bg-[#22A06B] text-white"
                               : isActive
                               ? "bg-[#FFD600] text-[#172033]"
                               : "bg-[#172033] text-white"
@@ -497,110 +512,140 @@ export default function RoundsClient({
                         >
                           {round.order}
                         </span>
-                        {/* Reordering Controls */}
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            disabled={index === 0 || isSubmitting}
-                            onClick={() => handleMoveStage(round, "up")}
-                            title="Move up"
-                            className="p-1 rounded text-[#5B6475] hover:text-[#172033] disabled:opacity-30"
-                          >
-                            <ArrowUp className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={index === eventRounds.length - 1 || isSubmitting}
-                            onClick={() => handleMoveStage(round, "down")}
-                            title="Move down"
-                            className="p-1 rounded text-[#5B6475] hover:text-[#172033] disabled:opacity-30"
-                          >
-                            <ArrowDown className="h-3 w-3" />
-                          </button>
-                        </div>
+                        <h3 className="text-[17px] font-extrabold text-[#172033] tracking-tight truncate">
+                          {round.name}
+                        </h3>
+                        {eventRounds.length > 1 && (
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              type="button"
+                              disabled={index === 0 || isSubmitting}
+                              onClick={() => handleMoveStage(round, "up")}
+                              title="Move up"
+                              className="p-1 rounded text-[#5C6475] hover:text-[#172033] hover:bg-[#FAF4E6] disabled:opacity-30"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={index === eventRounds.length - 1 || isSubmitting}
+                              onClick={() => handleMoveStage(round, "down")}
+                              title="Move down"
+                              className="p-1 rounded text-[#5C6475] hover:text-[#172033] hover:bg-[#FAF4E6] disabled:opacity-30"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <span
-                        className={`rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider border ${
+                        className={`rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider border shrink-0 whitespace-nowrap ${
                           isCompleted
-                            ? "bg-[#DCFCE7] text-[#166534] border-[#43A66B]/40"
+                            ? "bg-[#FFFDF7] text-[#166534] border-[#22A06B]"
                             : isActive
                             ? "bg-[#FEF08A] text-[#854D0E] border-[#E5C200]"
-                            : "bg-[#F5EFE0] text-[#5B6475] border-[#E6DEC8]"
+                            : "bg-[#FAF4E6] text-[#5C6475] border-[#DDD6C5]"
                         }`}
                       >
-                        {round.status.replace("_", " ")}
+                        {statusLabel}
                       </span>
                     </div>
 
-                    <h3 className="mt-3.5 text-base font-extrabold text-[#172033]">
-                      {round.name}
-                    </h3>
-
-                    <div className="mt-3 space-y-1.5 text-xs text-[#858B93] ">
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-[#858B93] " />
-                        <span>{round.venue}</span>
+                    {/* 3-Column Metadata Row with Crisp Vertical Dividers */}
+                    <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 px-5 pb-5 pr-16 gap-y-2.5 text-xs text-[#172033]">
+                      <div className="flex items-start gap-2 sm:pr-4">
+                        <MapPin className="h-4 w-4 text-[#172033] shrink-0 mt-0.5" />
+                        <span className="font-semibold leading-snug">{round.venue}</span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5 text-[#858B93] " />
-                        <span>
-                          <strong className="text-[#34383D] ">{round.eligibleCount}</strong> Eligible
+
+                      <div className="flex items-center gap-2 sm:border-l sm:border-[#E8E1D1] sm:px-4">
+                        <Users className="h-4 w-4 text-[#172033] shrink-0" />
+                        <span className="font-semibold whitespace-nowrap tabular-nums">
+                          {round.eligibleCount} Teams
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Trophy className="h-3.5 w-3.5 text-[#858B93] " />
-                        <span>
-                          <strong className="text-[#34383D] ">{round.advancedCount || 0}</strong> Advanced
+
+                      <div className="flex items-center gap-2 sm:border-l sm:border-[#E8E1D1] sm:pl-4">
+                        <Trophy className="h-4 w-4 text-[#172033] shrink-0" />
+                        <span className="font-semibold whitespace-nowrap tabular-nums">
+                          {round.advancedCount || 0} Advanced
                         </span>
                       </div>
                     </div>
+
+                    {/* Bottom-Right Blue Quarter-Circle + Memphis Dot Matrix Accent */}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 88 76"
+                      fill="none"
+                      className="pointer-events-none absolute bottom-0 right-0 h-[72px] w-[84px] select-none"
+                    >
+                      {[0, 1, 2, 3, 4].map((col) =>
+                        [0, 1, 2, 3, 4].map((row) => (
+                          <circle
+                            key={`stage-dot-${round.id}-${col}-${row}`}
+                            cx={18 + col * 11}
+                            cy={10 + row * 11}
+                            r="1.4"
+                            fill="#172033"
+                          />
+                        ))
+                      )}
+                      <path d="M 88 76 L 44 76 A 44 44 0 0 1 88 32 Z" fill="#1769E8" />
+                    </svg>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-[#E5E7E9]  flex items-center justify-between">
+                  {/* Crisp Horizontal Divider + Bottom Action Bar */}
+                  <div className="relative z-10 border-t border-[#E8E1D1] bg-[#FFFDF7] px-5 py-3.5 flex items-center justify-between gap-2">
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => setSelectedRound(round)}
-                      className="text-xs font-semibold h-8 px-2.5 gap-1.5 text-[#34383D] "
+                      className="h-9 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] hover:bg-[#FAF4E6] px-4 text-xs font-bold text-[#172033] gap-2 shadow-none"
                     >
                       <span>Stage Details</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleAdvanceProgression(round)}
                         disabled={isSubmitting}
-                        className="text-[11px] font-semibold h-7 px-2"
+                        className="h-9 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] hover:bg-[#FAF4E6] px-3.5 text-xs font-bold text-[#172033] gap-1.5 shadow-none"
                       >
-                        {round.status === "upcoming"
-                          ? "Start"
-                          : round.status === "in_progress"
-                          ? "Complete"
-                          : "Reopen"}
+                        {isCompleted && <RefreshCw className="h-3.5 w-3.5" />}
+                        <span>
+                          {round.status === "upcoming"
+                            ? "Start"
+                            : round.status === "in_progress"
+                            ? "Complete"
+                            : "Reopen"}
+                        </span>
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={() => {
                           setSelectedRound(round);
                           handleOpenEditStage(round);
                         }}
-                        className="h-7 w-7 p-0 text-[#858B93] hover:text-[#34383D] dark:hover:text-white"
+                        className="h-9 w-9 p-0 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] shadow-none"
                         title="Edit Stage"
+                        aria-label={`Edit ${round.name}`}
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={() => handleDeleteStage(round)}
                         disabled={isSubmitting}
-                        className="h-7 w-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30"
+                        className="h-9 w-9 p-0 rounded-xl border-[#F04438] bg-[#FFFDF7] text-[#F04438] hover:bg-[#FEE2E2]/60 shadow-none"
                         title="Delete Stage"
+                        aria-label={`Delete ${round.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>

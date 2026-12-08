@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -10,17 +10,17 @@ import {
   MapPin,
   Users,
   ArrowUpRight,
-  Filter,
   AlertCircle,
   RefreshCw,
   Copy,
   Check,
   ArrowRight,
+  MoreHorizontal,
+  Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AnimatedTabs } from "@/components/ui/animated-tabs";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import { MemphisHeroBanner, MemphisFilterPill } from "@/components/theme/memphis-ui";
 import { getStoredEvents } from "@/lib/registration-store";
 import { formatDate } from "@/lib/utils";
 import { EventItem } from "@/types";
@@ -69,6 +69,19 @@ export default function EventsDirectoryClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(initialError);
   const [copiedEventId, setCopiedEventId] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [openMenuId]);
 
   const handleCopyEventLink = async (e: React.MouseEvent, item: EventItem) => {
     e.preventDefault();
@@ -167,22 +180,25 @@ export default function EventsDirectoryClient({
   }, [events, activeTab, selectedCategory, searchQuery]);
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
       {/* Sunburst Memphis Hero Banner */}
-      <ModuleHeroBanner
+      <MemphisHeroBanner
         title="Events"
         description="Manage your events, schedules, and registration capacity."
         badge={
           isPreview ? (
-            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+            <Badge variant="outline" className="text-[10px] uppercase font-bold bg-[#FFFDF7] border-[#172033]/20 text-[#172033]">
               Preview
             </Badge>
           ) : undefined
         }
         action={
           <Link href="/events/new">
-            <Button variant="default" className="rounded-xl gap-2 font-bold shadow-sm text-xs sm:text-sm h-10 px-5 bg-[#172033] text-white hover:bg-[#24304A]">
-              <Plus className="h-4 w-4 text-white" />
+            <Button
+              variant="default"
+              className="rounded-xl gap-2 font-bold shadow-none text-xs sm:text-sm h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A]"
+            >
+              <Plus className="h-4 w-4 text-[#FFFDF7]" />
               <span>Create Event</span>
             </Button>
           </Link>
@@ -193,16 +209,16 @@ export default function EventsDirectoryClient({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50/80 p-4 text-rose-800"
+          className="rounded-2xl border border-[#F04438]/30 bg-[#FEE2E2]/40 p-4 text-[#991B1B]"
         >
           <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+            <AlertCircle className="h-5 w-5 text-[#F04438] shrink-0 mt-0.5" />
             <div className="flex-1 text-xs space-y-1">
-              <h3 className="font-semibold text-sm text-rose-900">Database Connection Alert</h3>
-              <p className="text-rose-700">
-                Unable to load events from the persistent database: <code className="bg-rose-100 px-1 py-0.5 rounded font-mono text-rose-800">{error}</code>
+              <h3 className="font-bold text-sm text-[#7F1D1D]">Database Connection Alert</h3>
+              <p className="text-[#991B1B]">
+                Unable to load events from the persistent database: <code className="bg-[#FEE2E2] px-1 py-0.5 rounded font-mono text-[#7F1D1D]">{error}</code>
               </p>
-              <p className="text-[11px] text-rose-600 pt-1">
+              <p className="text-[11px] text-[#B91C1C] pt-1">
                 Notice: Mock events are strictly not substituted in production to preserve data integrity.
               </p>
             </div>
@@ -210,57 +226,63 @@ export default function EventsDirectoryClient({
               variant="outline"
               size="sm"
               onClick={() => window.location.reload()}
-              className="rounded-lg text-xs font-semibold gap-1.5 border-rose-200 bg-white hover:bg-rose-50 text-rose-800"
+              className="rounded-xl text-xs font-bold gap-1.5 border-[#F04438]/30 bg-[#FFFDF7] hover:bg-[#FEE2E2]/50 text-[#991B1B] shadow-none"
             >
-              <RefreshCw className="h-3 w-3 text-rose-700" />
+              <RefreshCw className="h-3 w-3 text-[#B91C1C]" />
               <span>Retry</span>
             </Button>
           </div>
         </div>
       )}
 
-      {/* Filter Tabs, Category Selector & Search Bar */}
+      {/* Filter Pills, Category Selector & Search Bar */}
       <div className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Lifecycle Tabs */}
-          <AnimatedTabs
-            tabs={filterTabs}
-            activeTab={activeTab}
-            onChange={setActiveTab}
-            layoutId="eventsFilterPill"
-          />
+          {/* Individual Bordered Status Pill Buttons */}
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Event status filter">
+            {filterTabs.map((tab) => (
+              <MemphisFilterPill
+                key={tab.id}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                active={activeTab === tab.id}
+                activeTone="yellow"
+                count={tab.count}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </MemphisFilterPill>
+            ))}
+          </div>
 
-          {/* Search Input */}
+          {/* Rounded Search Input */}
           <div className="relative w-full lg:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5B6475]" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C6475]" />
             <input
               type="text"
               placeholder="Search events, venues, tags..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-10 w-full rounded-full border border-[#E6DEC8] bg-white pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
+              className="h-10 w-full rounded-full border border-[#DDD6C5] bg-[#FFFDF7] pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
             />
           </div>
         </div>
 
         {/* Category Pill Filters */}
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5 text-xs">
-          <span className="text-[#5B6475] text-xs font-bold pr-1 shrink-0">Category:</span>
+          <span className="text-[#172033] text-xs font-bold pr-1 shrink-0">Category:</span>
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
             return (
-              <button
+              <MemphisFilterPill
                 key={cat}
-                type="button"
+                active={isSelected}
+                activeTone="ink"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all shrink-0 ${
-                  isSelected
-                    ? "bg-[#172033] text-white shadow-xs"
-                    : "bg-white border border-[#E6DEC8] text-[#334155] hover:border-[#172033]/40 hover:text-[#172033]"
-                }`}
+                className="shrink-0"
               >
                 {cat === "all" ? "All Categories" : cat}
-              </button>
+              </MemphisFilterPill>
             );
           })}
         </div>
@@ -275,13 +297,13 @@ export default function EventsDirectoryClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="rounded-xl border border-dashed border-[#E5E7E9] bg-white p-12 text-center shadow-xs flex flex-col items-center justify-center"
+            className="rounded-[16px] border border-dashed border-[#DDD6C5] bg-[#FFFDF7] p-12 text-center shadow-none flex flex-col items-center justify-center"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F6F7F8] border border-[#E5E7E9] text-[#777E86] mb-3.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FAF4E6] border border-[#DDD6C5] text-[#5C6475] mb-3.5">
               <Calendar className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-semibold text-[#17191C]">No events match your filter</h3>
-            <p className="mt-1 text-xs text-[#858B93] max-w-sm leading-relaxed">
+            <h3 className="text-sm font-bold text-[#172033]">No events match your filter</h3>
+            <p className="mt-1 text-xs text-[#5C6475] max-w-sm leading-relaxed">
               Try adjusting your search query, clearing category selection, or switching the active lifecycle filter.
             </p>
             <Button
@@ -292,7 +314,7 @@ export default function EventsDirectoryClient({
                 setSelectedCategory("all");
                 setSearchQuery("");
               }}
-              className="mt-4 rounded-lg border-[#E5E7E9] text-xs font-semibold text-[#17191C] bg-white hover:bg-[#F6F7F8]"
+              className="mt-4 rounded-full border-[#DDD6C5] text-xs font-bold text-[#172033] bg-[#FFFDF7] hover:bg-[#FAF4E6] shadow-none"
             >
               Reset Filters
             </Button>
@@ -309,79 +331,136 @@ export default function EventsDirectoryClient({
             {filteredEvents.map((event) => {
               const percentFilled = Math.min(
                 100,
-                Math.round((event.registeredCount / event.capacity) * 100)
+                Math.round((event.registeredCount / Math.max(1, event.capacity)) * 100)
               );
               const barColor =
                 percentFilled >= 80
                   ? "bg-[#FFD600]"
-                  : percentFilled >= 30
+                  : percentFilled >= 3
                   ? "bg-[#1769E8]"
                   : "bg-[#F04438]";
               const lifecyclePill =
                 event.lifecycle === "published" || event.lifecycle === "live"
                   ? "bg-[#43A66B] text-white"
                   : event.lifecycle === "completed"
-                  ? "bg-[#DDD6FE] text-[#4C1D95]"
+                  ? "bg-[#C8B8FF] text-[#172033]"
                   : "bg-[#EFE8D8] text-[#172033]";
+              const isMenuOpen = openMenuId === event.id;
 
               return (
                 <div
                   key={event.id}
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)] transition-all duration-150 hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none"
+                  className="group flex flex-col justify-between overflow-hidden rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] shadow-none transition-colors duration-150 hover:border-[#C9C0AC]"
                 >
-                  {/* Poster / Artwork Header */}
-                  <div className="relative h-44 w-full overflow-hidden bg-[#FFF9EF]">
-                    <img
-                      src={resolveEventCardThumbnail(event)}
-                      alt={event.title}
-                      style={{ objectPosition: event.directoryImageFocalPoint || event.focalPoint || "center center" }}
-                      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
-                    />
+                  {/* Inset Rounded Thumbnail Container */}
+                  <div className="p-2.5 pb-0">
+                    <div className="relative h-44 w-full overflow-hidden rounded-[12px] bg-[#FAF4E6]">
+                      <img
+                        src={resolveEventCardThumbnail(event)}
+                        alt={event.title}
+                        style={{ objectPosition: event.directoryImageFocalPoint || event.focalPoint || "center center" }}
+                        className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
+                      />
 
-                    <div className="absolute top-3 left-3 flex gap-2">
-                      <span className="rounded-full bg-[#172033] px-3 py-1 text-[10.5px] font-bold text-white shadow-xs">
-                        {event.category}
-                      </span>
-                    </div>
+                      <div className="absolute top-2.5 left-2.5 flex gap-2">
+                        <span className="rounded-full bg-[#172033] px-3 py-1 text-[10.5px] font-bold text-[#FFFDF7]">
+                          {event.category}
+                        </span>
+                      </div>
 
-                    <div className="absolute top-3 right-3">
-                      <span className={`rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider shadow-xs ${lifecyclePill}`}>
-                        {event.lifecycle}
-                      </span>
+                      <div className="absolute top-2.5 right-2.5">
+                        <span className={`rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider ${lifecyclePill}`}>
+                          {event.lifecycle}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Body Details */}
-                  <div className="flex flex-1 flex-col p-5">
-                    <h3 className="text-base font-extrabold text-[#172033] line-clamp-1 tracking-tight">
-                      {event.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-[#5B6475] line-clamp-2 leading-relaxed">
+                  <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[17px] font-extrabold text-[#172033] line-clamp-1 tracking-tight">
+                        {event.title}
+                      </h3>
+                      <div
+                        className="relative shrink-0"
+                        ref={isMenuOpen ? menuContainerRef : undefined}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`More actions for ${event.title}`}
+                          aria-expanded={isMenuOpen}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenuId(isMenuOpen ? null : event.id);
+                          }}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#172033] hover:bg-[#FAF4E6] transition-colors"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+                        {isMenuOpen && (
+                          <div className="absolute right-0 top-8 z-30 w-44 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] p-1.5 shadow-md text-xs">
+                            <Link
+                              href={`/events/${event.id}`}
+                              onClick={() => setOpenMenuId(null)}
+                              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 font-semibold text-[#172033] hover:bg-[#FAF4E6]"
+                            >
+                              <span>Manage Event</span>
+                              <ArrowRight className="h-3.5 w-3.5 text-[#5C6475]" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                handleCopyEventLink(e, event);
+                                setOpenMenuId(null);
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-semibold text-[#172033] hover:bg-[#FAF4E6]"
+                            >
+                              <Copy className="h-3.5 w-3.5 text-[#5C6475]" />
+                              <span>Copy Public Link</span>
+                            </button>
+                            <Link
+                              href={`/e/${event.slug || event.id}`}
+                              target="_blank"
+                              onClick={() => setOpenMenuId(null)}
+                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-semibold text-[#172033] hover:bg-[#FAF4E6]"
+                            >
+                              <ArrowUpRight className="h-3.5 w-3.5 text-[#5C6475]" />
+                              <span>Open Public Page</span>
+                            </Link>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="mt-1 text-xs text-[#5C6475] line-clamp-2 leading-relaxed">
                       {event.shortDescription || event.description}
                     </p>
 
                     {/* Meta info */}
-                    <div className="mt-4 space-y-1.5 border-t border-[#F1ECE0] pt-3 text-xs text-[#334155]">
+                    <div className="mt-3.5 space-y-1.5 text-xs text-[#172033]">
                       <div className="flex items-center gap-2 font-medium">
-                        <Calendar className="h-3.5 w-3.5 text-[#5B6475] shrink-0" />
+                        <Calendar className="h-3.5 w-3.5 text-[#5C6475] shrink-0" />
                         <span>{formatDate(event.startDate)}</span>
                       </div>
                       <div className="flex items-center gap-2 font-medium">
-                        <MapPin className="h-3.5 w-3.5 text-[#5B6475] shrink-0" />
+                        <MapPin className="h-3.5 w-3.5 text-[#5C6475] shrink-0" />
                         <span className="truncate">{event.venue}</span>
                       </div>
                     </div>
 
                     {/* Capacity Progress Bar */}
-                    <div className="mt-3.5 space-y-1.5">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-[#5B6475] flex items-center gap-1.5">
-                          <Users className="h-3.5 w-3.5 text-[#5B6475]" />
-                          <strong className="text-[#172033] font-bold tabular-nums">{event.registeredCount}</strong> / <span className="tabular-nums">{event.capacity}</span>
+                    <div className="mt-2.5 space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[#172033] flex items-center gap-2 font-semibold">
+                          <Users className="h-3.5 w-3.5 text-[#5C6475]" />
+                          <span className="tabular-nums font-bold">
+                            {event.registeredCount} / {event.capacity}
+                          </span>
                         </span>
                         <span className="text-[#172033] font-bold tabular-nums">{percentFilled}% Filled</span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1ECE0]">
+                      <div className="h-[7px] w-full overflow-hidden rounded-full bg-[#EFE9DA]">
                         <div
                           style={{ width: `${Math.max(percentFilled, event.registeredCount > 0 ? 4 : 0)}%` }}
                           className={`h-full rounded-full ${barColor} transition-all duration-300`}
@@ -391,52 +470,51 @@ export default function EventsDirectoryClient({
                   </div>
 
                   {/* Footer Actions */}
-                  <div className="flex items-center justify-between border-t border-[#F1ECE0] bg-[#FFFDF8] px-5 py-3">
-                    {event.lifecycle === "published" || event.lifecycle === "live" ? (
-                      <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between border-t border-[#E8E1D1] bg-[#FFFDF7] px-4 py-3">
+                    {event.lifecycle === "published" || event.lifecycle === "live" || event.lifecycle === "completed" ? (
+                      <div className="flex items-center gap-2 min-w-0">
                         <button
                           type="button"
                           onClick={(e) => handleCopyEventLink(e, event)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#656B73] hover:text-[#17191C] transition-colors"
+                          className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#172033] hover:text-[#1769E8] transition-colors whitespace-nowrap"
                           title="Copy public event link"
                         >
                           {copiedEventId === event.id ? (
                             <>
-                              <Check className="h-3 w-3 text-emerald-600" />
-                              <span className="text-emerald-700 font-bold">Copied!</span>
+                              <Check className="h-3.5 w-3.5 text-[#22A06B]" />
+                              <span className="text-[#166534] font-bold">Copied!</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3 w-3" />
+                              <Copy className="h-3.5 w-3.5 text-[#5C6475]" />
                               <span>Copy Link</span>
                             </>
                           )}
                         </button>
-                        <span className="text-[#D0D3D6]">•</span>
+                        <span className="text-[#C9C0AC]">·</span>
                         <Link
                           href={`/e/${event.slug || event.id}`}
                           target="_blank"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#34383D] hover:underline"
+                          className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#172033] hover:underline whitespace-nowrap"
                         >
+                          <Globe className="h-3.5 w-3.5 text-[#5C6475]" />
                           <span>Public Page</span>
-                          <ArrowUpRight className="h-3 w-3 text-[#777E86]" />
+                          <ArrowUpRight className="h-3 w-3 text-[#5C6475]" />
                         </Link>
                       </div>
                     ) : (
-                      <span className="text-[11px] font-medium text-[#858B93] italic">
-                        {event.lifecycle === "completed"
-                          ? "Completed"
-                          : event.lifecycle === "archived"
+                      <span className="text-[11.5px] font-medium text-[#5C6475] italic">
+                        {event.lifecycle === "archived"
                           ? "Archived"
                           : "Draft (Unpublished)"}
                       </span>
                     )}
 
-                    <Link href={`/events/${event.id}`}>
+                    <Link href={`/events/${event.id}`} className="shrink-0">
                       <Button
                         variant="default"
                         size="sm"
-                        className="h-8 rounded-xl bg-[#172033] text-white hover:bg-[#24304A] px-3.5 text-xs font-bold gap-1 shadow-xs"
+                        className="h-8 rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] px-4 text-xs font-bold gap-1.5 shadow-none"
                       >
                         <span>Manage</span>
                         <ArrowRight className="h-3.5 w-3.5" />
