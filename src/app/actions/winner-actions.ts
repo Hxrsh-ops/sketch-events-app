@@ -80,6 +80,33 @@ export async function assignParticipantAwardAction(
       return { success: false, error: "DB_UNAVAILABLE", message: "Database client unavailable." };
     }
 
+    // Enforce check-in prerequisite before assigning a winner award (clearing an award is always allowed)
+    if (awardTier) {
+      const { data: regRow, error: regFetchErr } = await (db as any)
+        .from("registrations")
+        .select("id, status, attendance_status")
+        .eq("id", participantId)
+        .maybeSingle();
+
+      if (regFetchErr || !regRow) {
+        return { success: false, error: "NOT_FOUND", message: "Participant registration not found." };
+      }
+      if (regRow.status === "cancelled") {
+        return {
+          success: false,
+          error: "INVALID_STATE",
+          message: "Cancelled registrations cannot be assigned an award.",
+        };
+      }
+      if (regRow.attendance_status !== "checked_in") {
+        return {
+          success: false,
+          error: "NOT_CHECKED_IN",
+          message: "Only checked-in attendees can be marked as winners. Check in this participant first.",
+        };
+      }
+    }
+
     const { error } = await (db as any)
       .from("registrations")
       .update({
@@ -160,6 +187,24 @@ export async function assignTeamAwardAction(
     }
 
     const now = new Date().toISOString();
+
+    if (awardTier) {
+      const { data: checkedInMembers } = await (db as any)
+        .from("registrations")
+        .select("id")
+        .eq("team_id", teamId)
+        .eq("attendance_status", "checked_in")
+        .neq("status", "cancelled");
+
+      if (!checkedInMembers || checkedInMembers.length === 0) {
+        return {
+          success: false,
+          error: "NOT_CHECKED_IN",
+          message: "At least one team member must be checked in before assigning a team award.",
+        };
+      }
+    }
+
     const { error: teamErr } = await (db as any)
       .from("teams")
       .update({
@@ -180,8 +225,8 @@ export async function assignTeamAwardAction(
       throw new Error(teamErr.message);
     }
 
-    // Cascade award to all registrations belonging to this team
-    await (db as any)
+    // Cascade award to checked-in registrations belonging to this team (or clear all on removal)
+    let memberUpdate = (db as any)
       .from("registrations")
       .update({
         award_tier: awardTier,
@@ -189,6 +234,11 @@ export async function assignTeamAwardAction(
         updated_at: now,
       })
       .eq("team_id", teamId);
+
+    if (awardTier) {
+      memberUpdate = memberUpdate.eq("attendance_status", "checked_in");
+    }
+    await memberUpdate;
 
     revalidatePath("/teams");
     revalidatePath("/participants");
@@ -246,6 +296,7 @@ export async function issueWinnerCertificatesAction(
       .from("registrations")
       .select("id, event_id, attendee_name, email, award_tier, award_label, events(title)")
       .not("award_tier", "is", null)
+      .eq("attendance_status", "checked_in")
       .neq("status", "cancelled");
 
     if (eventId && eventId !== "all") {

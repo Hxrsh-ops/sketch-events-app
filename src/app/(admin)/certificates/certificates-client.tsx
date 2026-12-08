@@ -32,6 +32,7 @@ import { DEFAULT_CERTIFICATE_DESIGN, CertificateDesignData } from "@/types/certi
 import { generateCertificateSvg } from "@/lib/certificate/certificate-renderer";
 import {
   getActiveCertificateDesign,
+  getWinnerCertificateDesign,
   subscribeToActiveCertificateDesign,
 } from "@/lib/certificate/certificate-store";
 
@@ -89,7 +90,7 @@ export default function CertificatesClient({
       !issuedParticipationKeys.has(`${p.eventId}::${p.email.toLowerCase()}`)
   );
 
-  // Eligible awarded winners without a Winner certificate yet
+  // Eligible awarded winners (must be checked-in) without a Winner certificate yet
   const issuedWinnerKeys = new Set(
     certificates
       .filter((c) => c.certificateType === "winner")
@@ -98,10 +99,29 @@ export default function CertificatesClient({
   const eligibleWinners = participants.filter(
     (p) =>
       (selectedEventId === "all" || p.eventId === selectedEventId) &&
+      p.attendanceStatus === "checked_in" &&
       Boolean(p.awardTier) &&
       p.status !== "cancelled" &&
       !issuedWinnerKeys.has(`${p.eventId}::${p.email.toLowerCase()}`)
   );
+
+  // Resolve the right template (Winner vs Participation) and inject award title for Winner certs
+  const getDesignForCertificate = (cert: CertificateRecord): CertificateDesignData => {
+    if (cert.certificateType !== "winner") return certDesign;
+    const baseWinner = getWinnerCertificateDesign();
+    const awardLine = cert.awardTitle
+      ? `${cert.awardTitle.toUpperCase()} — IN RECOGNITION OF OUTSTANDING PERFORMANCE`
+      : "IN RECOGNITION OF OUTSTANDING PERFORMANCE";
+    return {
+      ...baseWinner,
+      elements: baseWinner.elements.map((el) => {
+        if (el.id === "cert-subtitle" || el.text?.toUpperCase().includes("OUTSTANDING") || el.text?.toUpperCase().includes("ATTENDING")) {
+          return { ...el, text: awardLine };
+        }
+        return el;
+      }),
+    };
+  };
 
   const handleIssueWinnerCertificates = async () => {
     setIsIssuingWinners(true);
@@ -186,7 +206,7 @@ export default function CertificatesClient({
   const handleDownloadCertSvg = async (cert: CertificateRecord) => {
     try {
       const svg = await generateCertificateSvg({
-        design: certDesign,
+        design: getDesignForCertificate(cert),
         certificate: {
           recipientName: cert.recipientName,
           eventTitle: cert.eventTitle,
@@ -505,17 +525,24 @@ export default function CertificatesClient({
       <SlideOver
         isOpen={Boolean(selectedCert)}
         onClose={() => setSelectedCert(null)}
-        title="Certificate Verification"
+        title={
+          selectedCert?.certificateType === "winner"
+            ? "Winner Certificate"
+            : "Participation Certificate"
+        }
         subtitle={selectedCert?.certificateNumber}
         widthClass="max-w-lg"
       >
         {selectedCert && (
-          <div className="space-y-6">
-            {/* Visual Certificate Card rendered with Studio Template Design */}
-            <div className="rounded-xl border border-[#E5E7E9] bg-[#090B0D] p-3 shadow-xs overflow-hidden flex items-center justify-center min-h-[260px]">
-              <div style={{ transform: "scale(0.52)", transformOrigin: "center center" }}>
+          <div className="space-y-5">
+            {/* Compact Aspect-Fitted Certificate Preview */}
+            <div className="relative w-full h-[275px] rounded-xl border border-[#E5E7E9] dark:border-[#2C313A] bg-[#0B0E13] overflow-hidden flex items-center justify-center">
+              <div
+                className="shrink-0"
+                style={{ transform: "scale(0.49)", transformOrigin: "center center" }}
+              >
                 <UnifiedCertificateCard
-                  design={certDesign}
+                  design={getDesignForCertificate(selectedCert)}
                   certificate={{
                     recipientName: selectedCert.recipientName,
                     eventTitle: selectedCert.eventTitle,
@@ -524,6 +551,35 @@ export default function CertificatesClient({
                   }}
                   interactive={false}
                 />
+              </div>
+            </div>
+
+            {/* Clean Credential Metadata */}
+            <div className="rounded-xl border border-[#E5E7E9] dark:border-[#2C313A] bg-[#F9FAFB] dark:bg-[#15181C] p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#667085] dark:text-[#9CA3AF]">Recipient</span>
+                <span className="font-semibold text-[#17191C] dark:text-[#F3F4F6] text-right">
+                  {selectedCert.recipientName}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#667085] dark:text-[#9CA3AF]">Event</span>
+                <span className="font-semibold text-[#17191C] dark:text-[#F3F4F6] text-right">
+                  {selectedCert.eventTitle}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#667085] dark:text-[#9CA3AF]">Award / Type</span>
+                {selectedCert.certificateType === "winner" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2.5 py-0.5 text-[11px] font-semibold">
+                    <Trophy className="h-3 w-3" />
+                    {selectedCert.awardTitle || "Winner"}
+                  </span>
+                ) : (
+                  <span className="font-medium text-[#34383D] dark:text-[#D0D5DD]">
+                    Participation
+                  </span>
+                )}
               </div>
             </div>
 
