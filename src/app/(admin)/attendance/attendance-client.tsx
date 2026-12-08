@@ -746,26 +746,18 @@ export default function AttendanceClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / ATTENDANCE
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#17191C]">
-              Live Attendance Desk
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
+              Attendance Desk
             </h1>
-            <Badge
-              variant="outline"
-              className={`text-[10px] uppercase tracking-wider font-semibold ${
-                isPreview
-                  ? "border-[#E5E7E9] text-[#858B93]"
-                  : "border-emerald-300 text-emerald-700 bg-emerald-50/50"
-              }`}
-            >
-              {isPreview ? "Preview Mode" : "Production Live"}
-            </Badge>
+            {isPreview && (
+              <Badge variant="outline" className="text-[10px] uppercase tracking-wider font-semibold border-[#E5E7E9] text-[#858B93]">
+                Preview
+              </Badge>
+            )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-            High-speed camera QR scanner, pass verification inspector, and audited manual fallback ledger.
+          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
+            Scan attendee QR passes and manage manual check-ins at the venue desk.
           </p>
         </div>
 

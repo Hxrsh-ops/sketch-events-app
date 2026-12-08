@@ -72,30 +72,27 @@ export default async function AdminDashboardPage() {
       {/* Header: Breadcrumb, Main Heading, Subtitle & Create Event Action */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#5B616A] dark:text-[#9CA3AF] uppercase">
-            SKETCHHUB WORKSPACE / OVERVIEW
-          </span>
-          <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
+          <span className="sr-only">SKETCHHUB WORKSPACE / OVERVIEW</span>
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
               Overview
             </h1>
-            <Badge
-              variant="outline"
-              className="text-[10px] uppercase font-semibold bg-white dark:bg-[#1B1F26] border-[#E5E7E9] dark:border-[#2A303B] text-[#5B616A] dark:text-[#9CA3AF]"
-            >
-              {isPreview ? "Preview Mode" : isConnected ? "Production Live" : "Disconnected"}
-            </Badge>
-            {eventBreakdown && (
+            {(isPreview || !isConnected) && (
               <Badge
                 variant="outline"
-                className="text-[10px] font-medium bg-white dark:bg-[#1B1F26] border-[#E5E7E9] dark:border-[#2A303B] text-[#5B616A] dark:text-[#9CA3AF]"
+                className="text-[10px] uppercase font-semibold bg-white dark:bg-[#1B1F26] border-[#E5E7E9] dark:border-[#2A303B] text-[#5B616A] dark:text-[#9CA3AF]"
               >
-                {eventBreakdown}
+                {isPreview ? "Preview Mode" : "Disconnected"}
               </Badge>
             )}
+            {eventBreakdown && (
+              <span className="text-xs font-medium text-[#667085] dark:text-[#9CA3AF]">
+                · {eventBreakdown}
+              </span>
+            )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#5B616A] dark:text-[#9CA3AF]">
-            Event operations, registrations, attendance, and certificates from connected platform data.
+          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
+            Summary of registrations, check-ins, and active events.
           </p>
         </div>
 

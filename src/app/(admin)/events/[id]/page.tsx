@@ -33,12 +33,13 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
   let fetchError: string | null = null;
 
   try {
-    event = await SketchRepository.getEventById(id);
+    const [fetchedEvent, fetchedAttendees, fetchedRounds] = await Promise.all([
+      SketchRepository.getEventById(id),
+      SketchRepository.getEventAttendees(id).catch(() => []),
+      SketchRepository.listRounds(id).catch(() => []),
+    ]);
+    event = fetchedEvent;
     if (event) {
-      const [fetchedAttendees, fetchedRounds] = await Promise.all([
-        SketchRepository.getEventAttendees(id),
-        SketchRepository.listRounds(id),
-      ]);
       attendees = fetchedAttendees;
       rounds = fetchedRounds;
     }

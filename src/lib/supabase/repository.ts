@@ -364,6 +364,8 @@ export class SketchRepository {
       qrCredentialId: r.qr_credential_id,
       ticketNumber: Array.isArray(r.tickets) ? r.tickets[0]?.ticket_number : r.tickets?.ticket_number || undefined,
       customAnswers: r.custom_answers || undefined,
+      awardTier: r.award_tier || null,
+      awardLabel: r.award_label || null,
     }));
 
     if (options?.search) {
@@ -478,6 +480,8 @@ export class SketchRepository {
         registeredAt: t.created_at,
         customAnswers: t.custom_answers || undefined,
         members: roster,
+        awardTier: t.award_tier || null,
+        awardLabel: t.award_label || null,
       };
     });
 
@@ -1860,6 +1864,8 @@ export class SketchRepository {
         certificateNumber: row.certificate_number,
         issuedAt: row.issued_at,
         status: row.status as "eligible" | "issued" | "revoked",
+        certificateType: (row.certificate_type || "participation") as "participation" | "winner" | "merit",
+        awardTitle: row.award_title || null,
       }));
     } catch (err) {
       console.error("[SketchRepository] listCertificates exception:", err);

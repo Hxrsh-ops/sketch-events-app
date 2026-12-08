@@ -9,7 +9,13 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const sessionResult = await verifyAdminSession();
+  const [sessionResult, eventCount] = await Promise.all([
+    verifyAdminSession(),
+    SketchRepository.getEventCount().catch((err) => {
+      console.warn("[AdminLayout] Failed to load event count for sidebar badge:", err);
+      return null;
+    }),
+  ]);
 
   // If unauthenticated (in either production or preview mode without active session), redirect to secret gateway
   if (!sessionResult.isAuthenticated) {
@@ -28,13 +34,6 @@ export default async function AdminLayout({
   }
 
   const isPreview = SketchRepository.isPreview();
-  let eventCount: number | null = null;
-  try {
-    eventCount = await SketchRepository.getEventCount();
-  } catch (err) {
-    console.warn("[AdminLayout] Failed to load event count for sidebar badge:", err);
-    eventCount = null;
-  }
 
   return (
     <AuthProvider initialUser={sessionResult.user}>

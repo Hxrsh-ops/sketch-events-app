@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   RefreshCw,
   Users,
+  Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,8 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { SlideOver } from "@/components/ui/slide-over";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/feedback/feedback-states";
-import { Team, EventItem } from "@/types";
+import { Team, EventItem, AwardTier } from "@/types";
+import { assignTeamAwardAction } from "@/app/actions/winner-actions";
 
 interface TeamsClientProps {
   initialTeams: Team[];
@@ -34,11 +36,48 @@ export default function TeamsClient({
   isPreview,
   initialError,
 }: TeamsClientProps) {
-  const [teams] = useState<Team[]>(initialTeams);
+  const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [activeTab, setActiveTab] = useState("all");
   const [selectedEventId, setSelectedEventId] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
+  const [teamAwardTierDraft, setTeamAwardTierDraft] = useState<string>("");
+  const [teamAwardLabelDraft, setTeamAwardLabelDraft] = useState<string>("");
+  const [isSavingTeamAward, setIsSavingTeamAward] = useState(false);
+  const [teamAwardNotice, setTeamAwardNotice] = useState<string | null>(null);
+
+  const handleSaveTeamAward = async () => {
+    if (!selectedTeam || isSavingTeamAward) return;
+    setIsSavingTeamAward(true);
+    setTeamAwardNotice(null);
+    try {
+      const tier = teamAwardTierDraft ? (teamAwardTierDraft as AwardTier) : null;
+      const res = await assignTeamAwardAction({
+        teamId: selectedTeam.id,
+        eventId: selectedTeam.eventId,
+        awardTier: tier,
+        awardLabel: tier ? teamAwardLabelDraft.trim() || null : null,
+      });
+      if (!res.success) {
+        setTeamAwardNotice(res.message);
+        return;
+      }
+      setTeams((prev) =>
+        prev.map((t) =>
+          t.id === selectedTeam.id
+            ? { ...t, awardTier: res.data.awardTier, awardLabel: res.data.awardLabel }
+            : t
+        )
+      );
+      setSelectedTeam((prev) =>
+        prev ? { ...prev, awardTier: res.data.awardTier, awardLabel: res.data.awardLabel } : null
+      );
+      setTeamAwardLabelDraft(res.data.awardLabel || "");
+      setTeamAwardNotice(res.message || "Team award saved.");
+    } finally {
+      setIsSavingTeamAward(false);
+    }
+  };
 
   const filteredTeams = teams.filter((t) => {
     const matchesEvent = selectedEventId === "all" || t.eventId === selectedEventId;
@@ -149,19 +188,18 @@ export default function TeamsClient({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / TEAMS
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-              Teams & Rosters
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
+              Teams
             </h1>
-            <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-              {isPreview ? "Preview Mode" : "PostgreSQL Live"}
-            </Badge>
+            {isPreview && (
+              <Badge variant="outline" className="text-[10px] uppercase font-semibold">
+                Preview
+              </Badge>
+            )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-            Manage participant teams, rosters, slot allocations, and team captain contacts for hackathons and design sprints.
+          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
+            Manage team rosters, captain contacts, and team awards.
           </p>
         </div>
 
@@ -239,11 +277,19 @@ export default function TeamsClient({
                 tabIndex={0}
                 role="button"
                 aria-label={`View details for team ${team.name}`}
-                onClick={() => setSelectedTeam(team)}
+                onClick={() => {
+                  setSelectedTeam(team);
+                  setTeamAwardTierDraft(team.awardTier || "");
+                  setTeamAwardLabelDraft(team.awardLabel || "");
+                  setTeamAwardNotice(null);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     setSelectedTeam(team);
+                    setTeamAwardTierDraft(team.awardTier || "");
+                    setTeamAwardLabelDraft(team.awardLabel || "");
+                    setTeamAwardNotice(null);
                   }
                 }}
                 className="group cursor-pointer flex flex-col justify-between rounded-xl border border-[#E5E7E9]  bg-white p-5 shadow-sm transition-all duration-200 ease-out hover:border-[#CBD0D6] dark:hover:border-[#4A515A] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_20px_rgba(0,0,0,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25292F] dark:focus-visible:ring-[#E8EAED] motion-reduce:transition-none motion-reduce:transform-none select-none"
@@ -351,6 +397,58 @@ export default function TeamsClient({
               <div className="text-right">
                 <span className="text-[10px] text-[#858B93]  block uppercase">Status</span>
                 <span className="text-xs font-bold text-[#34383D]  capitalize">{selectedTeam.status}</span>
+              </div>
+            </div>
+
+            {/* Team Award / Winner Designation (Applies to All Members) */}
+            <div className="rounded-xl border border-amber-200/80 dark:border-amber-500/25 bg-amber-50/40 dark:bg-amber-950/15 p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#17191C] dark:text-[#F3F4F6] flex items-center gap-1.5">
+                  <Trophy className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                  Team Award (All Roster Members)
+                </span>
+                {selectedTeam.awardLabel && (
+                  <span className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold">
+                    {selectedTeam.awardLabel}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-2">
+                <select
+                  value={teamAwardTierDraft}
+                  onChange={(e) => setTeamAwardTierDraft(e.target.value)}
+                  className="w-full h-9 rounded-lg border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3 text-xs text-[#17191C] dark:text-[#F3F4F6] focus:outline-none focus:border-[#17191C]"
+                >
+                  <option value="">No Award</option>
+                  <option value="winner_1st">1st Place Winner</option>
+                  <option value="winner_2nd">2nd Place — First Runner-Up</option>
+                  <option value="winner_3rd">3rd Place — Second Runner-Up</option>
+                  <option value="special_mention">Special Mention Award</option>
+                  <option value="custom">Custom Award Title</option>
+                </select>
+                {teamAwardTierDraft && (
+                  <input
+                    type="text"
+                    value={teamAwardLabelDraft}
+                    onChange={(e) => setTeamAwardLabelDraft(e.target.value)}
+                    placeholder="Optional custom label (e.g. 1st Place — Best Hack)"
+                    className="w-full h-9 rounded-lg border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3 text-xs text-[#17191C] dark:text-[#F3F4F6] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#17191C]"
+                  />
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isSavingTeamAward}
+                  onClick={handleSaveTeamAward}
+                  className="w-full h-8 rounded-lg bg-[#17191C] dark:bg-white text-white dark:text-[#111315] text-xs font-semibold hover:opacity-90"
+                >
+                  {isSavingTeamAward ? "Saving Team Award..." : "Save Team Award"}
+                </Button>
+                {teamAwardNotice && (
+                  <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                    {teamAwardNotice}
+                  </p>
+                )}
               </div>
             </div>
 

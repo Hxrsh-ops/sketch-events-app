@@ -13,6 +13,7 @@ import {
   Users,
   Check,
   Sparkles,
+  Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ import { MOCK_CERTIFICATES, MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-da
 import { CertificateRecord, EventItem, Participant } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { batchIssueCertificatesAction } from "@/app/actions/certificate-actions";
+import { issueWinnerCertificatesAction } from "@/app/actions/winner-actions";
 import { getStoredCertificates } from "@/lib/registration-store";
 import { CertificateStudio } from "@/components/certificate/certificate-studio";
 import { UnifiedCertificateCard } from "@/components/certificate/unified-certificate-card";
@@ -60,6 +62,7 @@ export default function CertificatesClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [isIssuing, setIsIssuing] = useState(false);
+  const [isIssuingWinners, setIsIssuingWinners] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"registry" | "studio">("registry");
   const [certDesign, setCertDesign] = useState<CertificateDesignData>(() => getActiveCertificateDesign());
@@ -73,16 +76,49 @@ export default function CertificatesClient({
     return unsubscribe;
   }, []);
 
-  // Eligible participants for batch issuance (checked in attendees without certificates, scoped to selected event)
-  const issuedRecipientKeys = new Set(
-    certificates.map((c) => `${c.eventId}::${c.recipientEmail.toLowerCase()}`)
+  // Eligible participants for batch issuance (checked in attendees without participation certificates, scoped to selected event)
+  const issuedParticipationKeys = new Set(
+    certificates
+      .filter((c) => (c.certificateType || "participation") === "participation")
+      .map((c) => `${c.eventId}::${c.recipientEmail.toLowerCase()}`)
   );
   const eligibleAttendees = participants.filter(
     (p) =>
       (selectedEventId === "all" || p.eventId === selectedEventId) &&
       p.attendanceStatus === "checked_in" &&
-      !issuedRecipientKeys.has(`${p.eventId}::${p.email.toLowerCase()}`)
+      !issuedParticipationKeys.has(`${p.eventId}::${p.email.toLowerCase()}`)
   );
+
+  // Eligible awarded winners without a Winner certificate yet
+  const issuedWinnerKeys = new Set(
+    certificates
+      .filter((c) => c.certificateType === "winner")
+      .map((c) => `${c.eventId}::${c.recipientEmail.toLowerCase()}`)
+  );
+  const eligibleWinners = participants.filter(
+    (p) =>
+      (selectedEventId === "all" || p.eventId === selectedEventId) &&
+      Boolean(p.awardTier) &&
+      p.status !== "cancelled" &&
+      !issuedWinnerKeys.has(`${p.eventId}::${p.email.toLowerCase()}`)
+  );
+
+  const handleIssueWinnerCertificates = async () => {
+    setIsIssuingWinners(true);
+    setFeedbackMessage(null);
+    const res = await issueWinnerCertificatesAction({
+      eventId: selectedEventId === "all" ? undefined : selectedEventId,
+    });
+    setIsIssuingWinners(false);
+    if (!res.success) {
+      setFeedbackMessage(res.message || "Failed to issue winner certificates.");
+      return;
+    }
+    if (res.data && res.data.certificates.length > 0) {
+      setCertificates((prev) => [...res.data.certificates, ...prev]);
+    }
+    setFeedbackMessage(res.message || "Winner certificates processed.");
+  };
 
   // Batch issue action via authoritative Server Action
   const handleBatchIssue = async (targetEventId: string) => {
@@ -200,33 +236,48 @@ export default function CertificatesClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / CERTIFICATES
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-              Certificates &amp; Credentials
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
+              Certificates
             </h1>
-            <Badge
-              variant="outline"
-              className="text-[10px] uppercase font-semibold bg-[#F6F7F8] border-[#E5E7E9] text-[#858B93]"
-            >
-              {isPreview ? "Preview Mode" : "Connected"}
-            </Badge>
+            {isPreview && (
+              <Badge
+                variant="outline"
+                className="text-[10px] uppercase font-semibold bg-[#F6F7F8] border-[#E5E7E9] text-[#858B93]"
+              >
+                Preview
+              </Badge>
+            )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-            Generate and dispatch verifiable attendance certificates to validated event attendees.
+          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
+            Issue participation and winner certificates with attached verification PDFs.
           </p>
         </div>
 
-        <Button
-          variant="default"
-          className="rounded-full gap-2 text-xs sm:text-sm font-semibold shadow-sm h-9 sm:h-10 px-4 sm:px-5 bg-[#17191C] text-white hover:bg-[#25292F]"
-          onClick={() => setIsBatchModalOpen(true)}
-        >
-          <Send className="h-4 w-4" />
-          <span>Issue Eligible Batch ({eligibleAttendees.length})</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            disabled={isIssuingWinners || eligibleWinners.length === 0}
+            className="rounded-full gap-2 text-xs sm:text-sm font-semibold h-9 sm:h-10 px-4 border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100/80 disabled:opacity-50"
+            onClick={handleIssueWinnerCertificates}
+            title="Tag winners in Participants or Teams first to issue gold Winner PDF certificates"
+          >
+            <Trophy className="h-4 w-4 text-amber-600" />
+            <span>
+              {isIssuingWinners
+                ? "Issuing Winners..."
+                : `Issue Winner Certs (${eligibleWinners.length})`}
+            </span>
+          </Button>
+          <Button
+            variant="default"
+            className="rounded-full gap-2 text-xs sm:text-sm font-semibold shadow-sm h-9 sm:h-10 px-4 sm:px-5 bg-[#17191C] text-white hover:bg-[#25292F]"
+            onClick={() => setIsBatchModalOpen(true)}
+          >
+            <Send className="h-4 w-4" />
+            <span>Issue Participation ({eligibleAttendees.length})</span>
+          </Button>
+        </div>
       </div>
 
       {/* Module Navigation Tabs */}
@@ -399,10 +450,17 @@ export default function CertificatesClient({
                       {formatDate(cert.issuedAt)}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#34383D] bg-[#E3E5E8] border border-[#E5E7E9] px-2.5 py-0.5 rounded-md">
-                        <CheckCircle2 className="h-3 w-3 text-[#777E86]" />
-                        Verified
-                      </span>
+                      {cert.certificateType === "winner" ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md">
+                          <Trophy className="h-3 w-3 text-amber-600" />
+                          {cert.awardTitle || "Winner"}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#34383D] bg-[#E3E5E8] border border-[#E5E7E9] px-2.5 py-0.5 rounded-md">
+                          <CheckCircle2 className="h-3 w-3 text-[#777E86]" />
+                          Participation
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-right pr-6">
                       <div className="flex items-center justify-end gap-1.5">

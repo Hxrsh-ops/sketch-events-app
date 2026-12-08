@@ -78,6 +78,13 @@ export function DynamicFormRenderer({
   const baseId = useId();
   const isRetro = variant === "retro";
 
+  const getDefaultInputClass = (hasError?: boolean) =>
+    `w-full h-11 rounded-xl border bg-white dark:bg-[#121417] px-3.5 text-sm text-[#17191C] dark:text-[#F3F4F6] placeholder:text-[#9CA3AF] dark:placeholder:text-[#6B7280] shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed ${
+      hasError
+        ? "border-rose-500 ring-2 ring-rose-500/20"
+        : "border-[#D0D5DD] dark:border-[#343A42] hover:border-[#98A2B3] dark:hover:border-[#4B5563] focus:border-[#17191C] dark:focus:border-[#F3F4F6] focus:ring-2 focus:ring-[#17191C]/10 dark:focus:ring-white/10"
+    }`;
+
   if (!schema || !schema.sections || schema.sections.length === 0) {
     return (
       <div
@@ -111,7 +118,7 @@ export function DynamicFormRenderer({
             className={
               isRetro
                 ? "rounded-3xl border-2 border-ink bg-cream-plus p-6 sm:p-8 shadow-brutal-card space-y-6"
-                : "rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#151719] p-4 sm:p-5 space-y-4"
+                : "rounded-2xl border border-[#E4E7EC] dark:border-[#2A2F36] bg-[#F8F9FB] dark:bg-[#16191D] p-5 sm:p-6 space-y-5"
             }
           >
             {/* Section Header */}
@@ -120,7 +127,7 @@ export function DynamicFormRenderer({
                 className={
                   isRetro
                     ? "border-b-2 border-ink/15 pb-4"
-                    : "border-b border-[#E5E7EA] dark:border-[#262A2E] pb-3"
+                    : "border-b border-[#E4E7EC] dark:border-[#262B31] pb-3.5"
                 }
               >
                 {section.title && (
@@ -128,7 +135,7 @@ export function DynamicFormRenderer({
                     className={
                       isRetro
                         ? "font-peachy font-black text-2xl text-ink tracking-tight"
-                        : "text-sm font-bold text-[#17191C] dark:text-[#F1F2F3] tracking-tight"
+                        : "text-[15px] font-bold text-[#101828] dark:text-[#F3F4F6] tracking-tight"
                     }
                   >
                     {section.title}
@@ -139,7 +146,7 @@ export function DynamicFormRenderer({
                     className={
                       isRetro
                         ? "mt-1.5 text-xs font-quicksand font-bold text-ink/70 whitespace-pre-line leading-relaxed"
-                        : "mt-1 text-xs text-[#656B73] dark:text-[#8A9098] whitespace-pre-line leading-relaxed"
+                        : "mt-1 text-xs text-[#667085] dark:text-[#9CA3AF] whitespace-pre-line leading-relaxed"
                     }
                   >
                     {section.description}
@@ -149,7 +156,7 @@ export function DynamicFormRenderer({
             )}
 
             {/* Section Fields */}
-            <div className={isRetro ? "space-y-5" : "space-y-4"}>
+            <div className={isRetro ? "space-y-5" : "space-y-5"}>
               {visibleFields.map((field) => {
                 const fieldId = field.id;
                 const value = values[fieldId];
@@ -200,38 +207,34 @@ export function DynamicFormRenderer({
                     ) : (
                       <>
                         {/* Standard Field Label */}
-                        <div className="flex items-baseline justify-between">
+                        <div className="flex items-baseline justify-between gap-2">
                           <label
                             htmlFor={htmlId}
                             className={
                               isRetro
                                 ? "text-xs font-quicksand font-black uppercase tracking-wider text-ink"
-                                : "text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3]"
+                                : "text-[13px] font-semibold text-[#1D2939] dark:text-[#EAECF0]"
                             }
                           >
                             {field.label}
                             {field.required && (
-                              <span className={isRetro ? "text-retro-pink ml-1 font-black" : "text-red-500 ml-1 font-bold"}>
+                              <span className={isRetro ? "text-retro-pink ml-1 font-black" : "text-rose-500 ml-1 font-bold"}>
                                 *
                               </span>
                             )}
                           </label>
                           {field.required ? (
-                            <span
-                              className={
-                                isRetro
-                                  ? "text-[10px] uppercase font-quicksand font-black text-retro-pink bg-retro-pink/15 px-2 py-0.5 rounded-full border border-retro-pink/30"
-                                  : "text-[10px] uppercase font-bold text-red-500/80"
-                              }
-                            >
-                              Required
-                            </span>
+                            isRetro ? (
+                              <span className="text-[10px] uppercase font-quicksand font-black text-retro-pink bg-retro-pink/15 px-2 py-0.5 rounded-full border border-retro-pink/30">
+                                Required
+                              </span>
+                            ) : null
                           ) : (
                             <span
                               className={
                                 isRetro
                                   ? "text-[10px] uppercase font-quicksand font-bold text-ink/50"
-                                  : "text-[10px] text-[#8A9098] dark:text-[#656B73]"
+                                  : "text-[11px] font-medium text-[#98A2B3] dark:text-[#667085]"
                               }
                             >
                               Optional
@@ -245,7 +248,7 @@ export function DynamicFormRenderer({
                             className={
                               isRetro
                                 ? "text-xs font-quicksand font-semibold text-ink/65 leading-tight"
-                                : "text-[11px] text-[#656B73] dark:text-[#8A9098] leading-tight"
+                                : "text-xs text-[#667085] dark:text-[#98A2B3] leading-snug"
                             }
                           >
                             {field.description}
@@ -267,7 +270,7 @@ export function DynamicFormRenderer({
                                   ? `retro-input w-full h-12 rounded-xl border-2 border-ink bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                       error ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                     }`
-                                  : `w-full ${error ? "border-red-500 ring-1 ring-red-500" : ""}`
+                                  : getDefaultInputClass(Boolean(error))
                               }
                             />
                           )}
@@ -285,10 +288,10 @@ export function DynamicFormRenderer({
                                   ? `retro-input w-full rounded-xl border-2 border-ink bg-[#FFFDF7] p-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                       error ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                     }`
-                                  : `w-full rounded-2xl border bg-white dark:bg-[#1B1E21] p-3 text-xs text-[#17191C] dark:text-[#F1F2F3] placeholder:text-[#8A9098] transition-all focus:outline-none focus:ring-1 ${
+                                  : `w-full rounded-xl border bg-white dark:bg-[#121417] p-3.5 text-sm text-[#17191C] dark:text-[#F3F4F6] placeholder:text-[#9CA3AF] dark:placeholder:text-[#6B7280] shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all focus:outline-none ${
                                       error
-                                        ? "border-red-500 ring-1 ring-red-500"
-                                        : "border-[#E5E7EA] dark:border-[#30353A] focus:border-[#25292F] dark:focus:border-[#E8EAED] focus:ring-[#25292F] dark:focus:ring-[#E8EAED]"
+                                        ? "border-rose-500 ring-2 ring-rose-500/20"
+                                        : "border-[#D0D5DD] dark:border-[#343A42] hover:border-[#98A2B3] dark:hover:border-[#4B5563] focus:border-[#17191C] dark:focus:border-[#F3F4F6] focus:ring-2 focus:ring-[#17191C]/10 dark:focus:ring-white/10"
                                     }`
                               }
                             />
@@ -307,7 +310,7 @@ export function DynamicFormRenderer({
                                   ? `retro-input w-full h-12 rounded-xl border-2 border-ink bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                       error ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                     }`
-                                  : `w-full ${error ? "border-red-500 ring-1 ring-red-500" : ""}`
+                                  : getDefaultInputClass(Boolean(error))
                               }
                             />
                           )}
@@ -358,7 +361,7 @@ export function DynamicFormRenderer({
                                   ? `retro-input w-full h-12 rounded-xl border-2 border-ink bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                       error ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                     }`
-                                  : `w-full ${error ? "border-red-500 ring-1 ring-red-500" : ""}`
+                                  : getDefaultInputClass(Boolean(error))
                               }
                             />
                           )}
@@ -378,7 +381,7 @@ export function DynamicFormRenderer({
                                   ? `retro-input w-full h-12 rounded-xl border-2 border-ink bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                       error ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                     }`
-                                  : `w-full ${error ? "border-red-500 ring-1 ring-red-500" : ""}`
+                                  : getDefaultInputClass(Boolean(error))
                               }
                             />
                           )}
@@ -396,7 +399,7 @@ export function DynamicFormRenderer({
                                   ? `retro-input w-full h-12 rounded-xl border-2 border-ink bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                       error ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                     }`
-                                  : `w-full ${error ? "border-red-500 ring-1 ring-red-500" : ""}`
+                                  : getDefaultInputClass(Boolean(error))
                               }
                             />
                           )}
@@ -413,7 +416,7 @@ export function DynamicFormRenderer({
                                   ? `retro-input w-full h-12 rounded-xl border-2 border-ink bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                       error ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                     }`
-                                  : `w-full ${error ? "border-red-500 ring-1 ring-red-500" : ""}`
+                                  : getDefaultInputClass(Boolean(error))
                               }
                             />
                           )}
@@ -490,7 +493,7 @@ export function DynamicFormRenderer({
                                         ? `retro-input w-full h-12 rounded-xl border-2 border-ink bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-ink placeholder:text-ink/40 shadow-brutal-flat hover:bg-[#F8F4EA] focus:outline-none focus:ring-2 focus:ring-retro-pink focus:border-ink transition-all ${
                                             errors[`${fieldId}_custom`] ? "border-red-600 bg-red-50 ring-2 ring-red-500" : ""
                                           }`
-                                        : `w-full ${errors[`${fieldId}_custom`] ? "border-red-500 ring-1 ring-red-500" : ""}`
+                                        : getDefaultInputClass(Boolean(errors[`${fieldId}_custom`]))
                                     }
                                   />
                                   {errors[`${fieldId}_custom`] && (

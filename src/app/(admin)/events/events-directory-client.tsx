@@ -152,25 +152,18 @@ export default function EventsDirectoryClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / EVENTS
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-              Event Directory
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
+              Events
             </h1>
-            {isPreview ? (
+            {isPreview && (
               <Badge variant="outline" className="text-[10px] uppercase font-semibold bg-white border-[#E5E7E9] text-[#777E86]">
-                Preview Mode
-              </Badge>
-            ) : (
-              <Badge className="text-[10px] uppercase font-semibold bg-white border-[#E5E7E9] text-[#17191C]">
-                Connected
+                Preview
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#858B93]">
-            Create, configure, and monitor every SKETCH experience through its complete lifecycle.
+          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
+            Manage your events, schedules, and registration capacity.
           </p>
         </div>
 

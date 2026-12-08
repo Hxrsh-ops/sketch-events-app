@@ -265,6 +265,8 @@ export async function generateCertificatePdf(params: {
   issuedAt: string;
   verifyUrl: string;
   awardHeading?: string;
+  certificateType?: "participation" | "winner" | "merit";
+  awardTitle?: string | null;
 }): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([842, 595]);
@@ -272,22 +274,27 @@ export async function generateCertificatePdf(params: {
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const dark = rgb(0.09, 0.1, 0.12);
   const muted = rgb(0.4, 0.42, 0.45);
+  const gold = rgb(0.72, 0.53, 0.14);
+  const isWinner =
+    params.certificateType === "winner" ||
+    params.certificateType === "merit" ||
+    Boolean(params.awardTitle);
 
   page.drawRectangle({
     x: 20,
     y: 20,
     width: 802,
     height: 555,
-    borderColor: dark,
-    borderWidth: 3,
+    borderColor: isWinner ? gold : dark,
+    borderWidth: isWinner ? 3.5 : 3,
   });
   page.drawRectangle({
     x: 30,
     y: 30,
     width: 782,
     height: 535,
-    borderColor: rgb(0.82, 0.84, 0.86),
-    borderWidth: 1,
+    borderColor: isWinner ? rgb(0.88, 0.78, 0.52) : rgb(0.82, 0.84, 0.86),
+    borderWidth: 1.25,
   });
 
   const centered = (text: string, y: number, size: number, font = regular, color = dark) => {
@@ -302,20 +309,48 @@ export async function generateCertificatePdf(params: {
     });
   };
 
-  centered("SKETCH EVENT OPERATIONS PLATFORM", 505, 14, bold, muted);
-  centered(params.awardHeading || "CERTIFICATE OF PARTICIPATION", 445, 27, bold);
-  centered("THIS CERTIFICATE IS PRESENTED TO", 395, 12, regular, muted);
-  centered(params.recipientName, 335, 29, bold);
+  centered("SKETCHHUB OFFICIAL CREDENTIAL", 508, 12, bold, isWinner ? gold : muted);
+  centered(
+    params.awardHeading ||
+      (isWinner ? "CERTIFICATE OF ACHIEVEMENT" : "CERTIFICATE OF PARTICIPATION"),
+    452,
+    27,
+    bold
+  );
+
+  if (isWinner && params.awardTitle) {
+    const badgeText = sanitizePdfText(params.awardTitle.toUpperCase(), 64);
+    const badgeWidth = Math.min(540, bold.widthOfTextAtSize(badgeText, 12.5) + 44);
+    page.drawRectangle({
+      x: (842 - badgeWidth) / 2,
+      y: 404,
+      width: badgeWidth,
+      height: 28,
+      color: rgb(0.99, 0.96, 0.89),
+      borderColor: gold,
+      borderWidth: 1,
+    });
+    centered(badgeText, 414, 12.5, bold, gold);
+  }
+
+  centered("THIS CERTIFICATE IS PRESENTED TO", isWinner && params.awardTitle ? 372 : 395, 11.5, regular, muted);
+  centered(params.recipientName, isWinner && params.awardTitle ? 320 : 335, 29, bold);
 
   page.drawLine({
-    start: { x: 220, y: 320 },
-    end: { x: 622, y: 320 },
+    start: { x: 220, y: isWinner && params.awardTitle ? 305 : 320 },
+    end: { x: 622, y: isWinner && params.awardTitle ? 305 : 320 },
     thickness: 1,
-    color: dark,
+    color: isWinner ? gold : dark,
   });
 
-  centered("FOR ATTENDING AND PARTICIPATING IN", 282, 12, regular, muted);
-  centered(params.eventTitle, 242, 20, bold);
+  centered(
+    isWinner ? "IN RECOGNITION OF OUTSTANDING PERFORMANCE AT" : "FOR ATTENDING AND PARTICIPATING IN",
+    isWinner && params.awardTitle ? 268 : 282,
+    11.5,
+    regular,
+    muted
+  );
+  centered(params.eventTitle, isWinner && params.awardTitle ? 230 : 242, 20, bold);
 
   const issuedDate = new Date(params.issuedAt);
   const dateText = Number.isNaN(issuedDate.getTime())

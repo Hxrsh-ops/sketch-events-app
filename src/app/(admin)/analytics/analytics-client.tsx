@@ -111,19 +111,18 @@ export default function AnalyticsClient({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / ANALYTICS
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-              Analytics &amp; Insights
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
+              Analytics
             </h1>
-            <Badge variant="outline" className="text-[10px] uppercase font-semibold bg-[#F6F7F8] border-[#E5E7E9] text-[#858B93]">
-              {isPreview ? "Preview Data" : "Live Metrics"}
-            </Badge>
+            {isPreview && (
+              <Badge variant="outline" className="text-[10px] uppercase font-semibold bg-[#F6F7F8] border-[#E5E7E9] text-[#858B93]">
+                Preview
+              </Badge>
+            )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-            Registration trends, check-in velocity, and department engagement metrics.
+          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
+            Registration trends, check-in rates, and department breakdown.
           </p>
         </div>
 

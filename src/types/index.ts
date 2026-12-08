@@ -11,6 +11,12 @@ export interface AdminUser {
 export type EventLifecycle = "draft" | "published" | "live" | "completed" | "archived";
 export type RegistrationState = "upcoming" | "open" | "closed" | "full";
 export type VenueMode = "in-person" | "online" | "hybrid";
+export type AwardTier =
+  | "winner_1st"
+  | "winner_2nd"
+  | "winner_3rd"
+  | "special_mention"
+  | "custom";
 
 export type FormFieldType =
   | "text"
@@ -163,6 +169,8 @@ export interface Participant {
   qrCredentialId: string;
   ticketNumber?: string;
   customAnswers?: Record<string, unknown>;
+  awardTier?: AwardTier | null;
+  awardLabel?: string | null;
 }
 
 export interface TeamMemberSubmission {
@@ -187,6 +195,8 @@ export interface Team {
   registeredAt: string;
   customAnswers?: Record<string, unknown>;
   members?: TeamMemberSubmission[];
+  awardTier?: AwardTier | null;
+  awardLabel?: string | null;
 }
 
 export interface RegistrationSubmission {
@@ -233,6 +243,8 @@ export interface CertificateRecord {
   certificateNumber: string;
   issuedAt: string;
   status: "eligible" | "issued" | "revoked";
+  certificateType?: "participation" | "winner" | "merit";
+  awardTitle?: string | null;
 }
 
 export interface CommunicationJob {

@@ -644,21 +644,17 @@ export default function EventDetailClient({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#17191C] via-[#17191C]/40 to-transparent" />
 
-          <div className="absolute top-4 left-4 flex gap-2">
-            <Badge className="bg-white/95 text-[#34383D] font-bold text-[10px] backdrop-blur-md">
+          <div className="absolute top-4 left-4 flex items-center gap-2">
+            <span className="rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#17191C] shadow-xs">
               {event.category}
-            </Badge>
-            <span className="rounded-full bg-black/60 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-md border border-white/20">
+            </span>
+            <span className="rounded-md bg-[#17191C]/80 px-2.5 py-1 text-[11px] font-medium capitalize text-white/95 border border-white/15">
               {event.lifecycle}
             </span>
-            {isPreview ? (
-              <Badge variant="outline" className="text-[9px] uppercase font-semibold text-amber-300 border-amber-400/40 bg-black/40 backdrop-blur-md">
-                Preview Mode
-              </Badge>
-            ) : (
-              <Badge className="text-[9px] uppercase font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 backdrop-blur-md">
-                Production
-              </Badge>
+            {isPreview && (
+              <span className="rounded-md bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-amber-200 border border-amber-400/30">
+                Preview
+              </span>
             )}
           </div>
 

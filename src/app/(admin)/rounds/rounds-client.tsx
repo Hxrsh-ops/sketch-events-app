@@ -304,19 +304,18 @@ export default function RoundsClient({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-[#858B93] uppercase">
-            SKETCHHUB WORKSPACE / ROUNDS &amp; STAGES
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C]">
-              Rounds &amp; Progression
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] dark:text-[#F1F3F5]">
+              Rounds &amp; Stages
             </h1>
-            <Badge variant="outline" className="text-[10px] uppercase font-semibold">
-              {isPreview ? "Preview Mode" : "PostgreSQL Live"}
-            </Badge>
+            {isPreview && (
+              <Badge variant="outline" className="text-[10px] uppercase font-semibold">
+                Preview
+              </Badge>
+            )}
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#777E86]">
-            Multi-stage competition pipelines, jury evaluations, qualifying thresholds, and stage progression.
+          <p className="mt-1 text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF]">
+            Configure competition stages, shortlist finalists, and track progression.
           </p>
         </div>
 

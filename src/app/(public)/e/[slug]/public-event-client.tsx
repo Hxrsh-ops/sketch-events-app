@@ -667,7 +667,7 @@ export default function PublicEventClient({
     event.lifecycle === "completed" ||
     isDeadlinePassed;
   const isRegistrationFull =
-    event.registrationState === "full" || event.registeredCount >= event.capacity;
+    event.capacity > 0 && event.registeredCount >= event.capacity;
   const isRegistrationUpcoming =
     event.registrationState === "upcoming" || event.lifecycle === "draft";
   const isRegistrationOpen =
@@ -1793,7 +1793,7 @@ export default function PublicEventClient({
                                   value={String(formValues[`member_${i}_name`] || "")}
                                   onChange={(e) => handleFieldChange(`member_${i}_name`, e.target.value)}
                                   placeholder={`Member ${i + 1} full name`}
-                                  className="w-full h-10 rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] px-3 text-xs text-[#17191C] dark:text-[#F1F2F3] outline-none focus:border-[#25292F] dark:focus:border-[#E8EAED]"
+                                  className="w-full h-11 rounded-xl border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3.5 text-sm text-[#17191C] dark:text-[#F3F4F6] placeholder:text-[#9CA3AF] dark:placeholder:text-[#6B7280] shadow-[0_1px_2px_rgba(16,24,40,0.04)] outline-none hover:border-[#98A2B3] focus:border-[#17191C] dark:focus:border-[#F3F4F6] focus:ring-2 focus:ring-[#17191C]/10 dark:focus:ring-white/10 transition-all"
                                 />
                                 {errors[`member_${i}_name`] && (
                                   <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">
@@ -1814,7 +1814,7 @@ export default function PublicEventClient({
                                   value={String(formValues[`member_${i}_email`] || "")}
                                   onChange={(e) => handleFieldChange(`member_${i}_email`, e.target.value)}
                                   placeholder={`member${i + 1}@example.com`}
-                                  className="w-full h-10 rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] px-3 text-xs text-[#17191C] dark:text-[#F1F2F3] outline-none focus:border-[#25292F] dark:focus:border-[#E8EAED]"
+                                  className="w-full h-11 rounded-xl border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3.5 text-sm text-[#17191C] dark:text-[#F3F4F6] placeholder:text-[#9CA3AF] dark:placeholder:text-[#6B7280] shadow-[0_1px_2px_rgba(16,24,40,0.04)] outline-none hover:border-[#98A2B3] focus:border-[#17191C] dark:focus:border-[#F3F4F6] focus:ring-2 focus:ring-[#17191C]/10 dark:focus:ring-white/10 transition-all"
                                 />
                                 {errors[`member_${i}_email`] && (
                                   <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">

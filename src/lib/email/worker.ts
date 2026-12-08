@@ -196,9 +196,15 @@ export class EmailOutboxWorker {
 
         // Attach official vector Certificate PDF directly to the participant's email
         try {
-          const certNum = String((job.payload as any)?.certificateNumber || "SKETCH-CERT");
-          const eventTitle = String((job.payload as any)?.eventTitle || "SketchHUB Event");
-          const issuedAt = String((job.payload as any)?.issuedAt || new Date().toISOString());
+          const p = (job.payload || {}) as Record<string, any>;
+          const certNum = String(p.certificateNumber || p.certificate_number || "SKETCH-CERT");
+          const eventTitle = String(p.eventTitle || p.event_title || "SketchHUB Event");
+          const issuedAt = String(p.issuedAt || p.issued_at || new Date().toISOString());
+          const certificateType = (p.certificateType || p.certificate_type || "participation") as
+            | "participation"
+            | "winner"
+            | "merit";
+          const awardTitle = p.awardTitle || p.award_title || null;
           const appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
           const verifyUrl = `${appUrl}/certificates/verify/${encodeURIComponent(certNum)}`;
           const certPdfBuffer = await generateCertificatePdf({
@@ -207,6 +213,8 @@ export class EmailOutboxWorker {
             certificateNumber: certNum,
             issuedAt,
             verifyUrl,
+            certificateType,
+            awardTitle,
           });
           const certPdfName = `${certNum}.pdf`;
           attachments = [

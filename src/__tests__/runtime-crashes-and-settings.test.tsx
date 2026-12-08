@@ -27,7 +27,7 @@ describe("Runtime Crash Fixes & Settings Truthfulness", () => {
             isPreview={false}
           />
         );
-        expect(html).toContain("Live Attendance Desk");
+        expect(html).toContain("Attendance Desk");
         expect(html).toContain("No Active Events Found");
         expect(html).toContain("No event selected");
       }).not.toThrow();

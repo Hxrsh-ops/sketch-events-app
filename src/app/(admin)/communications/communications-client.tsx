@@ -542,29 +542,20 @@ export default function CommunicationsClient({
             <span className="text-[#111827]">Communications &amp; Outbox</span>
           </nav>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#111827]">
-              Communications &amp; Outbox
+            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#111827] dark:text-[#F1F3F5]">
+              Communications
             </h1>
-            <Badge
-              variant="outline"
-              className={cn(
-                "text-[10px] uppercase font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 tracking-wider",
-                isPreview
-                  ? "bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]"
-                  : "bg-emerald-50 border-emerald-200/80 text-emerald-800"
-              )}
-            >
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  isPreview ? "bg-[#9CA3AF]" : "bg-emerald-500 animate-pulse"
-                )}
-              />
-              {isPreview ? "Preview Mode" : "Production Live"}
-            </Badge>
+            {isPreview && (
+              <Badge
+                variant="outline"
+                className="text-[10px] uppercase font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 tracking-wider bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]"
+              >
+                Preview
+              </Badge>
+            )}
           </div>
-          <p className="text-xs sm:text-sm text-[#6B7280] max-w-2xl leading-relaxed">
-            Transactional email dispatch, audience segment announcements, and outbox lifecycle operations.
+          <p className="text-xs sm:text-sm text-[#667085] dark:text-[#9CA3AF] max-w-2xl leading-relaxed">
+            Email delivery history, event announcements, and outbox status.
           </p>
         </div>
 

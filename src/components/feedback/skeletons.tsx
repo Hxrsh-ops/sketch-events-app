@@ -9,7 +9,7 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
   return (
     <div
       className={cn(
-        "skeleton-shimmer rounded-md bg-[#E2E5E9] dark:bg-[#1E2228] transition-colors",
+        "animate-pulse rounded-md bg-[#EAECEF] dark:bg-[#1E2228]/90 transition-colors",
         className
       )}
       {...props}
