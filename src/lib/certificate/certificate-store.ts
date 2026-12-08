@@ -70,14 +70,17 @@ export function subscribeToActiveCertificateDesign(
     }
   };
 
-  window.addEventListener(CERTIFICATE_TEMPLATE_EVENT, handleUpdate);
-  window.addEventListener("storage", (e) => {
+  const handleStorage = (e: StorageEvent) => {
     if (e.key === CERTIFICATE_TEMPLATE_STORAGE_KEY) {
       callback(getActiveCertificateDesign());
     }
-  });
+  };
+
+  window.addEventListener(CERTIFICATE_TEMPLATE_EVENT, handleUpdate);
+  window.addEventListener("storage", handleStorage);
 
   return () => {
     window.removeEventListener(CERTIFICATE_TEMPLATE_EVENT, handleUpdate);
+    window.removeEventListener("storage", handleStorage);
   };
 }

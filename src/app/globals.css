@@ -499,21 +499,60 @@
   border-color: #2A3038;
 }
 
-/* Force light styling for all retro public event pages & forms */
+/* Light/dark retro public event pages & forms */
 [data-retro-page],
-[data-retro-page] *,
-.retro-theme,
-.retro-theme * {
-  color-scheme: light !important;
+.retro-theme {
+  color-scheme: light;
 }
 
-/* Force light background on all retro cards, inputs, selects, buttons */
+:where(.dark) [data-retro-page],
+:where(.dark) .retro-theme {
+  color-scheme: dark;
+}
+
+:where(.dark) .retro-hero-card {
+  background-color: #181B20 !important;
+  color: #F4EFE6 !important;
+  border-color: rgba(226, 184, 87, 0.45) !important;
+}
+
+:where(.dark) .retro-theme .bg-cream-plus,
+:where(.dark) [data-retro-page] .bg-cream-plus {
+  background-color: #181B20;
+}
+
+:where(.dark) .retro-theme .bg-cream,
+:where(.dark) [data-retro-page] .bg-cream {
+  background-color: #20242B;
+}
+
+:where(.dark) .retro-theme .border-ink,
+:where(.dark) [data-retro-page] .border-ink {
+  border-color: rgba(226, 184, 87, 0.42);
+}
+
+:where(.dark) .retro-theme :not(.bg-retro-yellow):not(.bg-retro-yellow *):not(.bg-retro-pink):not(.bg-retro-pink *):not(.bg-retro-mango):not(.bg-retro-mango *):not(.bg-retro-orange):not(.bg-retro-orange *).text-ink,
+:where(.dark) [data-retro-page] :not(.bg-retro-yellow):not(.bg-retro-yellow *):not(.bg-retro-pink):not(.bg-retro-pink *):not(.bg-retro-mango):not(.bg-retro-mango *):not(.bg-retro-orange):not(.bg-retro-orange *).text-ink {
+  color: #F4EFE6;
+}
+
+:where(.dark) .retro-theme [class*="text-ink/"],
+:where(.dark) [data-retro-page] [class*="text-ink/"] {
+  color: #C5BEB2;
+}
+
+/* Light theme retro cards, inputs, selects, buttons */
 [data-retro-page] input:not([type="checkbox"]):not([type="radio"]),
 [data-retro-page] textarea,
 .retro-theme input:not([type="checkbox"]):not([type="radio"]),
 .retro-theme textarea,
 .retro-theme .retro-input,
-.retro-theme .retro-select-trigger,
+.retro-theme .retro-select-trigger {
+  background-color: #FFFDF7;
+  color: #121212;
+  border-color: #121212;
+}
+
 :where(.dark) [data-retro-page] input:not([type="checkbox"]):not([type="radio"]),
 :where(.dark) [data-retro-page] textarea,
 :where(.dark) [data-retro-page] .retro-select-trigger,
@@ -521,9 +560,9 @@
 :where(.dark) .retro-theme textarea,
 :where(.dark) .retro-theme .retro-input,
 :where(.dark) .retro-theme .retro-select-trigger {
-  background-color: #FFFDF7 !important;
-  color: #121212 !important;
-  border-color: #121212 !important;
+  background-color: #1A1D22 !important;
+  color: #F4EFE6 !important;
+  border-color: rgba(226, 184, 87, 0.45) !important;
 }
 
 [data-retro-page] input:hover,
@@ -531,7 +570,12 @@
 .retro-theme input:hover,
 .retro-theme textarea:hover,
 .retro-theme .retro-input:hover,
-.retro-theme .retro-select-trigger:hover,
+.retro-theme .retro-select-trigger:hover {
+  background-color: #F8F4EA;
+  color: #121212;
+  border-color: #121212;
+}
+
 :where(.dark) [data-retro-page] input:hover,
 :where(.dark) [data-retro-page] textarea:hover,
 :where(.dark) [data-retro-page] .retro-select-trigger:hover,
@@ -539,9 +583,9 @@
 :where(.dark) .retro-theme textarea:hover,
 :where(.dark) .retro-theme .retro-input:hover,
 :where(.dark) .retro-theme .retro-select-trigger:hover {
-  background-color: #F8F4EA !important;
-  color: #121212 !important;
-  border-color: #121212 !important;
+  background-color: #22262D !important;
+  color: #F4EFE6 !important;
+  border-color: #E2B857 !important;
 }
 
 [data-retro-page] input:focus,
@@ -551,32 +595,67 @@
 .retro-theme .retro-input:focus,
 .retro-theme .retro-select-trigger:focus,
 .retro-theme .retro-select-trigger[aria-expanded="true"] {
-  background-color: #FFFFFF !important;
-  color: #121212 !important;
-  border-color: #121212 !important;
-  box-shadow: 0 4px 0 0 #121212 !important;
+  background-color: #FFFFFF;
+  color: #121212;
+  border-color: #121212;
+  box-shadow: 0 4px 0 0 #121212;
+}
+
+:where(.dark) [data-retro-page] input:focus,
+:where(.dark) [data-retro-page] textarea:focus,
+:where(.dark) .retro-theme input:focus,
+:where(.dark) .retro-theme textarea:focus,
+:where(.dark) .retro-theme .retro-input:focus,
+:where(.dark) .retro-theme .retro-select-trigger:focus,
+:where(.dark) .retro-theme .retro-select-trigger[aria-expanded="true"] {
+  background-color: #13161B !important;
+  color: #F4EFE6 !important;
+  border-color: #E2B857 !important;
+  box-shadow: 0 4px 0 0 rgba(226, 184, 87, 0.35) !important;
 }
 
 .retro-theme .retro-dropdown {
-  background-color: #FFFDF7 !important;
-  color: #121212 !important;
-  border: 2px solid #121212 !important;
+  background-color: #FFFDF7;
+  color: #121212;
+  border: 2px solid #121212;
+}
+
+:where(.dark) .retro-theme .retro-dropdown {
+  background-color: #181B20 !important;
+  color: #F4EFE6 !important;
+  border-color: rgba(226, 184, 87, 0.45) !important;
 }
 
 .retro-theme .retro-option {
-  color: #121212 !important;
+  color: #121212;
+}
+
+:where(.dark) .retro-theme .retro-option {
+  color: #F4EFE6 !important;
 }
 
 .retro-theme .retro-option:hover {
-  background-color: #F3ECD2 !important;
-  color: #121212 !important;
+  background-color: #F3ECD2;
+  color: #121212;
+}
+
+:where(.dark) .retro-theme .retro-option:hover {
+  background-color: #252A32 !important;
+  color: #FFFFFF !important;
 }
 
 [data-retro-page] input::placeholder,
 [data-retro-page] textarea::placeholder,
 .retro-theme input::placeholder,
 .retro-theme textarea::placeholder {
-  color: rgba(18, 18, 18, 0.45) !important;
+  color: rgba(18, 18, 18, 0.45);
+}
+
+:where(.dark) [data-retro-page] input::placeholder,
+:where(.dark) [data-retro-page] textarea::placeholder,
+:where(.dark) .retro-theme input::placeholder,
+:where(.dark) .retro-theme textarea::placeholder {
+  color: rgba(244, 239, 230, 0.45) !important;
 }
 
 /* Clean Form Focus & Selection */

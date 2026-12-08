@@ -21,10 +21,19 @@ export function ThemeToggle() {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      window.addEventListener("keydown", handleKeyDown);
     }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen]);
 
   const getThemeIcon = () => {
@@ -73,7 +82,7 @@ export function ThemeToggle() {
             role="listbox"
             data-theme-ignore="true"
             aria-label="Select appearance theme"
-            className="absolute right-0 top-[calc(100%+6px)] z-50 w-36 rounded-2xl border-2 border-ink !bg-[#FFFDF7] p-1.5 shadow-brutal-card space-y-0.5 select-none font-quicksand font-bold text-xs"
+            className="absolute right-0 top-[calc(100%+6px)] z-50 w-36 rounded-2xl border-2 border-ink dark:border-[#E2B857]/45 bg-[#FFFDF7] dark:bg-[#181B20] p-1.5 shadow-brutal-card space-y-0.5 select-none font-quicksand font-bold text-xs"
           >
             {THEME_OPTIONS.map((opt) => {
               const Icon = opt.icon;
@@ -91,8 +100,8 @@ export function ThemeToggle() {
                   }}
                   className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
                     isSelected
-                      ? "bg-retro-yellow text-ink border border-ink shadow-brutal-flat"
-                      : "text-ink hover:bg-[#F3EEDC]"
+                      ? "bg-retro-yellow text-[#17191C] border border-ink shadow-brutal-flat"
+                      : "text-[#17191C] dark:text-[#F4EFE6] hover:bg-[#F3EEDC] dark:hover:bg-[#23272E]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -100,7 +109,7 @@ export function ThemeToggle() {
                     <span>{opt.label}</span>
                   </div>
                   {isSelected && (
-                    <Check className="h-3.5 w-3.5 text-ink stroke-[2.5]" />
+                    <Check className="h-3.5 w-3.5 text-[#17191C] stroke-[2.5]" />
                   )}
                 </button>
               );

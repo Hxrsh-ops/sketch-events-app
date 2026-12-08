@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
+import { getAppEnv } from "@/lib/env";
 import {
   Sun,
   Printer,
@@ -63,7 +64,7 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
     const canonicalLiveUrl =
       typeof window !== "undefined" && window.location.href
         ? window.location.href
-        : `https://sketchhub-liard.vercel.app/tickets/${bearerToken}`;
+        : `${getAppEnv().appUrl.replace(/\/+$/, "")}/tickets/${bearerToken}`;
 
     QRCode.toDataURL(canonicalLiveUrl, {
       margin: 1,
@@ -110,7 +111,7 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
       const canonicalLiveUrl =
         typeof window !== "undefined" && window.location.href
           ? window.location.href
-          : `https://sketchhub-liard.vercel.app/tickets/${bearerToken}`;
+          : `${getAppEnv().appUrl.replace(/\/+$/, "")}/tickets/${bearerToken}`;
 
       const svg = await generateUnifiedTicketSvg({
         design: resolvedDesign,
@@ -149,8 +150,8 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
   const isRevoked = ticket.ticketStatus === "revoked";
 
   return (
-    <main
-      className={`min-h-screen py-8 px-4 transition-colors duration-200 flex flex-col items-center justify-center ${
+    <div
+      className={`min-h-[70vh] rounded-3xl py-8 px-4 transition-colors duration-200 flex flex-col items-center justify-center ${
         maxBrightnessMode ? "bg-white text-black" : "bg-[#0A0B0D] text-[#F3F4F6]"
       }`}
     >
@@ -265,6 +266,6 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

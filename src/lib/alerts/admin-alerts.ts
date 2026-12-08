@@ -1,4 +1,5 @@
 import { getServerEnv } from "@/lib/env.server";
+import { getAppEnv } from "@/lib/env";
 import { BrevoEmailAdapter, ResendEmailAdapter, TestEmailAdapter, MailpitEmailAdapter } from "@/lib/email/adapters";
 import { EmailProviderAdapter } from "@/lib/email/types";
 
@@ -57,7 +58,7 @@ function getActiveEmailAdapter(): EmailProviderAdapter {
 /**
  * Formats a clean, high-priority alert HTML template for administrator inboxes.
  */
-function renderAdminAlertHtml(payload: AdminAlertPayload, recipient: string): string {
+function renderAdminAlertHtml(payload: AdminAlertPayload, recipient: string, gatewayUrl: string): string {
   const timestamp = new Date().toLocaleString("en-US", {
     timeZone: "Asia/Kolkata",
     dateStyle: "full",
@@ -145,7 +146,7 @@ function renderAdminAlertHtml(payload: AdminAlertPayload, recipient: string): st
         </div>
 
         <div style="margin-top:24px;text-align:center;">
-          <a href="https://sketchhub-liard.vercel.app/ops/gateway" style="display:inline-block;padding:12px 28px;background:#E2B857;color:#0A0B0D;font-size:12px;font-weight:800;letter-spacing:0.04em;text-decoration:none;border-radius:8px;">
+          <a href="${gatewayUrl}" style="display:inline-block;padding:12px 28px;background:#E2B857;color:#0A0B0D;font-size:12px;font-weight:800;letter-spacing:0.04em;text-decoration:none;border-radius:8px;">
             Open Operations Gateway &rarr;
           </a>
         </div>
@@ -188,17 +189,18 @@ export async function dispatchAdminAlert(
     cooldownLedger.set(dedupKey, now + cooldownMs);
 
     const adapter = customAdapter || getActiveEmailAdapter();
+    const gatewayUrl = `${getAppEnv().appUrl.replace(/\/+$/, "")}/ops/gateway`;
     const subject = `[SKETCH ${(payload.severity || "warning").toUpperCase()}] ${payload.title}`;
 
     const sendPromises = ADMIN_ALERT_RECIPIENTS.map(async (recipient) => {
-      const html = renderAdminAlertHtml(payload, recipient);
+      const html = renderAdminAlertHtml(payload, recipient, gatewayUrl);
       const text = `SKETCH OPS INCIDENT ALERT [${(payload.severity || "warning").toUpperCase()}]
 Category: ${payload.category}
 Title: ${payload.title}
 Details: ${payload.details}
 
 Logged: ${new Date().toISOString()}
-Gateway: https://sketchhub-liard.vercel.app/ops/gateway
+Gateway: ${gatewayUrl}
 `;
       return adapter.sendEmail({
         to: recipient,

@@ -104,8 +104,9 @@ export async function GET(
     });
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-      const verifyUrl = `${baseUrl.replace(/\/+$/, "")}/certificates/verify/${encodeURIComponent(cleanNumber)}`;
+      const { getAppEnv } = await import("@/lib/env");
+      const baseUrl = getAppEnv().appUrl.replace(/\/+$/, "");
+      const verifyUrl = `${baseUrl}/certificates/verify/${encodeURIComponent(cleanNumber)}`;
       const qrPngBuffer = await QRCode.toBuffer(verifyUrl, {
         type: "png",
         width: 200,

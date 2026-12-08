@@ -74,14 +74,17 @@ describe("Milestone 5: Comprehensive End-to-End Verification & Release Readiness
       // -----------------------------------------------------------------------
       vi.spyOn(sessionModule, "verifyAdminSession").mockResolvedValue(adminSession);
 
+      const startIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const endIso = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+
       const createRes = await createEventAction({
         title: "Sketchathon 2026",
         slug: "sketchathon-2026",
         category: "Hackathon",
         shortDescription: "48-hour engineering and design sprint",
         description: "Full description of Sketchathon 2026",
-        startDate: "2026-12-01T09:00:00Z",
-        endDate: "2026-12-03T18:00:00Z",
+        startDate: startIso,
+        endDate: endIso,
         venue: "Innovation Pavilion Hall 1",
         venueMode: "in-person",
         capacity: 4, // Intentionally tight capacity to verify capacity protection

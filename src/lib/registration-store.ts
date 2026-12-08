@@ -121,13 +121,13 @@ export function saveEvent(eventItem: EventItem): void {
 
 export function getEventBySlugOrId(slugOrId: string): EventItem | undefined {
   const events = getStoredEvents();
-  return (
-    events.find(
-      (e) =>
-        e.slug === slugOrId ||
-        e.slug === slugOrId.replace("sketch-", "") ||
-        e.id === slugOrId
-    ) || events[0]
+  const normalized = slugOrId.trim();
+  if (!normalized) {
+    return undefined;
+  }
+  const stripped = normalized.startsWith("sketch-") ? normalized.slice("sketch-".length) : normalized;
+  return events.find(
+    (e) => e.slug === normalized || e.slug === stripped || e.id === normalized
   );
 }
 
@@ -183,35 +183,60 @@ export function removeStoredEvent(eventId: string): void {
   notifySubscribers();
 }
 
-export function cancelStoredRegistration(registrationId: string): boolean {
+export function cancelStoredRegistration(registrationId: string, eventId?: string): boolean {
+  const cleanId = registrationId.trim();
+  const cleanEventId = eventId?.trim();
+  if (!cleanId) return false;
+
   const current = getStoredSubmissions();
-  const subIdx = current.findIndex((s) => s.registrationId === registrationId);
+  const subIdx = current.findIndex(
+    (s) => s.registrationId === cleanId && (!cleanEventId || s.eventId === cleanEventId)
+  );
   if (subIdx >= 0) {
     const sub = current[subIdx];
-    if (sub.status !== "cancelled") {
-      sub.status = "cancelled";
-      writeStorage(STORAGE_KEY_SUBMISSIONS, current);
-
-      // Decrement event registeredCount
-      const allEvents = getStoredEvents();
-      const targetEvent = allEvents.find((e) => e.id === sub.eventId);
-      if (targetEvent) {
-        const decrementBy = sub.teamMembers ? sub.teamMembers.length + 1 : 1;
-        const updatedEvent: EventItem = {
-          ...targetEvent,
-          registeredCount: Math.max(0, (targetEvent.registeredCount || 0) - decrementBy),
-        };
-        saveEvent(updatedEvent);
-      }
-      notifySubscribers();
-      return true;
+    if (sub.status === "cancelled") {
+      return false;
     }
+
+    sub.status = "cancelled";
+    writeStorage(STORAGE_KEY_SUBMISSIONS, current);
+
+    // Decrement event registeredCount atomically in store
+    const allEvents = getStoredEvents();
+    const targetEvent = allEvents.find((e) => e.id === sub.eventId);
+    if (targetEvent) {
+      const decrementBy = sub.teamMembers ? sub.teamMembers.length + 1 : 1;
+      const updatedEvent: EventItem = {
+        ...targetEvent,
+        registeredCount: Math.max(0, (targetEvent.registeredCount || 0) - decrementBy),
+      };
+      saveEvent(updatedEvent);
+    }
+    notifySubscribers();
+    return true;
   }
 
   // Also check MOCK_PARTICIPANTS
-  const mockPart = MOCK_PARTICIPANTS.find((p) => p.registrationId === registrationId || p.id === registrationId);
+  const mockPart = MOCK_PARTICIPANTS.find(
+    (p) =>
+      (p.registrationId === cleanId || p.id === cleanId) &&
+      (!cleanEventId || p.eventId === cleanEventId)
+  );
   if (mockPart) {
+    if (mockPart.status === "cancelled") {
+      return false;
+    }
     mockPart.status = "cancelled";
+
+    const allEvents = getStoredEvents();
+    const targetEvent = allEvents.find((e) => e.id === mockPart.eventId);
+    if (targetEvent) {
+      saveEvent({
+        ...targetEvent,
+        registeredCount: Math.max(0, (targetEvent.registeredCount || 0) - 1),
+      });
+    }
+
     notifySubscribers();
     return true;
   }

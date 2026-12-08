@@ -11,10 +11,10 @@ import {
   Search,
   ExternalLink,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SketchRepository } from "@/lib/supabase/repository";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 interface VerifyCertificatePageProps {
   params: Promise<{ number: string }>;
@@ -38,25 +38,25 @@ export default async function VerifyCertificatePage({ params }: VerifyCertificat
   const isNotFound = !cert && !fetchError;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F8] dark:bg-[#0E1012] flex flex-col justify-between py-12 px-4 sm:px-6">
+    <div className="py-4 sm:py-8 px-1 sm:px-4">
       <div className="max-w-2xl w-full mx-auto space-y-6">
         {/* Navigation & Brand */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/certificates/verify"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#656B73] dark:text-[#8A9098] hover:text-[#17191C] dark:hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 py-2 text-xs font-semibold text-[#656B73] dark:text-[#C5BEB2] hover:text-[#17191C] dark:hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Verify Another Credential</span>
           </Link>
 
-          <span className="text-[10px] font-mono font-bold tracking-widest text-[#8A9098] uppercase">
+          <span className="text-[10px] font-mono font-bold tracking-widest text-[#656B73] dark:text-[#A39B8D] uppercase">
             SKETCH VERIFICATION SERVICE
           </span>
         </div>
 
         {/* Certificate Verification Card */}
-        <div className="rounded-[24px] border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#181B1E] p-8 sm:p-10 shadow-sm space-y-8">
+        <div className="rounded-[24px] border-2 border-ink dark:border-[#E2B857]/35 bg-white dark:bg-[#181B20] p-6 sm:p-10 shadow-sm space-y-8">
           {/* Header Status Badge */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#F0F1F2] dark:border-[#262A2E]">
             <div className="flex items-center gap-3">
@@ -153,24 +153,23 @@ export default async function VerifyCertificatePage({ params }: VerifyCertificat
               <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
                 <a
                   href={`/api/certificates/verify/${encodeURIComponent(decodedNumber)}/pdf`}
-                  className="w-full sm:w-auto flex-1"
                   download
+                  className={cn(
+                    buttonVariants({ variant: "default" }),
+                    "w-full sm:w-auto flex-1 rounded-full gap-2 text-xs font-semibold h-11 bg-[#17191C] dark:bg-[#F4EFE6] text-white dark:text-[#111315] hover:bg-[#25292F] dark:hover:bg-white shadow-sm"
+                  )}
                 >
-                  <Button
-                    variant="default"
-                    className="w-full rounded-full gap-2 text-xs font-semibold h-11 bg-[#17191C] text-white hover:bg-[#25292F] shadow-sm"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Download Official Certificate PDF</span>
-                  </Button>
+                  <Download className="h-4 w-4" />
+                  <span>Download Official Certificate PDF</span>
                 </a>
-                <Link href="/certificates/verify" className="w-full sm:w-auto">
-                  <Button
-                    variant="outline"
-                    className="w-full sm:w-auto rounded-full text-xs font-semibold h-11 px-6 border-[#E5E7EA] dark:border-[#30353A]"
-                  >
-                    Lookup Another ID
-                  </Button>
+                <Link
+                  href="/certificates/verify"
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "w-full sm:w-auto rounded-full text-xs font-semibold h-11 px-6 border-[#E5E7EA] dark:border-[#363C46] dark:bg-[#23272E] dark:text-[#F4EFE6] dark:hover:bg-[#2D323B]"
+                  )}
+                >
+                  Lookup Another ID
                 </Link>
               </div>
 
@@ -200,48 +199,45 @@ export default async function VerifyCertificatePage({ params }: VerifyCertificat
               </div>
 
               <div className="text-center pt-2">
-                <Link href="/certificates/verify">
-                  <Button
-                    variant="outline"
-                    className="rounded-full text-xs font-semibold px-6 border-[#E5E7EA] dark:border-[#30353A]"
-                  >
-                    Return to Verification Search
-                  </Button>
+                <Link
+                  href="/certificates/verify"
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "rounded-full text-xs font-semibold h-11 px-6 border-[#E5E7EA] dark:border-[#363C46] dark:bg-[#23272E] dark:text-[#F4EFE6] dark:hover:bg-[#2D323B]"
+                  )}
+                >
+                  Return to Verification Search
                 </Link>
               </div>
             </div>
           ) : (
             <div className="space-y-6 text-center py-4">
               <div className="space-y-2 max-w-md mx-auto">
-                <p className="text-xs text-[#656B73] dark:text-[#8A9098] leading-relaxed">
+                <p className="text-xs text-[#656B73] dark:text-[#C5BEB2] leading-relaxed">
                   We could not find any active or historical certificate record matching:
                 </p>
-                <div className="rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#131518] p-3 text-xs font-mono font-bold text-[#17191C] dark:text-[#F1F2F3]">
+                <div className="rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#131518] p-3 text-xs font-mono font-bold text-[#17191C] dark:text-[#F4EFE6]">
                   {decodedNumber}
                 </div>
-                <p className="text-[11px] text-[#8A9098] pt-1">
+                <p className="text-[11px] text-[#656B73] dark:text-[#A39B8D] pt-1">
                   Please verify the certificate number printed on your document and re-enter it carefully.
                 </p>
               </div>
 
               <div className="pt-2">
-                <Link href="/certificates/verify">
-                  <Button
-                    variant="charcoal"
-                    className="rounded-full text-xs font-semibold px-6"
-                  >
-                    Search Another Certificate ID
-                  </Button>
+                <Link
+                  href="/certificates/verify"
+                  className={cn(
+                    buttonVariants({ variant: "default" }),
+                    "rounded-full text-xs font-semibold h-11 px-6 bg-[#17191C] dark:bg-[#F4EFE6] text-white dark:text-[#111315] hover:bg-[#25292F] dark:hover:bg-white"
+                  )}
+                >
+                  Search Another Certificate ID
                 </Link>
               </div>
             </div>
           )}
         </div>
-      </div>
-
-      {/* Footer Notice */}
-      <div className="text-center text-[11px] text-[#8A9098] pt-8">
-        &copy; {new Date().getFullYear()} SketchHUB Event Operations Platform &bull; Automated Verification
       </div>
     </div>
   );

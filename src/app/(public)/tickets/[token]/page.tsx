@@ -22,26 +22,28 @@ export default async function LiveTicketPage({ params }: PageProps) {
 
   if (!result.success || !result.data) {
     return (
-      <main className="min-h-screen bg-[#0C0E10] text-[#F3F4F6] flex items-center justify-center p-4">
-        <div className="max-w-md w-full p-8 rounded-3xl bg-[#14171A] border border-[#23272C] text-center space-y-4 shadow-2xl">
-          <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 mx-auto flex items-center justify-center">
+      <div className="min-h-[60vh] flex items-center justify-center p-4">
+        <div className="max-w-md w-full p-8 rounded-3xl bg-[#FFFDF7] dark:bg-[#181B20] border-2 border-ink dark:border-[#E2B857]/35 text-[#17191C] dark:text-[#F4EFE6] text-center space-y-4 shadow-brutal-card dark:shadow-2xl">
+          <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center">
             <AlertTriangle className="h-6 w-6" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight">Ticket Pass Not Found</h1>
-          <p className="text-xs text-[#8E95A0] leading-relaxed">
+          <h1 className="font-peachy font-black text-xl tracking-tight text-[#17191C] dark:text-[#F4EFE6]">
+            Ticket Pass Not Found
+          </h1>
+          <p className="font-quicksand font-semibold text-xs text-[#656B73] dark:text-[#B8B0A2] leading-relaxed">
             {result.message || "This ticket access link is invalid, expired, or has been revoked by the event administration."}
           </p>
           <div className="pt-2">
             <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition-colors"
+              href="/explore"
+              className="btn-brutal inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border-2 border-ink dark:border-[#E2B857]/50 bg-retro-yellow text-[#17191C] font-quicksand font-black text-xs shadow-brutal-flat"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Return to Event Platform</span>
             </Link>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
