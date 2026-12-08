@@ -81,18 +81,15 @@ describe("Public Event Page Server Data Integration & Protection", () => {
   });
 
   describe("2. Non-Public Lifecycle & Missing Event Protection", () => {
-    it("renders the unavailable state for non-existent slugs", async () => {
-      const pageResult = await PublicEventPage({
-        params: Promise.resolve({ slug: "completely-nonexistent-slug-999" }),
-      });
-
-      expect(pageResult).toBeDefined();
-      expect(pageResult.type).not.toBe(PublicEventClient);
-      const renderedText = extractText(pageResult);
-      expect(renderedText).toContain("Event Not Available");
+    it("returns HTTP 404 (notFound) for non-existent slugs", async () => {
+      await expect(
+        PublicEventPage({
+          params: Promise.resolve({ slug: "completely-nonexistent-slug-999" }),
+        })
+      ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     });
 
-    it("strictly protects draft events from public exposure without leaking event details", async () => {
+    it("strictly protects draft events from public exposure with HTTP 404", async () => {
       const draftEvent: EventItem = {
         id: "evt-confidential-draft",
         slug: "confidential-draft-launch",
@@ -116,18 +113,14 @@ describe("Public Event Page Server Data Integration & Protection", () => {
 
       saveEvent(draftEvent);
 
-      const pageResult = await PublicEventPage({
-        params: Promise.resolve({ slug: "confidential-draft-launch" }),
-      });
-
-      expect(pageResult.type).not.toBe(PublicEventClient);
-      const renderedText = extractText(pageResult);
-      expect(renderedText).toContain("Event Not Available");
-      expect(renderedText).not.toContain("Super Secret Unreleased Launch");
-      expect(renderedText).not.toContain("Private details that should never be visible");
+      await expect(
+        PublicEventPage({
+          params: Promise.resolve({ slug: "confidential-draft-launch" }),
+        })
+      ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     });
 
-    it("protects archived events from public registration", async () => {
+    it("protects archived events from public registration with HTTP 404", async () => {
       const archivedEvent: EventItem = {
         id: "evt-past-archived",
         slug: "past-archived-symposium",
@@ -151,14 +144,11 @@ describe("Public Event Page Server Data Integration & Protection", () => {
 
       saveEvent(archivedEvent);
 
-      const pageResult = await PublicEventPage({
-        params: Promise.resolve({ slug: "past-archived-symposium" }),
-      });
-
-      expect(pageResult.type).not.toBe(PublicEventClient);
-      const renderedText = extractText(pageResult);
-      expect(renderedText).toContain("Event Not Available");
-      expect(renderedText).not.toContain("Past Archived Symposium");
+      await expect(
+        PublicEventPage({
+          params: Promise.resolve({ slug: "past-archived-symposium" }),
+        })
+      ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     });
   });
 
