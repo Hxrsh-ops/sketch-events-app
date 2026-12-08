@@ -276,6 +276,32 @@ export default function StudioClient({
   const [history, setHistory] = useState<TicketDesignData[]>([STARTER_TEMPLATES["cinematic-midnight"]]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
 
+  // Hydrate latest saved version (draft or published) whenever the selected template changes
+  useEffect(() => {
+    if (!selectedTemplateId) return;
+    let cancelled = false;
+    getTicketTemplateAction(selectedTemplateId)
+      .then((res) => {
+        if (cancelled || !res.success || !res.data?.versions?.length) return;
+        const sorted = [...res.data.versions].sort(
+          (a, b) => (b.versionNumber || 0) - (a.versionNumber || 0)
+        );
+        const latest = sorted[0];
+        if (latest?.designData) {
+          setDesign(latest.designData as TicketDesignData);
+          setHistory([latest.designData as TicketDesignData]);
+          setHistoryIdx(0);
+          setActiveVersionNumber(latest.versionNumber || 1);
+        }
+      })
+      .catch(() => {
+        // Keep starter preset on hydration error
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTemplateId]);
+
   // Selected element for advanced canvas editor
   const [selectedElementId, setSelectedElementId] = useState<string | null>("el-title");
   const [zoomLevel, setZoomLevel] = useState<number>(1);
@@ -781,7 +807,7 @@ export default function StudioClient({
           <div className="flex items-center gap-2 mt-0.5">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17191C] flex items-center gap-2.5">
               <Ticket className="h-6 w-6 text-[#17191C]" />
-              Form Generator &amp; Pass Studio
+              Ticket &amp; Pass Studio
             </h1>
             <Badge variant="outline" className="text-[10px] uppercase font-semibold border-[#E5E7E9] bg-white text-[#17191C]">
               v{activeVersionNumber} Published

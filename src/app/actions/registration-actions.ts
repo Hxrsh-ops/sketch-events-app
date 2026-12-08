@@ -13,7 +13,7 @@ import { RegistrationSubmission } from "@/types";
 import { RegistrationMode } from "@/types/database";
 import { generateTicketBearerToken } from "@/lib/ticket/rotating-qr";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import QRCode from "qrcode";
+import { buildSignedQrUrl } from "@/lib/qr/sign-qr-url";
 import { EmailOutboxWorker } from "@/lib/email/worker";
 import { getAppEnv } from "@/lib/env";
 import { isValidUuid } from "@/lib/validations/identifiers";
@@ -569,16 +569,11 @@ export async function registerForEventAction(
         if (ticketRes.success && !ticketRes.isExisting) {
           liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
 
-          let qrCodeDataUrl: string | undefined;
-          try {
-            qrCodeDataUrl = await QRCode.toDataURL(liveTicketUrl || regResult.qrCredentialId || issuedTicketNumber, {
-              margin: 1,
-              width: 200,
-              color: { dark: "#17191C", light: "#FFFFFF" },
-            });
-          } catch {
-            // non-critical
-          }
+          const canonicalQrValue =
+            regResult.qrCredentialId || regResult.registrationId || issuedTicketNumber;
+          const qrCodeDataUrl = canonicalQrValue
+            ? buildSignedQrUrl(canonicalQrValue, appUrl)
+            : undefined;
 
           await SketchRepository.updateOutboxTicketPassPayload({
             eventId: authoritativeEventId,
@@ -598,7 +593,7 @@ export async function registerForEventAction(
               const resQuery = supabase.from("registrations");
               if (resQuery && typeof resQuery.select === "function") {
                 const { data: memberRegs } = await resQuery
-                  .select("id, registration_id, email")
+                  .select("id, registration_id, qr_credential_id, email")
                   .eq("event_id", authoritativeEventId)
                   .in("email", memberEmails);
 
@@ -612,17 +607,11 @@ export async function registerForEventAction(
                       ticketNumber: memberTicketNum,
                     });
                     const memberLiveUrl = `${appUrl}/tickets/${memberTokens.rawToken}`;
-
-                    let memberQrDataUrl: string | undefined;
-                    try {
-                      memberQrDataUrl = await QRCode.toDataURL(memberLiveUrl || member.registration_id || memberTicketNum, {
-                        margin: 1,
-                        width: 200,
-                        color: { dark: "#17191C", light: "#FFFFFF" },
-                      });
-                    } catch {
-                      // non-critical
-                    }
+                    const memberCanonicalQr =
+                      member.qr_credential_id || member.registration_id || memberTicketNum;
+                    const memberQrDataUrl = memberCanonicalQr
+                      ? buildSignedQrUrl(memberCanonicalQr, appUrl)
+                      : undefined;
 
                     await SketchRepository.updateOutboxTicketPassPayload({
                       eventId: authoritativeEventId,

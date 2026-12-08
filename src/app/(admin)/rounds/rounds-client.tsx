@@ -393,10 +393,14 @@ export default function RoundsClient({
           </div>
           <div className="max-w-md mx-auto">
             <h2 className="text-base font-bold text-[#34383D] ">
-              Single-Stage Event — {selectedEvent?.title}
+              {selectedEvent?.hasRounds
+                ? `No Stages Added Yet — ${selectedEvent?.title}`
+                : `Single-Stage Event — ${selectedEvent?.title}`}
             </h2>
             <p className="mt-1 text-xs text-[#858B93]  leading-relaxed">
-              This event is configured as a single open session without elimination stages. All registered and checked-in attendees participate directly in the main activity.
+              {selectedEvent?.hasRounds
+                ? "This event supports multi-stage progression, but no rounds have been created yet. Add your first stage below to begin advancing participants."
+                : "This event is configured as a single open session without elimination stages. All registered and checked-in attendees participate directly in the main activity."}
             </p>
           </div>
           <Button

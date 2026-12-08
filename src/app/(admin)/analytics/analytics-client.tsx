@@ -61,21 +61,39 @@ export default function AnalyticsClient({
     ...events.map((e) => ({ value: e.id, label: e.title })),
   ];
 
-  // Dynamic calculations based on live data
-  const filteredAttendees =
+  // Dynamic calculations based on live data (excluding cancelled registrations)
+  const filteredAttendees = (
     selectedEventId === "all"
       ? participants
-      : participants.filter((p) => p.eventId === selectedEventId);
+      : participants.filter((p) => p.eventId === selectedEventId)
+  ).filter((p) => p.status !== "cancelled");
 
   const totalRegistered = filteredAttendees.length;
   const totalCheckedIn = filteredAttendees.filter((p) => p.attendanceStatus === "checked_in").length;
   const overallTurnout =
     totalRegistered > 0 ? `${Math.round((totalCheckedIn / totalRegistered) * 100)}%` : "0%";
 
+  // Normalize equivalent department names (e.g., "CSE" / "Computer Science" -> "Computer Science & Engineering (CSE)")
+  const normalizeDept = (raw?: string) => {
+    const clean = (raw || "").trim();
+    if (!clean) return "General / Other";
+    const lower = clean.toLowerCase();
+    if (lower === "cse" || lower === "computer science" || lower === "cse core" || lower.startsWith("computer science & engineering")) {
+      return "Computer Science & Engineering (CSE)";
+    }
+    if (lower === "ece" || lower.startsWith("electronics & communication")) {
+      return "Electronics & Communication Engineering (ECE)";
+    }
+    if (lower === "it" || lower.startsWith("information technology")) {
+      return "Information Technology (IT)";
+    }
+    return clean;
+  };
+
   // Department distribution
   const deptCounts: Record<string, number> = {};
   filteredAttendees.forEach((p) => {
-    const dept = p.department || "General / Other";
+    const dept = normalizeDept(p.department);
     deptCounts[dept] = (deptCounts[dept] || 0) + 1;
   });
 

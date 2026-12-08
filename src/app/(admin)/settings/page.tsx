@@ -321,7 +321,7 @@ export default function SettingsPage() {
             <div className="flex justify-between py-1 border-b border-[#F4F5F6] ">
               <span className="text-[#858B93] ">Domain Schema:</span>
               <span className="text-[#858B93] ">
-                {isProduction ? "Migrations Synchronized (00001–00007)" : "Validated (CONTEXT/05-domain-model.md)"}
+                {isProduction ? "Migrations Synchronized (00001–00011)" : "Validated (CONTEXT/05-domain-model.md)"}
               </span>
             </div>
             <div className="flex justify-between py-1">

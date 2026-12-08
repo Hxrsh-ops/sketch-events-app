@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Calendar,
   MapPin,
@@ -54,6 +54,30 @@ export function UnifiedTicketCard({
   responsive = false,
 }: UnifiedTicketCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  const canvasW = design.canvas.width || 800;
+  const canvasH = design.canvas.height || 380;
+
+  useEffect(() => {
+    if (!outerRef.current) return;
+    const updateScale = () => {
+      const el = outerRef.current;
+      if (!el) return;
+      const availableW = el.clientWidth;
+      if (availableW > 0 && availableW < canvasW) {
+        setScale(Math.max(0.35, availableW / canvasW));
+      } else {
+        setScale(1);
+      }
+    };
+    updateScale();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(outerRef.current);
+    return () => observer.disconnect();
+  }, [canvasW]);
 
   // Position mapping to CSS background-position
   const positionMap: Record<string, string> = {
@@ -70,7 +94,8 @@ export function UnifiedTicketCard({
 
   const bgPosition = positionMap[design.backgroundImage?.position || "center"] || "center center";
   const bgFit = design.backgroundImage?.fit || "cover";
-  const hasBgImage = Boolean(design.backgroundImage?.url && !imageFailed);
+  const trimmedBgUrl = design.backgroundImage?.url?.trim() || "";
+  const hasBgImage = Boolean(trimmedBgUrl && !imageFailed);
 
   // Formatted date string
   const displayDate = showVariableKeys
@@ -147,7 +172,18 @@ export function UnifiedTicketCard({
     }
   };
 
+  const isScaledDesktop = (!responsive || (typeof window !== "undefined" && window.innerWidth >= 768)) && scale < 1;
+
   return (
+    <div
+      ref={outerRef}
+      className="w-full flex justify-center overflow-hidden"
+      style={
+        isScaledDesktop
+          ? { height: `${Math.round(canvasH * scale)}px` }
+          : undefined
+      }
+    >
     <div
       className={`unified-ticket-wrapper relative select-none shrink-0 print:m-0 print:p-0 ${
         responsive
@@ -156,10 +192,17 @@ export function UnifiedTicketCard({
       } ${className}`}
       style={
         responsive
-          ? undefined
+          ? isScaledDesktop
+            ? {
+                transform: `scale(${scale})`,
+                transformOrigin: "top center",
+              }
+            : undefined
           : {
-              width: `${design.canvas.width || 800}px`,
-              height: `${design.canvas.height || 380}px`,
+              width: `${canvasW}px`,
+              height: `${canvasH}px`,
+              transform: isScaledDesktop ? `scale(${scale})` : undefined,
+              transformOrigin: "top center",
             }
       }
     >
@@ -489,6 +532,7 @@ export function UnifiedTicketCard({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

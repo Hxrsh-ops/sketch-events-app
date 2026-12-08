@@ -168,6 +168,19 @@ export default function PublicEventClient({
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [draftRestored, setDraftRestored] = useState(false);
 
+  const schemaHasExplicitTeamMemberFields = useMemo(() => {
+    return formSchema.sections.some((sec) =>
+      sec.fields.some((f) => /^(team_)?member_?1_name$/i.test(f.id))
+    );
+  }, [formSchema]);
+
+  const minExtraMembers = event.hasTeams ? Math.max(1, (event.minTeamSize || 2) - 1) : 0;
+  const maxExtraMembers = event.hasTeams
+    ? Math.max(minExtraMembers, Math.min(6, (event.maxTeamSize || 4) - 1))
+    : 0;
+  const [extraMemberCount, setExtraMemberCount] = useState<number>(minExtraMembers);
+  const needsDynamicTeamRoster = Boolean(event.hasTeams && !schemaHasExplicitTeamMemberFields && maxExtraMembers > 0);
+
   // Restore saved registration draft from localStorage
   useEffect(() => {
     if (journeyStep === "form" && Object.keys(formValues).length === 0) {
@@ -200,9 +213,6 @@ export default function PublicEventClient({
   useEffect(() => {
     if (journeyStep === "confirmed" && registrationResult) {
       const qrPayload =
-        (registrationResult.liveTicketUrl && typeof window !== "undefined"
-          ? `${window.location.origin}${registrationResult.liveTicketUrl.replace(/^https?:\/\/[^/]+/, "")}`
-          : registrationResult.liveTicketUrl) ||
         registrationResult.qrCredentialId ||
         registrationResult.ticketNumber ||
         registrationResult.registrationId;
@@ -422,6 +432,24 @@ export default function PublicEventClient({
       });
     });
 
+    if (needsDynamicTeamRoster) {
+      for (let i = 1; i <= extraMemberCount; i++) {
+        const mName = String(formValues[`member_${i}_name`] || "").trim();
+        const mEmail = String(formValues[`member_${i}_email`] || "").trim();
+        const isRequiredMember = i <= minExtraMembers;
+        if (isRequiredMember || mName || mEmail) {
+          if (!mName) {
+            newErrors[`member_${i}_name`] = `Member ${i + 1} full name is required.`;
+          }
+          if (!mEmail) {
+            newErrors[`member_${i}_email`] = `Member ${i + 1} email address is required.`;
+          } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mEmail)) {
+            newErrors[`member_${i}_email`] = `Please enter a valid email for Member ${i + 1}.`;
+          }
+        }
+      }
+    }
+
     setErrors(newErrors);
     if (Object.keys(newErrors).length === 0) {
       setSubmissionError(null);
@@ -612,9 +640,6 @@ export default function PublicEventClient({
           teamName: registrationResult.teamName,
         },
         qrPayload:
-          (registrationResult.liveTicketUrl && typeof window !== "undefined"
-            ? `${window.location.origin}${registrationResult.liveTicketUrl.replace(/^https?:\/\/[^/]+/, "")}`
-            : registrationResult.liveTicketUrl) ||
           registrationResult.qrCredentialId ||
           ticketNum,
       });
@@ -989,8 +1014,8 @@ export default function PublicEventClient({
           id="register"
           className="rounded-[24px] border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-6 sm:p-8 shadow-sm"
         >
-          {/* State A: Closed Registration */}
-          {isRegistrationClosed ? (
+          {/* State A: Closed Registration (never override active confirmation screen) */}
+          {!(journeyStep === "confirmed" && registrationResult) && isRegistrationClosed ? (
             <div className="py-8 text-center space-y-4 max-w-md mx-auto">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F5F6] dark:bg-[#25292F] text-[#656B73] dark:text-[#9CA3AF] border border-[#E5E7EA] dark:border-[#30353A]">
                 <Lock className="h-5 w-5" />
@@ -1018,7 +1043,7 @@ export default function PublicEventClient({
                 Spot admissions will be evaluated at the desk on event day
               </p>
             </div>
-          ) : isRegistrationFull ? (
+          ) : !(journeyStep === "confirmed" && registrationResult) && isRegistrationFull ? (
             /* State B: Full / Sold Out */
             <div className="py-8 text-center space-y-4 max-w-md mx-auto">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F5F6] dark:bg-[#25292F] text-[#656B73] dark:text-[#9CA3AF] border border-[#E5E7EA] dark:border-[#30353A]">
@@ -1044,7 +1069,7 @@ export default function PublicEventClient({
                 </div>
               )}
             </div>
-          ) : isRegistrationUpcoming ? (
+          ) : !(journeyStep === "confirmed" && registrationResult) && isRegistrationUpcoming ? (
             /* State C: Upcoming / Draft */
             <div className="py-8 text-center space-y-3 max-w-md mx-auto">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F5F6] dark:bg-[#25292F] text-[#656B73] dark:text-[#9CA3AF] border border-[#E5E7EA] dark:border-[#30353A]">
@@ -1230,7 +1255,8 @@ export default function PublicEventClient({
                 </div>
               )}
 
-              {/* Register Another Student (Same Email Support) */}
+              {/* Register Another Student (only when shared email is enabled for this event) */}
+              {Boolean(event.allowSharedEmail || (event.registrationForm as any)?.allowSharedEmail) && (
               <div className="max-w-md mx-auto rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#151719] p-5 text-center space-y-2.5">
                 <div className="flex items-center justify-center gap-2 text-xs font-bold text-[#17191C] dark:text-[#F1F2F3]">
                   <Users className="h-4 w-4" />
@@ -1263,6 +1289,7 @@ export default function PublicEventClient({
                   Register Another Student
                 </button>
               </div>
+              )}
 
               {/* Action Buttons */}
               <div className="max-w-md mx-auto space-y-3 pt-1">
@@ -1496,6 +1523,108 @@ export default function PublicEventClient({
                   errors={errors}
                   variant="default"
                 />
+
+                {needsDynamicTeamRoster && (
+                  <div className="rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#151719] p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EA] dark:border-[#262A2E] pb-3">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#17191C] dark:text-[#F1F2F3]">
+                          Team Members Roster
+                        </h3>
+                        <p className="text-[11px] text-[#656B73] dark:text-[#9CA3AF]">
+                          Add {minExtraMembers === maxExtraMembers ? `${minExtraMembers}` : `${minExtraMembers}–${maxExtraMembers}`} additional team {maxExtraMembers === 1 ? "member" : "members"} alongside the Team Captain.
+                        </p>
+                      </div>
+                      {extraMemberCount < maxExtraMembers && (
+                        <button
+                          type="button"
+                          onClick={() => setExtraMemberCount((c) => Math.min(maxExtraMembers, c + 1))}
+                          className="min-h-[44px] px-3.5 py-2 rounded-full border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3] hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] transition-colors shrink-0"
+                        >
+                          + Add Team Member
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      {Array.from({ length: extraMemberCount }, (_, idx) => {
+                        const i = idx + 1;
+                        const isRequired = i <= minExtraMembers;
+                        return (
+                          <div
+                            key={i}
+                            className="rounded-xl border border-[#E5E7EA] dark:border-[#2C3136] bg-white dark:bg-[#1B1E21] p-4 space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-[#17191C] dark:text-[#F1F2F3]">
+                                Team Member #{i + 1} {isRequired ? <span className="text-rose-500">*</span> : "(Optional)"}
+                              </span>
+                              {!isRequired && i === extraMemberCount && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleFieldChange(`member_${i}_name`, "");
+                                    handleFieldChange(`member_${i}_email`, "");
+                                    handleFieldChange(`member_${i}_phone`, "");
+                                    handleFieldChange(`member_${i}_dept`, "");
+                                    setExtraMemberCount((c) => Math.max(minExtraMembers, c - 1));
+                                  }}
+                                  className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline px-2 py-1"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <label
+                                  htmlFor={`member_${i}_name`}
+                                  className="block text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3]"
+                                >
+                                  Full Name {isRequired && <span className="text-rose-500">*</span>}
+                                </label>
+                                <input
+                                  id={`member_${i}_name`}
+                                  type="text"
+                                  value={String(formValues[`member_${i}_name`] || "")}
+                                  onChange={(e) => handleFieldChange(`member_${i}_name`, e.target.value)}
+                                  placeholder={`Member ${i + 1} full name`}
+                                  className="w-full h-10 rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] px-3 text-xs text-[#17191C] dark:text-[#F1F2F3] outline-none focus:border-[#25292F] dark:focus:border-[#E8EAED]"
+                                />
+                                {errors[`member_${i}_name`] && (
+                                  <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">
+                                    {errors[`member_${i}_name`]}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="space-y-1">
+                                <label
+                                  htmlFor={`member_${i}_email`}
+                                  className="block text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3]"
+                                >
+                                  Email Address {isRequired && <span className="text-rose-500">*</span>}
+                                </label>
+                                <input
+                                  id={`member_${i}_email`}
+                                  type="email"
+                                  value={String(formValues[`member_${i}_email`] || "")}
+                                  onChange={(e) => handleFieldChange(`member_${i}_email`, e.target.value)}
+                                  placeholder={`member${i + 1}@example.com`}
+                                  className="w-full h-10 rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] px-3 text-xs text-[#17191C] dark:text-[#F1F2F3] outline-none focus:border-[#25292F] dark:focus:border-[#E8EAED]"
+                                />
+                                {errors[`member_${i}_email`] && (
+                                  <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">
+                                    {errors[`member_${i}_email`]}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 <div className="pt-2 space-y-3">
                   <button

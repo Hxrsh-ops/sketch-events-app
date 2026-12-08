@@ -409,7 +409,11 @@ export default function EventsDirectoryClient({
                       </div>
                     ) : (
                       <span className="text-[11px] font-medium text-[#858B93] italic">
-                        Draft (Unpublished)
+                        {event.lifecycle === "completed"
+                          ? "Completed"
+                          : event.lifecycle === "archived"
+                          ? "Archived"
+                          : "Draft (Unpublished)"}
                       </span>
                     )}
 

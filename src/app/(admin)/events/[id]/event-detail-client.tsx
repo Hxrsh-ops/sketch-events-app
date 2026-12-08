@@ -699,7 +699,7 @@ export default function EventDetailClient({
             <span className="text-[#858B93]  text-[10px] font-bold uppercase">Desk Check-in</span>
             <div className="font-bold text-[#34383D]  flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-[#25292F] " />
-              <span>{attendees.filter((a) => a.attendanceStatus === "checked_in").length} Checked In</span>
+              <span>{attendees.filter((a) => a.status !== "cancelled" && a.attendanceStatus === "checked_in").length} Checked In</span>
             </div>
           </div>
         </div>
@@ -850,7 +850,7 @@ export default function EventDetailClient({
                       : "bg-[#F6F7F8]  text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3]"
                   }`}
                 >
-                  Checked In ({attendees.filter((a) => a.attendanceStatus === "checked_in").length})
+                  Checked In ({attendees.filter((a) => a.status !== "cancelled" && a.attendanceStatus === "checked_in").length})
                 </button>
                 <button
                   type="button"

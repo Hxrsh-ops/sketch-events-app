@@ -43,7 +43,9 @@ export function EventProgressGauge({
   const mappedEvents = events
     .filter((e) => e.lifecycle === "published" || e.lifecycle === "live" || e.lifecycle === "draft")
     .map((e) => {
-      const eventParticipants = participants.filter((p) => p.eventId === e.id);
+      const eventParticipants = participants.filter(
+        (p) => p.eventId === e.id && p.status !== "cancelled"
+      );
       const totalRegistered = eventParticipants.length > 0 ? eventParticipants.length : (e.registeredCount || 0);
       const checkedIn = eventParticipants.length > 0
         ? eventParticipants.filter((p) => p.attendanceStatus === "checked_in").length
@@ -56,7 +58,7 @@ export function EventProgressGauge({
         checkedIn,
         totalRegistered,
         activeRound: e.hasRounds ? "Competition Stages" : "Single Stage Session",
-        teamsAdvanced: e.hasTeams ? "Team Evaluation" : "Individual",
+        teamsAdvanced: e.hasTeams ? "Team Format" : "Individual",
       };
     });
 
@@ -174,8 +176,8 @@ export function EventProgressGauge({
             <p className="text-sm font-extrabold text-[#17191C] dark:text-[#F1F2F3]">{currentEvent.checkedIn} / {currentEvent.totalRegistered}</p>
           </div>
           <div className="rounded-xl bg-[#F9FAFB] dark:bg-[#151719] p-2">
-            <span className="text-[10px] uppercase font-bold text-[#8A9098] dark:text-[#656B73]">Teams Advanced</span>
-            <p className="text-sm font-extrabold text-[#17191C] dark:text-[#F1F2F3]">{currentEvent.teamsAdvanced} Teams</p>
+            <span className="text-[10px] uppercase font-bold text-[#8A9098] dark:text-[#656B73]">Format</span>
+            <p className="text-sm font-extrabold text-[#17191C] dark:text-[#F1F2F3]">{currentEvent.teamsAdvanced}</p>
           </div>
         </div>
 

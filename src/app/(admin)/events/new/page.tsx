@@ -1922,8 +1922,8 @@ export default function NewEventPage() {
               <Check className="h-8 w-8 stroke-[3]" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-[#34383D] ">
-                Event Published (Preview Mode)
+              <h3 className="text-lg font-bold text-[#34383D] dark:text-[#F1F2F3]">
+                Event Published Successfully
               </h3>
               <p className="text-xs text-[#858B93] ">
                 &quot;{formData.title}&quot; has been configured with its custom registration form and is ready for participant entries.

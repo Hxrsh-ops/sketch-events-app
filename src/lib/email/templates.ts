@@ -1,5 +1,6 @@
 import { TicketPassPayload, TicketPassPayloadSchema } from "./types";
 import { TicketDesignData } from "@/lib/validations/ticket-schemas";
+import { buildSignedQrUrl } from "@/lib/qr/sign-qr-url";
 
 export interface RenderedEmail {
   html: string;
@@ -7,7 +8,8 @@ export interface RenderedEmail {
 }
 
 /**
- * Validates the job payload and renders responsive HTML and plaintext for ticket passes.
+ * Validates the job payload and renders clean, authentic monochrome editorial HTML
+ * and plaintext for ticket passes (with Gmail-native HTTPS signed QR image URL).
  */
 export function renderTicketPassEmail(
   rawPayload: Record<string, unknown>,
@@ -21,189 +23,153 @@ export function renderTicketPassEmail(
   }
 
   const payload: TicketPassPayload = parseResult.data;
-  const bg = design?.theme?.background || "#111316";
-  const accent = design?.theme?.accent || "#FBBF24";
-  const borderColor = design?.theme?.borderColor || "#262A30";
-  const badgeText = design?.stub?.badgeText || "CONFIRMED";
+  const badgeText = design?.stub?.badgeText || "ADMISSION PASS";
 
-  const formattedDate = new Date(payload.start_date).toLocaleDateString("en-US", {
-    weekday: "long",
+  const formattedDate = new Date(payload.start_date).toLocaleString("en-IN", {
+    weekday: "short",
     year: "numeric",
-    month: "long",
+    month: "short",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
-  });
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  }) + " IST";
 
-  const teamBadgeHtml = payload.team_name
-    ? `<span style="display:inline-block;padding:4px 10px;background:#2A2212;color:${escapeHtml(
-        accent
-      )};border:1px solid #523E14;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">TEAM: ${escapeHtml(
-        payload.team_name
-      )}</span>`
-    : `<span style="display:inline-block;padding:4px 10px;background:#1C2229;color:#D1D5DB;border:1px solid #2D343E;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">INDIVIDUAL PASS</span>`;
+  const canonicalQrPayload =
+    payload.qr_credential_id || payload.registration_id || payload.ticket_number || "";
+  const qrImageUrl =
+    payload.qr_code_data_url && /^https?:\/\//i.test(payload.qr_code_data_url)
+      ? payload.qr_code_data_url
+      : canonicalQrPayload
+        ? buildSignedQrUrl(canonicalQrPayload)
+        : payload.qr_code_data_url || "";
 
-  const ticketFileName = `${payload.ticket_number || payload.registration_id}_pass.svg`;
+  const ticketFileName = `${payload.ticket_number || payload.registration_id}_pass.png`;
+  const passTypeLabel = payload.team_name ? `Team: ${payload.team_name}` : "Individual Entry";
 
   const html = `<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Pass for ${escapeHtml(payload.event_title)}</title>
+  <title>Pass Confirmed — ${escapeHtml(payload.event_title)}</title>
 </head>
-<body style="margin:0;padding:24px 12px;background-color:#F3F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17191C;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;margin:0 auto;">
+<body style="margin:0;padding:28px 14px;background-color:#F4F5F7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111315;-webkit-font-smoothing:antialiased;">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:540px;margin:0 auto;">
+    <tr>
+      <td style="padding:0 0 14px 2px;">
+        <span style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#111315;">SketchHUB</span>
+        <span style="font-size:12px;color:#6B7280;margin-left:8px;">Event Operations</span>
+      </td>
+    </tr>
     <tr>
       <td>
-        <p style="margin:0 0 12px 4px;font-size:14px;color:#374151;">
-          Hello <strong>${escapeHtml(recipientName)}</strong>, your official pass is confirmed:
-        </p>
-
-        <!-- Official Event Pass Card -->
-        <table width="100%" cellpadding="0" cellspacing="0" style="background:${escapeHtml(
-          bg
-        )};border-radius:20px;border:1px solid ${escapeHtml(
-    borderColor
-  )};overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,0.22);color:#FFFFFF;">
-          <!-- Top Brand + Ticket Number Strip -->
+        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#FFFFFF;border:1px solid #E2E5EA;border-radius:12px;overflow:hidden;">
+          <!-- Header -->
           <tr>
-            <td style="padding:22px 26px 14px 26px;border-bottom:1px solid #22262C;">
-              <table width="100%" cellpadding="0" cellspacing="0">
+            <td style="padding:26px 28px 20px 28px;border-bottom:1px solid #ECEEF2;">
+              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
                 <tr>
-                  <td style="font-size:11px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#9CA3AF;">
-                    SKETCH <span style="color:#4B5563;margin:0 6px;">|</span> <span style="color:${escapeHtml(
-                      accent
-                    )};">${escapeHtml(badgeText)}</span>
+                  <td style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">
+                    ${escapeHtml(badgeText)}
                   </td>
-                  <td align="right">
-                    ${
-                      payload.ticket_number
-                        ? `<span style="display:inline-block;padding:4px 10px;background:#1C2026;border:1px solid #2E343D;border-radius:9999px;font-family:monospace;font-size:11px;font-weight:700;color:#E5E7EB;">${escapeHtml(
-                            payload.ticket_number
-                          )}</span>`
-                        : ""
-                    }
+                  <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;color:#374151;">
+                    ${escapeHtml(payload.ticket_number || payload.registration_id)}
                   </td>
                 </tr>
               </table>
-              <h1 style="margin:14px 0 6px 0;font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;">
+              <h1 style="margin:10px 0 8px 0;font-size:21px;line-height:1.3;font-weight:700;letter-spacing:-0.02em;color:#111315;">
                 ${escapeHtml(payload.event_title)}
               </h1>
-              <p style="margin:0;font-size:12px;color:#9CA3AF;line-height:1.5;">
-                ${escapeHtml(formattedDate)} &bull; ${escapeHtml(payload.venue)}
+              <p style="margin:0;font-size:13px;line-height:1.5;color:#4B5563;">
+                Hi ${escapeHtml(recipientName)}, your registration is confirmed. Show the QR code below at the check-in desk.
               </p>
             </td>
           </tr>
 
-          <!-- Center QR Pass Section -->
+          <!-- Event Details Grid -->
           <tr>
-            <td style="padding:26px;text-align:center;">
+            <td style="padding:18px 28px;background:#FAFAFB;border-bottom:1px solid #ECEEF2;">
+              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                <tr>
+                  <td width="50%" valign="top" style="padding:0 12px 12px 0;">
+                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Date &amp; Time</div>
+                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(formattedDate)}</div>
+                  </td>
+                  <td width="50%" valign="top" style="padding:0 0 12px 12px;">
+                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Venue</div>
+                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(payload.venue)}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td width="50%" valign="top" style="padding:4px 12px 0 0;">
+                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Attendee</div>
+                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(recipientName)}</div>
+                  </td>
+                  <td width="50%" valign="top" style="padding:4px 0 0 12px;">
+                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Pass Type</div>
+                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(passTypeLabel)}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- QR Check-In Block -->
+          <tr>
+            <td style="padding:26px 28px;text-align:center;">
               ${
-                payload.qr_code_data_url
-                  ? `<div style="display:inline-block;padding:14px;background:#FFFFFF;border-radius:16px;">
-                      <img src="${escapeHtml(
-                        payload.qr_code_data_url
-                      )}" alt="Entry QR Code" width="176" height="176" style="display:block;border-radius:8px;" />
-                    </div>
-                    <div style="font-size:10px;font-family:monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9CA3AF;margin-top:12px;">
-                      PRESENT AT CHECK-IN TERMINAL
+                qrImageUrl
+                  ? `<div style="display:inline-block;padding:12px;background:#FFFFFF;border:1px solid #E2E5EA;border-radius:10px;">
+                      <img src="${escapeHtml(qrImageUrl)}" alt="Entry QR Code for ${escapeHtml(payload.registration_id)}" width="184" height="184" style="display:block;border:0;" />
                     </div>`
                   : ""
               }
-
-              <div style="margin-top:14px;">
-                <span style="display:inline-block;padding:6px 12px;background:#1A1D22;border:1px solid #2B3038;border-radius:8px;font-family:monospace;font-size:12px;font-weight:700;color:#F3F4F6;">
-                  ${escapeHtml(payload.registration_id)}
-                </span>
+              <div style="margin-top:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13px;font-weight:700;color:#111315;letter-spacing:0.03em;">
+                ${escapeHtml(payload.registration_id)}
               </div>
-              <div style="margin-top:8px;font-family:monospace;font-size:10px;color:#6B7280;">
-                CREDENTIAL: ${escapeHtml(payload.qr_credential_id)}
-              </div>
-            </td>
-          </tr>
-
-          <!-- Perforated Ticket Tear Divider with Notches -->
-          <tr>
-            <td style="padding:0;">
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0;border-collapse:collapse;">
-                <tr>
-                  <td width="16" style="width:16px;height:24px;background-color:#F3F4F6;border-radius:0 12px 12px 0;border:1px solid ${escapeHtml(borderColor)};border-left:none;">&nbsp;</td>
-                  <td style="border-bottom:1px dashed #3A4048;height:24px;vertical-align:middle;">&nbsp;</td>
-                  <td width="16" style="width:16px;height:24px;background-color:#F3F4F6;border-radius:12px 0 0 12px;border:1px solid ${escapeHtml(borderColor)};border-right:none;">&nbsp;</td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Holder & Team Footer -->
-          <tr>
-            <td style="padding:18px 26px 24px 26px;">
-              <table width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td valign="top">
-                    <div style="font-size:10px;font-family:monospace;text-transform:uppercase;letter-spacing:0.1em;color:#6B7280;">HOLDER</div>
-                    <div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:3px;">${escapeHtml(
-                      recipientName
-                    )}</div>
-                  </td>
-                  <td align="right" valign="middle">
-                    ${teamBadgeHtml}
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Attached Pass Notice -->
-              <div style="margin-top:18px;padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;text-align:center;">
-                <p style="margin:0;font-size:11px;color:#9CA3AF;">
-                  Official Pass Attached: <strong style="color:#FFFFFF;font-family:monospace;">${escapeHtml(
-                    ticketFileName
-                  )}</strong>
-                </p>
+              <div style="margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#6B7280;">
+                ${escapeHtml(payload.qr_credential_id)}
               </div>
 
               ${
                 payload.live_ticket_url
-                  ? `<div style="text-align:center;margin-top:18px;">
-                      <a href="${escapeHtml(
-                        payload.live_ticket_url
-                      )}" style="display:inline-block;padding:13px 28px;background:${escapeHtml(
-                      accent
-                    )};color:#111316;text-decoration:none;font-size:13px;font-weight:800;letter-spacing:0.04em;border-radius:9999px;box-shadow:0 4px 14px rgba(226,184,87,0.35);">
+                  ? `<div style="margin-top:20px;">
+                      <a href="${escapeHtml(payload.live_ticket_url)}" style="display:inline-block;padding:11px 22px;background:#111315;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;border-radius:8px;">
                         Open Live Admission Pass &rarr;
                       </a>
-                    </div>
-                    <p style="margin:14px 0 0 0;font-size:11px;color:#6B7280;text-align:center;line-height:1.5;">
-                      <strong>Entry Notice:</strong> Present this official admission pass or live ticket at venue check-in.
-                    </p>`
+                    </div>`
                   : ""
               }
+
+              <p style="margin:16px 0 0 0;font-size:11px;color:#6B7280;line-height:1.5;">
+                Your printable pass (${escapeHtml(ticketFileName)}) is attached to this email.
+              </p>
             </td>
           </tr>
         </table>
       </td>
     </tr>
     <tr>
-      <td style="padding:20px 32px;background:#F9FAFB;border-top:1px solid #E5E7EA;text-align:center;font-size:12px;color:#9CA3AF;">
-        &copy; ${new Date().getFullYear()} SKETCH Events Platform &bull; Automated Verification Service
+      <td style="padding:18px 8px 0 8px;text-align:center;font-size:11px;color:#6B7280;">
+        &copy; ${new Date().getFullYear()} SketchHUB Events &bull; Automated Ticket Delivery
       </td>
     </tr>
   </table>
 </body>
 </html>`;
 
-  const text = `SKETCH EVENTS: PASS CONFIRMATION
+  const text = `SKETCHHUB — REGISTRATION CONFIRMED
 
 Event: ${payload.event_title}
 Attendee: ${recipientName}
-${payload.team_name ? `Team: ${payload.team_name}\n` : ""}Registration ID: ${payload.registration_id}
-QR Credential ID: ${payload.qr_credential_id}
-${payload.live_ticket_url ? `Live Ticket & Rotating QR: ${payload.live_ticket_url}\n` : ""}
-Date: ${formattedDate}
+${payload.team_name ? `Team: ${payload.team_name}\n` : ""}Date & Time: ${formattedDate}
 Venue: ${payload.venue}
-
-Please present your Registration ID or Credential at check-in.
+Registration ID: ${payload.registration_id}
+Credential ID: ${payload.qr_credential_id}
+${payload.live_ticket_url ? `Live Admission Pass: ${payload.live_ticket_url}\n` : ""}
+Present your QR code or Registration ID at the venue check-in desk.
 `;
 
   return { html, text };

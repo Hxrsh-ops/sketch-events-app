@@ -80,7 +80,7 @@ export function ThemeToggle() {
             transition={{ duration: 0.12, ease: "easeOut" }}
             role="listbox"
             aria-label="Select appearance theme"
-            className="absolute right-0 top-[calc(100%+6px)] z-50 w-40 rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.14)] space-y-0.5 select-none"
+            className="absolute right-0 top-[calc(100%+6px)] z-[100] w-40 rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.14)] space-y-0.5 select-none"
           >
             {THEME_OPTIONS.map((opt) => {
               const Icon = opt.icon;

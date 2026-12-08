@@ -112,6 +112,7 @@ export interface EventItem {
   registrationState: RegistrationState;
   hasTeams: boolean;
   hasRounds: boolean;
+  allowSharedEmail?: boolean;
   featured?: boolean;
   minTeamSize?: number;
   maxTeamSize?: number;
@@ -325,6 +326,7 @@ export interface TicketRecord {
 export interface LiveTicketData {
   ticketId: string;
   ticketNumber: string;
+  qrCredentialId?: string;
   eventId: string;
   eventTitle: string;
   eventSlug: string;

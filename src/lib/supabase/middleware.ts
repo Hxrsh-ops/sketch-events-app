@@ -18,6 +18,7 @@ export async function updateSession(request: NextRequest) {
   const isLoginPage = pathname === "/ops/gateway";
   const isPublicRoute =
     pathname === "/api/health" ||
+    pathname === "/api/qr" ||
     pathname.startsWith("/e/") ||
     pathname.startsWith("/tickets/") ||
     pathname.startsWith("/certificates/verify") ||

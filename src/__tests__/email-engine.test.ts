@@ -26,11 +26,11 @@ describe("Email Engine: Templates and Validation", () => {
     expect(rendered.html).toContain("SKETCH-TKT-9DA76B0A6D06");
     expect(rendered.html).toContain("Alice Designer");
     expect(rendered.text).toContain("Registration ID: REG-2026-10001-A1B2C3");
-    expect(rendered.html).toContain("Official Pass Attached:");
-    expect(rendered.html).toContain("REG-2026-10001-A1B2C3_pass.svg");
+    expect(rendered.html).toContain("/api/qr?d=SKETCH-TKT-9DA76B0A6D06");
+    expect(rendered.html).toContain("REG-2026-10001-A1B2C3_pass.png");
   });
 
-  it("successfully renders ticket pass with custom TicketDesignData colors and styles", () => {
+  it("successfully renders ticket pass with custom TicketDesignData badge and metadata", () => {
     const customDesign = {
       ...DEFAULT_UNIFIED_TICKET_DESIGN,
       theme: {
@@ -54,17 +54,16 @@ describe("Email Engine: Templates and Validation", () => {
 
     const rendered = renderTicketPassEmail(validPayload, "Elena Rostova", customDesign);
 
-    expect(rendered.html).toContain("#050608");
-    expect(rendered.html).toContain("#F59E0B");
     expect(rendered.html).toContain("VIP ALL-ACCESS");
     expect(rendered.html).toContain("Elena Rostova");
+    expect(rendered.html).toContain("IST");
   });
 
   it("successfully renders team badge when team_name is provided", () => {
     const teamPayload = { ...validPayload, team_name: "Pixel Pioneers" };
     const rendered = renderTicketPassEmail(teamPayload, "Captain Bob");
 
-    expect(rendered.html).toContain("TEAM: Pixel Pioneers");
+    expect(rendered.html).toContain("Team: Pixel Pioneers");
     expect(rendered.text).toContain("Team: Pixel Pioneers");
   });
 

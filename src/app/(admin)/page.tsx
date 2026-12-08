@@ -31,12 +31,13 @@ export default async function AdminDashboardPage() {
     participants = fetchedParticipants;
     admins = fetchedAdmins;
 
+    const activeParticipants = participants.filter((p) => p.status !== "cancelled");
     const totalRegistrations =
-      participants.length > 0
-        ? participants.length
+      activeParticipants.length > 0
+        ? activeParticipants.length
         : events.reduce((acc, e) => acc + (e.registeredCount || 0), 0);
     const totalCapacity = events.reduce((acc, e) => acc + (e.capacity || 0), 0);
-    const checkedInCount = participants.filter((p) => p.attendanceStatus === "checked_in").length;
+    const checkedInCount = activeParticipants.filter((p) => p.attendanceStatus === "checked_in").length;
     const checkInConversion =
       totalRegistrations > 0 ? Math.round((checkedInCount / totalRegistrations) * 100) : 0;
     const activeEventsCount = events.filter(

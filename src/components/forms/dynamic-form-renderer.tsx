@@ -430,8 +430,8 @@ export function DynamicFormRenderer({
                                   })) || []
                                 }
                                 value={(value as string) || ""}
-                                placeholder={field.placeholder || "Select department / academic program"}
-                                searchPlaceholder="Search department or academic program..."
+                                placeholder={field.placeholder || `Select ${field.label.toLowerCase()}`}
+                                searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
                                 onChange={(val) => {
                                   onChange(fieldId, val);
                                   if (String(val).toLowerCase() !== "other") {

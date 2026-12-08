@@ -223,8 +223,9 @@ export default function ParticipantsClient({
     return matchesEvent && matchesTab && matchesSearch;
   });
 
-  const totalAttendees = participants.length;
-  const checkedInTotal = participants.filter((p) => p.attendanceStatus === "checked_in").length;
+  const activeParticipantsList = participants.filter((p) => p.status !== "cancelled");
+  const totalAttendees = activeParticipantsList.length;
+  const checkedInTotal = activeParticipantsList.filter((p) => p.attendanceStatus === "checked_in").length;
   const pendingTotal = totalAttendees - checkedInTotal;
 
   const eventOptions = [
@@ -486,7 +487,11 @@ export default function ParticipantsClient({
                       </td>
 
                       <td className="px-4 py-3">
-                        {isCheckedIn ? (
+                        {p.status === "cancelled" ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-800 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-md">
+                            Cancelled
+                          </span>
+                        ) : isCheckedIn ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
                             <CheckCircle2 className="h-3 w-3 text-emerald-700" />
                             Checked In
@@ -510,15 +515,17 @@ export default function ParticipantsClient({
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
-                          <Button
-                            variant={isCheckedIn ? "outline" : "charcoal"}
-                            size="sm"
-                            disabled={isUpdatingAttendance}
-                            onClick={(e) => handleToggleCheckIn(p, e)}
-                            className="h-7 rounded-lg text-[11px] px-2.5 font-medium bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] hover:bg-[#D9DCE0]"
-                          >
-                            {isCheckedIn ? "Undo" : "Check In"}
-                          </Button>
+                          {p.status !== "cancelled" && (
+                            <Button
+                              variant={isCheckedIn ? "outline" : "charcoal"}
+                              size="sm"
+                              disabled={isUpdatingAttendance}
+                              onClick={(e) => handleToggleCheckIn(p, e)}
+                              className="h-7 rounded-lg text-[11px] px-2.5 font-medium bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] hover:bg-[#D9DCE0]"
+                            >
+                              {isCheckedIn ? "Undo" : "Check In"}
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -636,10 +643,16 @@ export default function ParticipantsClient({
                       else if (typeof value === "boolean") displayVal = value ? "Yes" : "No";
                       else displayVal = String(value);
                     }
-                    const formattedKey = key
-                      .replace(/^f_[a-z]+_/i, "")
-                      .replace(/_/g, " ")
-                      .replace(/\b\w/g, (c) => c.toUpperCase());
+                    const matchedEvent = initialEvents.find((ev) => ev.id === selectedParticipant.eventId);
+                    const schemaFieldLabel = matchedEvent?.registrationForm?.sections
+                      ?.flatMap((sec) => sec.fields || [])
+                      ?.find((f) => f.id === key)?.label;
+                    const formattedKey =
+                      schemaFieldLabel ||
+                      key
+                        .replace(/^f_[a-z]+_/i, "")
+                        .replace(/_/g, " ")
+                        .replace(/\b\w/g, (c) => c.toUpperCase());
 
                     return (
                       <div

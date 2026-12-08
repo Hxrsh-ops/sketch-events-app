@@ -426,7 +426,7 @@ export default function ExportsClient({
         <div>
           <strong className="font-semibold text-[#34383D] ">Privacy & Data Integrity Notice:</strong>
           <p className="mt-0.5 text-[#858B93]  leading-relaxed">
-            All files are generated client-side from the active preview dataset. Generated files are formatted with RFC 4180 compliant CSV quoting and ISO 8601 timestamps. No external database writes or third-party tracking occur.
+            All files are generated on-demand from the live operations dataset with RFC 4180 compliant CSV quoting and ISO 8601 timestamps.
           </p>
         </div>
       </div>
@@ -494,7 +494,7 @@ export default function ExportsClient({
 
           <div className="border-t border-[#F4F5F6]  pt-3 flex items-center justify-between">
             <span className="text-[11px] text-[#858B93] ">
-              <span className="font-mono tabular-nums font-semibold">{participants.length}</span> total preview records
+              <span className="font-mono tabular-nums font-semibold">{participants.length}</span> total records
             </span>
             <div className="flex items-center gap-2">
               <Button

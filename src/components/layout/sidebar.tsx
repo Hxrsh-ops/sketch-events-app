@@ -40,7 +40,7 @@ interface NavItem {
 const CORE_MODULES: NavItem[] = [
   { label: "Overview", href: "/", icon: LayoutGrid },
   { label: "Events", href: "/events", icon: CalendarDays },
-  { label: "Form Generator", href: "/studio", icon: Sliders },
+  { label: "Ticket Studio", href: "/studio", icon: Sliders },
   { label: "Participants", href: "/participants", icon: Users },
   { label: "Teams", href: "/teams", icon: UserCheck },
   { label: "Rounds & Stages", href: "/rounds", icon: GitBranch },

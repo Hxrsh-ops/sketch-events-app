@@ -79,8 +79,19 @@ export async function toggleAttendanceAction(
     revalidatePath("/participants");
     revalidatePath("/teams");
     revalidatePath("/attendance");
+    revalidatePath("/events");
+    revalidatePath("/analytics");
+    revalidatePath("/");
     if (eventId) {
       revalidatePath(`/events/${eventId}`);
+      try {
+        const evt = await SketchRepository.getEventById(eventId);
+        if (evt?.slug) {
+          revalidatePath(`/e/${evt.slug}`);
+        }
+      } catch {
+        // non-critical
+      }
     }
 
     return {
@@ -170,8 +181,19 @@ export async function cancelRegistrationAction(
     revalidatePath("/participants");
     revalidatePath("/teams");
     revalidatePath("/attendance");
+    revalidatePath("/events");
+    revalidatePath("/analytics");
+    revalidatePath("/");
     if (eventId) {
       revalidatePath(`/events/${eventId}`);
+      try {
+        const evt = await SketchRepository.getEventById(eventId);
+        if (evt?.slug) {
+          revalidatePath(`/e/${evt.slug}`);
+        }
+      } catch {
+        // non-critical
+      }
     }
 
     return {

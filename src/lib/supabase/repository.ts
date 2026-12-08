@@ -3937,9 +3937,24 @@ export class SketchRepository {
     }
 
     const row = data[0];
+    let qrCredentialId: string | undefined = row.qr_credential_id || undefined;
+    if (!qrCredentialId && row.ticket_id) {
+      try {
+        const { data: tktRow } = await (supabase as any)
+          .from("tickets")
+          .select("registration_id, registrations(qr_credential_id)")
+          .eq("id", row.ticket_id)
+          .maybeSingle();
+        qrCredentialId = tktRow?.registrations?.qr_credential_id || undefined;
+      } catch {
+        // Fallback to ticketNumber if join unavailable
+      }
+    }
+
     return {
       ticketId: row.ticket_id,
       ticketNumber: row.ticket_number,
+      qrCredentialId,
       eventId: row.event_id,
       eventTitle: row.event_title,
       eventSlug: row.event_slug,

@@ -56,15 +56,13 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [isDownloadingSvg, setIsDownloadingSvg] = useState<boolean>(false);
 
-  // Generate permanent, static QR code once from canonical ticket pass URL
+  const canonicalQrPayload = ticket.qrCredentialId || ticket.ticketNumber || bearerToken;
+
+  // Generate permanent, static QR code matching Dashboard & Gmail canonical credential
   useEffect(() => {
     let isMounted = true;
-    const canonicalLiveUrl =
-      typeof window !== "undefined" && window.location.href
-        ? window.location.href
-        : `https://sketchhub-liard.vercel.app/tickets/${bearerToken}`;
 
-    QRCode.toDataURL(canonicalLiveUrl, {
+    QRCode.toDataURL(canonicalQrPayload, {
       margin: 1,
       width: 260,
       color: { dark: "#17191C", light: "#FFFFFF" },
@@ -85,7 +83,7 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
     return () => {
       isMounted = false;
     };
-  }, [bearerToken]);
+  }, [canonicalQrPayload]);
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
@@ -106,11 +104,6 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
   const handleDownloadSvg = async () => {
     setIsDownloadingSvg(true);
     try {
-      const canonicalLiveUrl =
-        typeof window !== "undefined" && window.location.href
-          ? window.location.href
-          : `https://sketchhub-liard.vercel.app/tickets/${bearerToken}`;
-
       const svg = await generateUnifiedTicketSvg({
         design: resolvedDesign,
         event: {
@@ -125,7 +118,7 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
           ticketNumber: ticket.ticketNumber,
           teamName: ticket.teamName,
         },
-        qrPayload: canonicalLiveUrl,
+        qrPayload: canonicalQrPayload,
       });
 
       const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -156,12 +149,17 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
       <div className="max-w-[840px] w-full space-y-4">
         {/* Top Utility Bar (Hidden when printing) */}
         <div className="flex items-center justify-between px-2 text-xs print:hidden">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="font-black tracking-widest text-xs text-amber-500 uppercase">
               SKETCHHUB
             </span>
             <span className="text-[#8E95A0]">•</span>
             <span className="text-[#8E95A0] font-medium">Verified Admission Pass</span>
+            {!isCheckedIn && !isRevoked && ticket.ticketStatus !== "cancelled" && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Confirmed · Not Checked In
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

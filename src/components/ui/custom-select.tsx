@@ -37,7 +37,7 @@ export function CustomSelect({
   disabled = false,
   variant = "default",
   searchable,
-  searchPlaceholder = "Search department or program...",
+  searchPlaceholder = "Search options...",
 }: CustomSelectProps) {
   const isRetro = variant === "retro";
   const [isOpen, setIsOpen] = useState(false);

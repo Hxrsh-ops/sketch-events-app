@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { SketchRepository } from "@/lib/supabase/repository";
 import PublicEventClient from "./public-event-client";
