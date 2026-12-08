@@ -71,6 +71,18 @@ function partitionOutboxJobIds(cleanIds: string[]): {
   return { validIds, invalidSkipped, invalidSet };
 }
 
+/** Returns true when Postgres/PostgREST reports that `certificates.registration_id` (from 00011) is not yet deployed. */
+function isMissingRegistrationIdColumnError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = (err as any).code;
+  const message = String((err as any).message || "");
+  return (
+    code === "42703" ||
+    code === "PGRST204" ||
+    message.includes("registration_id")
+  );
+}
+
 export interface RegisterResult {
   success: boolean;
   registrationId?: string;
@@ -1940,11 +1952,20 @@ export class SketchRepository {
     } else {
       const supabase = createAdminClient() || (await createClient());
       if (supabase) {
-        const { data: existingRows } = await (supabase as any)
+        let { data: existingRows, error: selectErr } = await (supabase as any)
           .from("certificates")
           .select("id, registration_id, recipient_email, recipient_name, certificate_number, status")
           .eq("event_id", attendee.eventId)
           .eq("status", "issued");
+
+        if (selectErr && isMissingRegistrationIdColumnError(selectErr)) {
+          const fallbackRes = await (supabase as any)
+            .from("certificates")
+            .select("id, recipient_email, recipient_name, certificate_number, status")
+            .eq("event_id", attendee.eventId)
+            .eq("status", "issued");
+          existingRows = fallbackRes.data;
+        }
 
         const matched = (existingRows || []).find((row: any) =>
           row.registration_id
@@ -1982,16 +2003,25 @@ export class SketchRepository {
     } else {
       const supabase = createAdminClient() || (await createClient());
       if (supabase) {
-        const { error: insertErr } = await (supabase as any).from("certificates").insert({
+        const baseCertRow = {
           id: newCert.id,
           event_id: newCert.eventId,
-          registration_id: isValidUuid(attendee.id) ? attendee.id : null,
           recipient_name: newCert.recipientName,
           recipient_email: newCert.recipientEmail,
           certificate_number: newCert.certificateNumber,
           status: newCert.status,
           issued_at: newCert.issuedAt,
+        };
+
+        let { error: insertErr } = await (supabase as any).from("certificates").insert({
+          ...baseCertRow,
+          registration_id: isValidUuid(attendee.id) ? attendee.id : null,
         });
+
+        if (insertErr && isMissingRegistrationIdColumnError(insertErr)) {
+          const fallbackInsert = await (supabase as any).from("certificates").insert(baseCertRow);
+          insertErr = fallbackInsert.error;
+        }
 
         if (insertErr) {
           throw new Error(`Failed to store certificate: ${insertErr.message}`);
@@ -2075,7 +2105,18 @@ export class SketchRepository {
         if (eventId) {
           certQuery = certQuery.eq("event_id", eventId);
         }
-        const { data: existingRows } = await certQuery;
+        let { data: existingRows, error: selectErr } = await certQuery;
+        if (selectErr && isMissingRegistrationIdColumnError(selectErr)) {
+          let fallbackQuery = (supabase as any)
+            .from("certificates")
+            .select("event_id, recipient_email, recipient_name, status")
+            .eq("status", "issued");
+          if (eventId) {
+            fallbackQuery = fallbackQuery.eq("event_id", eventId);
+          }
+          const fallbackRes = await fallbackQuery;
+          existingRows = fallbackRes.data;
+        }
         for (const row of existingRows || []) {
           if (row.registration_id) {
             issuedRegistrationIds.add(row.registration_id);
@@ -2128,10 +2169,9 @@ export class SketchRepository {
       try {
         const supabase = createAdminClient() || (await createClient());
         if (supabase) {
-          const insertPayload = newCertRecords.map((c) => ({
+          const basePayload = newCertRecords.map((c) => ({
             id: c.id,
             event_id: c.eventId,
-            registration_id: isValidUuid(c.registrationId) ? c.registrationId : null,
             recipient_name: c.recipientName,
             recipient_email: c.recipientEmail,
             certificate_number: c.certificateNumber,
@@ -2139,7 +2179,18 @@ export class SketchRepository {
             issued_at: c.issuedAt,
           }));
 
-          const { error: certErr } = await (supabase as any).from("certificates").insert(insertPayload);
+          const insertPayload = basePayload.map((row, idx) => ({
+            ...row,
+            registration_id: isValidUuid(newCertRecords[idx].registrationId)
+              ? newCertRecords[idx].registrationId
+              : null,
+          }));
+
+          let { error: certErr } = await (supabase as any).from("certificates").insert(insertPayload);
+          if (certErr && isMissingRegistrationIdColumnError(certErr)) {
+            const fallbackInsert = await (supabase as any).from("certificates").insert(basePayload);
+            certErr = fallbackInsert.error;
+          }
           if (certErr) {
             console.error("[SketchRepository] Failed to insert certificates:", certErr);
             throw certErr;

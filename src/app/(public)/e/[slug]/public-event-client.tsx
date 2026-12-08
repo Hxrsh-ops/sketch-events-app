@@ -673,7 +673,7 @@ export default function PublicEventClient({
 
       {/* Route-scoped Dynamic Blurred Event Cover Background Layer */}
       <div className={styles.ambientBackground} aria-hidden="true">
-        {hasCoverImage ? (
+        {hasCoverImage && coverImageUrl ? (
           <img
             src={coverImageUrl}
             alt=""
@@ -706,7 +706,7 @@ export default function PublicEventClient({
 
           {/* Sharp Poster / Custom Hero Card Visual Header */}
           <div className="relative h-64 sm:h-88 w-full overflow-hidden bg-[#17191C]">
-            {hasPosterImage ? (
+            {hasPosterImage && displayPosterUrl ? (
               <img
                 src={displayPosterUrl}
                 alt={event.title}

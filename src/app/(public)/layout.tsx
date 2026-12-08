@@ -30,10 +30,10 @@ export default function PublicLayout({
       </main>
 
       {/* Public Footer */}
-      <footer className="border-t border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] py-6 text-center text-xs text-[#656B73] dark:text-[#9CA3AF]">
+      <footer className="border-t border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] py-6 text-center text-xs text-[#656B73] dark:text-[#B4BAC2]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-1">
           <p>© {new Date().getFullYear()} SketchHUB Events. Organized for students, creators, and technologists.</p>
-          <p className="text-[11px] text-[#656B73] dark:text-[#8A9098]">
+          <p className="text-[11px] text-[#656B73] dark:text-[#8E95A0]">
             Tickets and credentials are sent directly via email. No student account required.
           </p>
         </div>
