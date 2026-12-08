@@ -486,9 +486,17 @@ export default function ParticipantsClient({
                             {p.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="text-[13px] font-semibold text-[#17191C] group-hover:underline truncate">
-                              {p.name}
-                            </span>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="text-[13px] font-semibold text-[#17191C] group-hover:underline truncate">
+                                {p.name}
+                              </span>
+                              {p.awardLabel && (
+                                <span className="inline-flex items-center gap-1 shrink-0 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold">
+                                  <Trophy className="h-2.5 w-2.5 text-amber-600 dark:text-amber-400" />
+                                  {p.awardLabel}
+                                </span>
+                              )}
+                            </div>
                             <span className="text-[11px] text-[#858B93] truncate max-w-[220px]" title={p.email}>
                               {p.email}
                             </span>

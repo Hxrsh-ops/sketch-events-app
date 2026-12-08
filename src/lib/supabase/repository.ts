@@ -315,6 +315,8 @@ export class SketchRepository {
         checked_in_at,
         qr_credential_id,
         custom_answers,
+        award_tier,
+        award_label,
         created_at,
         events (
           id,
@@ -423,6 +425,8 @@ export class SketchRepository {
         max_members,
         status,
         custom_answers,
+        award_tier,
+        award_label,
         created_at,
         events (
           id,
@@ -1837,6 +1841,8 @@ export class SketchRepository {
           recipient_name,
           recipient_email,
           certificate_number,
+          certificate_type,
+          award_title,
           status,
           issued_at,
           events (

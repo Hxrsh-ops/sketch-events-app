@@ -35,6 +35,7 @@ import {
   RotateCw,
   HelpCircle,
   ExternalLink,
+  Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +54,8 @@ import { generateCertificateSvg } from "@/lib/certificate/certificate-renderer";
 import {
   getActiveCertificateDesign,
   saveActiveCertificateDesign,
+  getWinnerCertificateDesign,
+  saveWinnerCertificateDesign,
 } from "@/lib/certificate/certificate-store";
 import { ColorPickerField } from "@/components/ui/circular-color-picker";
 import {
@@ -77,6 +80,8 @@ export function CertificateStudio({
   onSave,
   className = "",
 }: CertificateStudioProps) {
+  const [templateVariant, setTemplateVariant] = useState<"participation" | "winner">("participation");
+
   // Initialize with stored or provided design
   const [design, setDesign] = useState<CertificateDesignData>(() => {
     if (initialDesign && initialDesign.elements && initialDesign.elements.length > 0) {
@@ -84,6 +89,25 @@ export function CertificateStudio({
     }
     return getActiveCertificateDesign();
   });
+
+  const handleSwitchTemplateVariant = (variant: "participation" | "winner") => {
+    if (variant === templateVariant) return;
+    setTemplateVariant(variant);
+    const nextDesign =
+      variant === "winner" ? getWinnerCertificateDesign() : getActiveCertificateDesign();
+    setDesign(nextDesign);
+    setHistory([nextDesign]);
+    setHistoryIdx(0);
+    setSelectedElementId(nextDesign.elements[0]?.id || null);
+    setFeedback({
+      type: "success",
+      text:
+        variant === "winner"
+          ? "Switched to Winner / Achievement Certificate template."
+          : "Switched to Participation Certificate template.",
+    });
+    setTimeout(() => setFeedback(null), 3000);
+  };
 
   const [history, setHistory] = useState<CertificateDesignData[]>([design]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
@@ -818,11 +842,18 @@ export function CertificateStudio({
 
   // Save template configuration to localStorage and onSave
   const handleSave = () => {
-    saveActiveCertificateDesign(design);
-    onSave?.(design);
+    if (templateVariant === "winner") {
+      saveWinnerCertificateDesign(design);
+    } else {
+      saveActiveCertificateDesign(design);
+      onSave?.(design);
+    }
     setFeedback({
       type: "success",
-      text: "Certificate design template saved. All generated certificates and downloads will follow this active design.",
+      text:
+        templateVariant === "winner"
+          ? "Winner / Achievement certificate template saved."
+          : "Participation certificate template saved. All generated certificates and downloads will follow this active design.",
     });
     setTimeout(() => setFeedback(null), 4000);
   };
@@ -885,14 +916,41 @@ export function CertificateStudio({
             </Badge>
           </div>
           <h2 className="text-xl font-extrabold text-[#17191C] dark:text-[#F1F2F3] mt-0.5">
-            Certificate Template &amp; Content Studio
+            {templateVariant === "winner"
+              ? "Winner & Achievement Certificate Studio"
+              : "Participation Certificate Studio"}
           </h2>
           <p className="text-xs text-[#656B73] dark:text-[#8A9098]">
-            Click any element on canvas to select and edit its text, typography, and positions.
+            Click any element on canvas to edit its text, typography, and layout.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="inline-flex rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F4F5F6] dark:bg-[#111316] p-1">
+            <button
+              type="button"
+              onClick={() => handleSwitchTemplateVariant("participation")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                templateVariant === "participation"
+                  ? "bg-white dark:bg-[#22262C] text-[#17191C] dark:text-white shadow-xs"
+                  : "text-[#656B73] dark:text-[#8A9098] hover:text-[#17191C] dark:hover:text-white"
+              }`}
+            >
+              Participation
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchTemplateVariant("winner")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                templateVariant === "winner"
+                  ? "bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30 shadow-xs"
+                  : "text-[#656B73] dark:text-[#8A9098] hover:text-[#17191C] dark:hover:text-white"
+              }`}
+            >
+              <Trophy className="h-3.5 w-3.5 text-amber-500" />
+              <span>Winner / Merit</span>
+            </button>
+          </div>
           <Button
             variant="outline"
             size="sm"

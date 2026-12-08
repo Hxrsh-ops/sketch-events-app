@@ -11,7 +11,67 @@ import {
 } from "@/types/certificate-template";
 
 export const CERTIFICATE_TEMPLATE_STORAGE_KEY = "sketch_certificate_template_active";
+export const WINNER_CERTIFICATE_TEMPLATE_STORAGE_KEY = "sketch_certificate_template_winner";
 export const CERTIFICATE_TEMPLATE_EVENT = "sketch_certificate_template_updated";
+
+export const DEFAULT_WINNER_CERTIFICATE_DESIGN: CertificateDesignData = {
+  ...DEFAULT_CERTIFICATE_DESIGN,
+  theme: {
+    ...DEFAULT_CERTIFICATE_DESIGN.theme,
+    background: "#0B0E13",
+    accentColor: "#E5B84B",
+    textColor: "#FFFFFF",
+    borderColor: "#8A6D29",
+  },
+  elements: DEFAULT_CERTIFICATE_DESIGN.elements.map((el) => {
+    if (el.id === "cert-title" || el.text?.toUpperCase().includes("PARTICIPATION")) {
+      return {
+        ...el,
+        text: "CERTIFICATE OF ACHIEVEMENT",
+        color: "#E5B84B",
+      };
+    }
+    if (el.id === "cert-subtitle" || el.text?.toUpperCase().includes("ATTENDING")) {
+      return {
+        ...el,
+        text: "FIRST PLACE WINNER — IN RECOGNITION OF OUTSTANDING PERFORMANCE",
+      };
+    }
+    return el;
+  }),
+};
+
+export function getWinnerCertificateDesign(): CertificateDesignData {
+  if (typeof window === "undefined") {
+    return DEFAULT_WINNER_CERTIFICATE_DESIGN;
+  }
+
+  try {
+    const raw = localStorage.getItem(WINNER_CERTIFICATE_TEMPLATE_STORAGE_KEY);
+    if (!raw) return DEFAULT_WINNER_CERTIFICATE_DESIGN;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.elements) && parsed.elements.length > 0) {
+      return parsed;
+    }
+  } catch (err) {
+    console.warn("[certificate-store] Failed to read winner certificate template:", err);
+  }
+
+  return DEFAULT_WINNER_CERTIFICATE_DESIGN;
+}
+
+export function saveWinnerCertificateDesign(design: CertificateDesignData): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    localStorage.setItem(WINNER_CERTIFICATE_TEMPLATE_STORAGE_KEY, JSON.stringify(design));
+    window.dispatchEvent(
+      new CustomEvent(CERTIFICATE_TEMPLATE_EVENT, { detail: design })
+    );
+  } catch (err) {
+    console.error("[certificate-store] Failed to persist winner certificate template:", err);
+  }
+}
 
 /**
  * Retrieve the active certificate design configuration.
