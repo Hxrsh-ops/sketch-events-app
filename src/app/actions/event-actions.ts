@@ -234,9 +234,9 @@ export async function updateEventAction(
     // Production Database Update
     const updated = await SketchRepository.updateEvent(id, {
       ...updateFields,
-      posterUrl: updateFields.posterUrl || null,
-      heroImage: updateFields.heroImage || null,
-      directoryImage: updateFields.directoryImage || null,
+      ...(updateFields.posterUrl !== undefined && { posterUrl: updateFields.posterUrl || null }),
+      ...(updateFields.heroImage !== undefined && { heroImage: updateFields.heroImage || null }),
+      ...(updateFields.directoryImage !== undefined && { directoryImage: updateFields.directoryImage || null }),
     });
 
     await SketchRepository.logAudit({

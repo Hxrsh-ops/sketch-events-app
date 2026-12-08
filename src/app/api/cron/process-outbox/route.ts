@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { getServerCronSecret } from "@/lib/env.server";
 import { EmailOutboxWorker } from "@/lib/email/worker";
+import { isValidUuid } from "@/lib/validations/identifiers";
 
 const DEFAULT_BATCH_SIZE = 10;
 const MAX_BATCH_SIZE = 50;
 const DEFAULT_STUCK_TIMEOUT_MINUTES = 10;
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Timing-safe string comparison to protect against side-channel timing attacks.
@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
 
   if (rawJobId !== null) {
     const trimmedJobId = rawJobId.trim();
-    if (!UUID_REGEX.test(trimmedJobId)) {
+    if (!isValidUuid(trimmedJobId)) {
       return NextResponse.json(
         {
           success: false,

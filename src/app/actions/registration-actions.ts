@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "crypto";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { SketchRepository } from "@/lib/supabase/repository";
@@ -14,6 +15,8 @@ import { generateTicketBearerToken } from "@/lib/ticket/rotating-qr";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import QRCode from "qrcode";
 import { EmailOutboxWorker } from "@/lib/email/worker";
+import { getAppEnv } from "@/lib/env";
+import { isValidUuid } from "@/lib/validations/identifiers";
 
 /**
  * Standard Result Type for Server Actions
@@ -29,9 +32,6 @@ import {
 } from "@/lib/validations/registration-schemas";
 
 export type { RegistrationPassData, RegisterForEventInput };
-
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SAFE_BUSINESS_ERRORS: Record<string, string> = {
   EVENT_NOT_FOUND: "Event does not exist.",
@@ -340,7 +340,7 @@ export async function registerForEventAction(
     // -------------------------------------------------------------------------
 
     // Strict UUID validation on eventId in production
-    if (!UUID_REGEX.test(data.eventId)) {
+    if (!isValidUuid(data.eventId)) {
       return {
         success: false,
         error: "INVALID_EVENT_ID",
@@ -461,32 +461,34 @@ export async function registerForEventAction(
         );
 
         if (existing) {
-          const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+          const appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
           let liveTicketUrl = existing.liveTicketUrl;
           let ticketNumber = existing.ticketNumber;
 
-          // If ticket or live url was missing, reconcile it now
-          if (!existing.ticketId || !liveTicketUrl) {
+          // Only issue a ticket when none exists yet; never overwrite or rotate an existing ticket's bearer token
+          if (!existing.ticketId) {
             const { rawToken, tokenHash } = generateTicketBearerToken();
             ticketNumber = ticketNumber || `TKT-${existing.registrationId.replace(/^REG-/, "")}`;
 
-            if (!existing.ticketId) {
-              await SketchRepository.issueOrReconcileTicket({
-                registrationId: existing.id,
-                bearerTokenHash: tokenHash,
-                ticketNumber,
-              });
-            } else {
-              await SketchRepository.updateTicketBearerTokenHash(existing.ticketId, tokenHash);
-            }
-
-            liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
-            await SketchRepository.updateOutboxTicketPassPayload({
-              eventId: authoritativeEventId,
-              recipientEmail: normalizedEmail,
-              liveTicketUrl,
+            const ticketRes = await SketchRepository.issueOrReconcileTicket({
+              registrationId: existing.id,
+              bearerTokenHash: tokenHash,
               ticketNumber,
             });
+
+            if (ticketRes.ticketNumber) {
+              ticketNumber = ticketRes.ticketNumber;
+            }
+
+            if (ticketRes.success && !ticketRes.isExisting) {
+              liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
+              await SketchRepository.updateOutboxTicketPassPayload({
+                eventId: authoritativeEventId,
+                recipientEmail: normalizedEmail,
+                liveTicketUrl,
+                ticketNumber,
+              });
+            }
           }
 
           return {
@@ -525,7 +527,7 @@ export async function registerForEventAction(
       };
     }
 
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+    const appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
     let issuedTicketNumber = `TKT-${regResult.registrationId!.replace(/^REG-/, "")}`;
     let liveTicketUrl: string | undefined;
 
@@ -564,26 +566,28 @@ export async function registerForEventAction(
           issuedTicketNumber = ticketRes.ticketNumber;
         }
 
-        liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
+        if (ticketRes.success && !ticketRes.isExisting) {
+          liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
 
-        let qrCodeDataUrl: string | undefined;
-        try {
-          qrCodeDataUrl = await QRCode.toDataURL(liveTicketUrl || regResult.qrCredentialId || issuedTicketNumber, {
-            margin: 1,
-            width: 200,
-            color: { dark: "#17191C", light: "#FFFFFF" },
+          let qrCodeDataUrl: string | undefined;
+          try {
+            qrCodeDataUrl = await QRCode.toDataURL(liveTicketUrl || regResult.qrCredentialId || issuedTicketNumber, {
+              margin: 1,
+              width: 200,
+              color: { dark: "#17191C", light: "#FFFFFF" },
+            });
+          } catch {
+            // non-critical
+          }
+
+          await SketchRepository.updateOutboxTicketPassPayload({
+            eventId: authoritativeEventId,
+            recipientEmail: normalizedEmail,
+            liveTicketUrl,
+            ticketNumber: issuedTicketNumber,
+            qrCodeDataUrl,
           });
-        } catch {
-          // non-critical
         }
-
-        await SketchRepository.updateOutboxTicketPassPayload({
-          eventId: authoritativeEventId,
-          recipientEmail: normalizedEmail,
-          liveTicketUrl,
-          ticketNumber: issuedTicketNumber,
-          qrCodeDataUrl,
-        });
 
         // Reconcile tickets for individual team members if team registration
         if (data.mode === "team" && mappedTeamMembers.length > 0) {
@@ -699,33 +703,30 @@ export type { RegistrationActionInput, RegistrationActionResult };
  * Resolves event by slug or id from database or fallback mock dataset
  */
 async function resolveEvent(slugOrId: string): Promise<EventItem | null> {
-  const normalized = slugOrId.trim().toLowerCase();
+  const rawIdentifier = slugOrId.trim();
+  const normalized = rawIdentifier.toLowerCase();
   const cleanSlug = normalized.replace(/^sketch-/i, "");
-  const supabase = await createClient();
-  if (supabase) {
+
+  if (!SketchRepository.isPreview()) {
     try {
-      const { data, error } = await supabase
-        .from("events")
-        .select("*")
-        .or(`slug.eq.${normalized},slug.eq.${cleanSlug},id.eq.${slugOrId.trim()}`)
-        .single();
-      if (!error && data) {
-        return data as unknown as EventItem;
-      }
+      const viaRepo =
+        (await SketchRepository.getEventBySlug(cleanSlug)) ||
+        (normalized !== cleanSlug ? await SketchRepository.getEventBySlug(normalized) : null) ||
+        (isValidUuid(rawIdentifier) ? await SketchRepository.getEventById(rawIdentifier) : null);
+      return viaRepo || null;
     } catch {
-      // Database query failed (e.g., table does not exist yet)
+      return null;
     }
   }
 
-  // Check static mock events (for local preview)
-
-  const found = MOCK_EVENTS.find(
-    (e) => {
-      const s = e.slug.toLowerCase();
-      const id = e.id.toLowerCase();
-      return s === normalized || s === cleanSlug || id === normalized;
-    }
-  );
+  // In preview mode, check local preview stores/mocks
+  const storedEvents = getStoredEvents();
+  const candidates = storedEvents.length > 0 ? storedEvents : MOCK_EVENTS;
+  const found = candidates.find((e) => {
+    const s = e.slug.toLowerCase();
+    const id = e.id.toLowerCase();
+    return s === normalized || s === cleanSlug || id === normalized;
+  });
   return found || null;
 }
 
@@ -853,17 +854,16 @@ export async function validateAndProcessRegistration(
     }
   }
 
-  // 6. Duplicate Registration Check (against known event roster)
-  // Concurrency Note: This pre-check validates against currently known rosters.
-  // Full concurrency safety against simultaneous race conditions requires Harshanth's
-  // PostgreSQL schema unique constraint: UNIQUE (event_id, lower(email)).
+  // 6. Duplicate Registration Check (preview/explicit mock roster pre-check; production enforces DB unique index)
   const existingRosterEmails = customExistingRoster
     ? new Set(Array.from(customExistingRoster).map((e) => e.toLowerCase().trim()))
-    : new Set(
+    : SketchRepository.isPreview()
+    ? new Set(
         MOCK_PARTICIPANTS.filter((p) => p.eventId.toLowerCase() === event.id.toLowerCase()).map((p) =>
           p.email.toLowerCase().trim()
         )
-      );
+      )
+    : new Set<string>();
 
   if (existingRosterEmails.has(data.email.toLowerCase().trim())) {
     return {
@@ -883,24 +883,68 @@ export async function validateAndProcessRegistration(
     }
   }
 
-  // 7. Cryptographically generate authoritative identifiers on the server
-  const registrationId = `REG-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-  const qrCredentialId = `qr_cred_${crypto.randomUUID().replace(/-/g, "").substring(0, 16)}`;
-  const registeredAt = new Date().toISOString();
-
   // 7. Persistence Boundary Check
   const supabase = await createClient();
-  if (supabase) {
-    // If Supabase is configured, check if authoritative tables exist
-    // As established in the audit, migrations are pending authoring by Project Lead (Harshanth).
-    // We do NOT invent tables, fake columns, or pretend an unwritten DB write succeeded.
+  if (supabase || !SketchRepository.isPreview()) {
+    if (!isValidUuid(event.id)) {
+      return {
+        success: false,
+        error: SAFE_BUSINESS_ERRORS.INVALID_EVENT_ID,
+      };
+    }
+
+    if (!supabase || typeof (supabase as any).rpc !== "function") {
+      return {
+        success: false,
+        error: "Database persistence client is unavailable. Registration was not recorded.",
+      };
+    }
+
+    const { data: rpcData, error: rpcErr } = await (supabase as any).rpc("register_for_event", {
+      p_event_id: event.id,
+      p_mode: data.mode,
+      p_attendee_name: data.attendeeName,
+      p_email: data.email.toLowerCase().trim(),
+      p_phone: data.phone || null,
+      p_department: data.department || null,
+      p_year: data.year || null,
+      p_team_name: data.mode === "team" ? data.teamName : null,
+      p_team_members:
+        data.mode === "team"
+          ? data.teamMembers.map((m) => ({
+              name: m.name,
+              email: m.email.toLowerCase().trim(),
+              phone: m.phone || undefined,
+              department: m.department || undefined,
+            }))
+          : [],
+      p_custom_answers: data.answers || {},
+    });
+
+    if (rpcErr || !rpcData?.success) {
+      return {
+        success: false,
+        error: rpcData?.message || "Failed to persist registration in database.",
+      };
+    }
+
     return {
-      success: false,
-      error: "Authoritative database migrations are pending deployment by Project Lead (Harshanth). Registration cannot be persisted in production database yet.",
+      success: true,
+      registrationId: rpcData.registration_id,
+      qrCredentialId: rpcData.qr_credential_id,
+      registeredAt: new Date().toISOString(),
+      attendeeName: data.attendeeName,
+      email: data.email.toLowerCase().trim(),
+      teamName: data.mode === "team" ? data.teamName : undefined,
+      isMockPreview: false,
     };
   }
 
-  // In Preview Mode (no Supabase credentials provided in environment)
+  // Explicit Preview Mode (no Supabase persistence — returns ephemeral/mock preview result)
+  const registrationId = `REG-${new Date().getFullYear()}-${crypto.randomInt(1000, 9999)}`;
+  const qrCredentialId = `qr_cred_${crypto.randomUUID().replace(/-/g, "").substring(0, 16)}`;
+  const registeredAt = new Date().toISOString();
+
   return {
     success: true,
     registrationId,

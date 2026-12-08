@@ -28,6 +28,7 @@ import {
 } from "@/types";
 import { hashBearerToken } from "@/lib/ticket/rotating-qr";
 import { Database, RegistrationMode } from "@/types/database";
+import { isValidUuid, isValidPublicRegistrationId } from "@/lib/validations/identifiers";
 import {
   getStoredEvents,
   saveEvent,
@@ -49,8 +50,6 @@ import {
   cancelStoredRegistration,
 } from "@/lib/registration-store";
 
-const OUTBOX_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function partitionOutboxJobIds(cleanIds: string[]): {
   validIds: string[];
   invalidSkipped: Array<{ id: string; reason: string }>;
@@ -61,7 +60,7 @@ function partitionOutboxJobIds(cleanIds: string[]): {
   const invalidSet = new Set<string>();
 
   for (const id of cleanIds) {
-    if (OUTBOX_UUID_REGEX.test(id)) {
+    if (isValidUuid(id)) {
       validIds.push(id);
     } else {
       invalidSet.add(id);
@@ -238,7 +237,7 @@ export class SketchRepository {
       .maybeSingle();
 
     // Fallback: If not found by slug and identifier is a valid UUID, lookup by ID
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(cleanIdentifier);
+    const isUuid = isValidUuid(cleanIdentifier);
     if (!data && isUuid) {
       const idRes = await supabase
         .from("events")
@@ -620,83 +619,159 @@ export class SketchRepository {
       };
     }
 
+    const trimmedIdentifier = (params.registrationIdOrUid || "").trim();
+    const isUuid = isValidUuid(trimmedIdentifier);
+    const isPublicId = !isUuid && isValidPublicRegistrationId(trimmedIdentifier);
+
+    if (!isUuid && !isPublicId) {
+      return { success: false, message: "Invalid registration identifier format." };
+    }
+
+    const scopedEventId = params.eventId?.trim() || null;
+    if (scopedEventId && !isValidUuid(scopedEventId)) {
+      return { success: false, message: "Invalid event ID format." };
+    }
+
     const supabase: any = createAdminClient() || (await createClient());
     if (!supabase) {
       throw new Error("Database client is unavailable in production mode.");
     }
 
-    // 1. Fetch registration
-    const { data: reg, error: fetchErr } = await supabase
-      .from("registrations")
-      .select("id, registration_id, event_id, status, attendee_name, email")
-      .or(`id.eq.${params.registrationIdOrUid},registration_id.eq.${params.registrationIdOrUid}`)
-      .maybeSingle();
+    // 1. Prefer idempotent atomic SQL RPC
+    let cancelledReg: {
+      id: string;
+      registration_id: string;
+      event_id: string;
+      attendee_name: string;
+      email: string;
+      already_cancelled?: boolean;
+    } | null = null;
 
-    if (fetchErr || !reg) {
+    let useFallback = false;
+    if (typeof supabase.rpc === "function") {
+      const { data: rpcData, error: rpcErr } = await supabase.rpc("cancel_registration_atomic", {
+        p_registration_uuid: isUuid ? trimmedIdentifier : null,
+        p_public_registration_id: isPublicId ? trimmedIdentifier : null,
+        p_event_id: scopedEventId,
+      });
+
+      if (rpcErr) {
+        const msg = String(rpcErr.message || "");
+        if (
+          rpcErr.code === "PGRST202" ||
+          rpcErr.code === "42883" ||
+          msg.includes("cancel_registration_atomic")
+        ) {
+          useFallback = true;
+        } else {
+          return { success: false, message: `Failed to cancel registration: ${msg}` };
+        }
+      } else if (rpcData) {
+        if (!rpcData.success) {
+          return { success: false, message: rpcData.message || "Registration not found." };
+        }
+        if (rpcData.already_cancelled) {
+          return { success: true, message: "Registration is already cancelled." };
+        }
+        cancelledReg = rpcData;
+      } else {
+        useFallback = true;
+      }
+    } else {
+      useFallback = true;
+    }
+
+    // 2. Guarded fallback if RPC is not yet applied (never passes REG-... into UUID .or() filter)
+    if (useFallback) {
+      let fetchQuery = supabase
+        .from("registrations")
+        .select("id, registration_id, event_id, status, attendee_name, email");
+
+      fetchQuery = isUuid
+        ? fetchQuery.eq("id", trimmedIdentifier)
+        : fetchQuery.eq("registration_id", trimmedIdentifier);
+
+      if (scopedEventId) {
+        fetchQuery = fetchQuery.eq("event_id", scopedEventId);
+      }
+
+      const { data: reg, error: fetchErr } = await fetchQuery.maybeSingle();
+
+      if (fetchErr || !reg) {
+        return { success: false, message: "Registration not found." };
+      }
+
+      if (reg.status === "cancelled") {
+        return { success: true, message: "Registration is already cancelled." };
+      }
+
+      const now = new Date().toISOString();
+
+      const { data: updatedRows, error: updateErr } = await supabase
+        .from("registrations")
+        .update({
+          status: "cancelled",
+          updated_at: now,
+        })
+        .eq("id", reg.id)
+        .neq("status", "cancelled")
+        .select("id");
+
+      if (updateErr) {
+        return { success: false, message: `Failed to cancel registration: ${updateErr.message}` };
+      }
+
+      if (!updatedRows || updatedRows.length === 0) {
+        return { success: true, message: "Registration is already cancelled." };
+      }
+
+      await supabase
+        .from("tickets")
+        .update({
+          status: "cancelled",
+          updated_at: now,
+        })
+        .eq("registration_id", reg.id);
+
+      const { data: eventData } = await supabase
+        .from("events")
+        .select("registered_count")
+        .eq("id", reg.event_id)
+        .single();
+
+      if (eventData) {
+        const newCount = Math.max(0, (eventData.registered_count || 1) - 1);
+        await supabase
+          .from("events")
+          .update({ registered_count: newCount, updated_at: now })
+          .eq("id", reg.event_id);
+      }
+
+      cancelledReg = reg;
+    }
+
+    if (!cancelledReg) {
       return { success: false, message: "Registration not found." };
     }
 
-    if (reg.status === "cancelled") {
-      return { success: true, message: "Registration is already cancelled." };
-    }
-
-    const now = new Date().toISOString();
-
-    // 2. Mark registration as cancelled
-    const { error: updateErr } = await supabase
-      .from("registrations")
-      .update({
-        status: "cancelled",
-        updated_at: now,
-      })
-      .eq("id", reg.id);
-
-    if (updateErr) {
-      return { success: false, message: `Failed to cancel registration: ${updateErr.message}` };
-    }
-
-    // 3. Mark any associated tickets as cancelled
-    await supabase
-      .from("tickets")
-      .update({
-        status: "cancelled",
-        updated_at: now,
-      })
-      .eq("registration_id", reg.id);
-
-    // 4. Decrement event registered_count
-    const { data: eventData } = await supabase
-      .from("events")
-      .select("registered_count")
-      .eq("id", reg.event_id)
-      .single();
-
-    if (eventData) {
-      const newCount = Math.max(0, (eventData.registered_count || 1) - 1);
-      await supabase
-        .from("events")
-        .update({ registered_count: newCount, updated_at: now })
-        .eq("id", reg.event_id);
-    }
-
-    // 5. Audit Log
+    // 3. Audit Log
     await this.logAudit({
       actorName: params.actorName || "Admin",
       actorEmail: params.actorEmail || "admin@sketch.org",
       action: "REGISTRATION_CANCELLED",
-      target: reg.registration_id,
+      target: cancelledReg.registration_id,
       details: {
-        registrationId: reg.id,
-        eventId: reg.event_id,
-        attendeeName: reg.attendee_name,
-        email: reg.email,
+        registrationId: cancelledReg.id,
+        eventId: cancelledReg.event_id,
+        attendeeName: cancelledReg.attendee_name,
+        email: cancelledReg.email,
         reason: params.reason || "Cancelled by administrator",
       },
     });
 
     return {
       success: true,
-      message: `Registration for ${reg.attendee_name} (${reg.registration_id}) was cancelled.`,
+      message: `Registration for ${cancelledReg.attendee_name} (${cancelledReg.registration_id}) was cancelled.`,
     };
   }
 
@@ -1120,6 +1195,7 @@ export class SketchRepository {
       contactEmail?: string | null;
       contactPhone?: string | null;
       communityLink?: string | null;
+      heroCardConfig?: Record<string, unknown> | null;
       registrationForm?: Record<string, unknown>;
     },
     actorId?: string
@@ -1179,6 +1255,7 @@ export class SketchRepository {
       contact_email: input.contactEmail?.trim() || null,
       contact_phone: input.contactPhone?.trim() || null,
       community_link: input.communityLink?.trim() || null,
+      hero_card_config: (input.heroCardConfig as any) ?? null,
       registration_form: (input.registrationForm as any) || { version: 1, sections: [] },
       created_by: actorId || null,
     };
@@ -1227,6 +1304,7 @@ export class SketchRepository {
       contactEmail?: string | null;
       contactPhone?: string | null;
       communityLink?: string | null;
+      heroCardConfig?: Record<string, unknown> | null;
       registrationForm?: Record<string, unknown>;
     }
   ): Promise<EventItem> {
@@ -1286,6 +1364,7 @@ export class SketchRepository {
       ...(input.contactEmail !== undefined && { contact_email: input.contactEmail?.trim() || null }),
       ...(input.contactPhone !== undefined && { contact_phone: input.contactPhone?.trim() || null }),
       ...(input.communityLink !== undefined && { community_link: input.communityLink?.trim() || null }),
+      ...(input.heroCardConfig !== undefined && { hero_card_config: (input.heroCardConfig as any) ?? null }),
       ...(input.registrationForm !== undefined && { registration_form: input.registrationForm as any }),
       updated_at: new Date().toISOString(),
     };
@@ -1381,7 +1460,7 @@ export class SketchRepository {
 
     const { data: current, error: fetchErr } = await supabase
       .from("events")
-      .select("id, lifecycle, registration_state, registered_count")
+      .select("*")
       .eq("id", id)
       .single();
 
@@ -1534,8 +1613,7 @@ export class SketchRepository {
       };
     }
 
-    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!UUID_REGEX.test(params.eventId)) {
+    if (!isValidUuid(params.eventId)) {
       return {
         success: false,
         error: "INVALID_EVENT_ID",
@@ -1844,17 +1922,49 @@ export class SketchRepository {
       throw new Error("Certificates can only be issued to checked-in attendees. Attendee has not checked in.");
     }
 
-    // 2. Check if already issued
-    const existingCerts = await this.listCertificates(attendee.eventId);
-    const alreadyIssued = existingCerts.find(
-      (c) => c.recipientEmail.toLowerCase() === attendee.email.toLowerCase() && c.status === "issued"
-    );
-    if (alreadyIssued) {
-      throw new Error(`Certificate already issued for this attendee (${alreadyIssued.certificateNumber}).`);
+    // 2. Check if already issued (deduplicate by registration_id/participantId first so shared emails work)
+    let alreadyIssuedNumber: string | null = null;
+    if (isPreviewMode) {
+      const existingCerts = await this.listCertificates(attendee.eventId);
+      const alreadyIssued = existingCerts.find(
+        (c: any) =>
+          c.status === "issued" &&
+          (c.registrationId
+            ? c.registrationId === attendee.id
+            : c.recipientEmail.toLowerCase() === attendee.email.toLowerCase() &&
+              c.recipientName.toLowerCase() === attendee.name.toLowerCase())
+      );
+      if (alreadyIssued) {
+        alreadyIssuedNumber = alreadyIssued.certificateNumber;
+      }
+    } else {
+      const supabase = createAdminClient() || (await createClient());
+      if (supabase) {
+        const { data: existingRows } = await (supabase as any)
+          .from("certificates")
+          .select("id, registration_id, recipient_email, recipient_name, certificate_number, status")
+          .eq("event_id", attendee.eventId)
+          .eq("status", "issued");
+
+        const matched = (existingRows || []).find((row: any) =>
+          row.registration_id
+            ? row.registration_id === attendee.id
+            : String(row.recipient_email || "").toLowerCase() === attendee.email.toLowerCase() &&
+              String(row.recipient_name || "").toLowerCase() === attendee.name.toLowerCase()
+        );
+        if (matched) {
+          alreadyIssuedNumber = matched.certificate_number;
+        }
+      }
+    }
+
+    if (alreadyIssuedNumber) {
+      throw new Error(`Certificate already issued for this attendee (${alreadyIssuedNumber}).`);
     }
 
     const event = await this.getEventById(attendee.eventId);
     const eventTitle = event?.title || attendee.eventTitle || "Sketch Event";
+    const currentYear = new Date().getFullYear();
 
     const newCert: CertificateRecord = {
       id: isPreviewMode ? `cert-${Date.now()}` : crypto.randomUUID(),
@@ -1862,19 +1972,20 @@ export class SketchRepository {
       eventTitle,
       recipientName: attendee.name,
       recipientEmail: attendee.email,
-      certificateNumber: `SKETCH-CERT-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      certificateNumber: `SKETCH-CERT-${currentYear}-${Math.floor(1000 + Math.random() * 9000)}`,
       issuedAt: new Date().toISOString(),
       status: "issued" as const,
     };
 
     if (isPreviewMode) {
-      saveCertificates([newCert]);
+      saveCertificates([{ ...newCert, registrationId: attendee.id } as any]);
     } else {
       const supabase = createAdminClient() || (await createClient());
       if (supabase) {
         const { error: insertErr } = await (supabase as any).from("certificates").insert({
           id: newCert.id,
           event_id: newCert.eventId,
+          registration_id: isValidUuid(attendee.id) ? attendee.id : null,
           recipient_name: newCert.recipientName,
           recipient_email: newCert.recipientEmail,
           certificate_number: newCert.certificateNumber,
@@ -1938,26 +2049,75 @@ export class SketchRepository {
     ]);
 
     const eventMap = new Map(allEvents.map((e) => [e.id, e.title]));
-    const existingCerts = await this.listCertificates(eventId);
-    const existingEmails = new Set(existingCerts.map((c) => c.recipientEmail.toLowerCase()));
+    const issuedRegistrationIds = new Set<string>();
+    const legacyIssuedKeys = new Set<string>();
 
-    // Eligible: checked_in and not yet issued for this event
-    const eligibleAttendees = allParticipants.filter((p) => {
+    if (isPreviewMode) {
+      const existingCerts = await this.listCertificates(eventId);
+      for (const cert of existingCerts) {
+        if (cert.status !== "issued") continue;
+        const regId = (cert as any).registrationId;
+        if (regId) {
+          issuedRegistrationIds.add(regId);
+        } else {
+          legacyIssuedKeys.add(
+            `${cert.eventId}::${cert.recipientEmail.toLowerCase()}::${cert.recipientName.toLowerCase()}`
+          );
+        }
+      }
+    } else {
+      const supabase = createAdminClient() || (await createClient());
+      if (supabase) {
+        let certQuery = (supabase as any)
+          .from("certificates")
+          .select("event_id, registration_id, recipient_email, recipient_name, status")
+          .eq("status", "issued");
+        if (eventId) {
+          certQuery = certQuery.eq("event_id", eventId);
+        }
+        const { data: existingRows } = await certQuery;
+        for (const row of existingRows || []) {
+          if (row.registration_id) {
+            issuedRegistrationIds.add(row.registration_id);
+          } else {
+            legacyIssuedKeys.add(
+              `${row.event_id}::${String(row.recipient_email || "").toLowerCase()}::${String(row.recipient_name || "").toLowerCase()}`
+            );
+          }
+        }
+      }
+    }
+
+    // Eligible: checked_in and not yet issued for this participant/registration (supports allowSharedEmail)
+    const eligibleAttendees: Participant[] = [];
+    for (const p of allParticipants) {
       const matchesEvent = !eventId || p.eventId === eventId;
-      return matchesEvent && p.attendanceStatus === "checked_in" && !existingEmails.has(p.email.toLowerCase());
-    });
+      if (!matchesEvent || p.attendanceStatus !== "checked_in") continue;
+
+      const legacyKey = `${p.eventId}::${p.email.toLowerCase()}::${p.name.toLowerCase()}`;
+      if (issuedRegistrationIds.has(p.id) || legacyIssuedKeys.has(legacyKey)) {
+        continue;
+      }
+
+      // Update in-batch tracking set mid-batch to prevent duplicate issuance within same run
+      issuedRegistrationIds.add(p.id);
+      legacyIssuedKeys.add(legacyKey);
+      eligibleAttendees.push(p);
+    }
 
     if (eligibleAttendees.length === 0) {
       return { issuedCount: 0, certificates: [] };
     }
 
-    const newCertRecords: CertificateRecord[] = eligibleAttendees.map((p, idx) => ({
+    const currentYear = new Date().getFullYear();
+    const newCertRecords: Array<CertificateRecord & { registrationId?: string }> = eligibleAttendees.map((p, idx) => ({
       id: isPreviewMode ? `cert-${Date.now()}-${idx}` : crypto.randomUUID(),
       eventId: p.eventId,
+      registrationId: p.id,
       eventTitle: p.eventTitle || eventMap.get(p.eventId) || "Sketch Event",
       recipientName: p.name,
       recipientEmail: p.email,
-      certificateNumber: `SKETCH-CERT-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      certificateNumber: `SKETCH-CERT-${currentYear}-${Math.floor(1000 + Math.random() * 9000)}`,
       issuedAt: new Date().toISOString(),
       status: "issued" as const,
     }));
@@ -1971,6 +2131,7 @@ export class SketchRepository {
           const insertPayload = newCertRecords.map((c) => ({
             id: c.id,
             event_id: c.eventId,
+            registration_id: isValidUuid(c.registrationId) ? c.registrationId : null,
             recipient_name: c.recipientName,
             recipient_email: c.recipientEmail,
             certificate_number: c.certificateNumber,
@@ -2582,7 +2743,7 @@ export class SketchRepository {
 
       // Single atomic database transaction: deletes eligible rows AND records full audit snapshot;
       // rolls back deletion automatically if audit_logs insert fails.
-      const actorUuid = params.actorId && OUTBOX_UUID_REGEX.test(params.actorId) ? params.actorId : null;
+      const actorUuid = params.actorId && isValidUuid(params.actorId) ? params.actorId : null;
       const { data: rpcData, error: rpcErr } = await (supabase as any).rpc("delete_outbox_jobs_with_audit", {
         p_job_ids: validIds,
         p_actor_id: actorUuid,
@@ -2946,6 +3107,7 @@ export class SketchRepository {
       contactEmail: row.contact_email || undefined,
       contactPhone: row.contact_phone || undefined,
       communityLink: row.community_link || undefined,
+      heroCardConfig: (row.hero_card_config as any) || undefined,
       registrationForm: row.registration_form as any,
     };
   }
