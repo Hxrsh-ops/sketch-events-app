@@ -47,6 +47,7 @@ import { EventItem, RegistrationFormSchema, HeroCardConfig } from "@/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { AccessDenied } from "@/components/auth/access-denied";
 import { SmilingSun, RetroRainbowPill } from "@/components/public/retro-elements";
+import { MemphisBrandStarburst, MemphisCornerAccent } from "@/components/theme/memphis-ui";
 
 const CATEGORY_OPTIONS: SelectOption[] = [
   { value: "Design", label: "Design", description: "Design sprints, UI/UX hackathons, and creative design systems" },
@@ -159,8 +160,9 @@ export default function NewEventPage() {
     isHeroCustomUpload: false,
     heroCustomFileName: "",
     artworkAlt: "",
-    // Retro Hero Card Box Customization (FlowFest Neo-Brutalist Theme)
+    // Public Page Theme & Hero Card Box Customization
     heroCardConfig: {
+      themeVariant: "editorial",
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
       bubbleText: "",
       buttonText: "Get Pass Now",
@@ -532,8 +534,8 @@ export default function NewEventPage() {
         </p>
       </div>
 
-      {/* Connected Monochrome Stepper */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-[#E5E7E9] bg-white p-3 shadow-xs">
+      {/* Connected Memphis Stepper */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-3 shadow-none">
         {STEPS.map((step) => {
           const isCurrent = currentStep === step.id;
           const isCompleted = currentStep > step.id;
@@ -546,30 +548,30 @@ export default function NewEventPage() {
                 if (step.id < currentStep) handleJumpToStep(step.id);
               }}
               disabled={step.id > currentStep}
-              className={`flex items-center gap-2.5 rounded-lg p-2.5 text-left transition-all outline-none focus-visible:ring-1 focus-visible:ring-[#17191C] ${
+              className={`flex items-center gap-2.5 rounded-xl p-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 ${
                 isCurrent
-                  ? "bg-[#17191C] text-white shadow-xs"
+                  ? "bg-[#FFD600] text-[#172033] border border-[#E5C200]"
                   : isCompleted
-                  ? "bg-[#F8F9FA] text-[#17191C] hover:bg-[#F2F3F4] cursor-pointer border border-[#E5E7E9]"
-                  : "bg-transparent text-[#858B93] cursor-not-allowed opacity-60"
+                  ? "bg-[#FFF9EF] text-[#172033] hover:bg-[#FAF4E6] cursor-pointer border border-[#DDD6C5]"
+                  : "bg-transparent text-[#5C6475] cursor-not-allowed opacity-60 border border-transparent"
               }`}
             >
               <div
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${
                   isCurrent
-                    ? "bg-white text-[#17191C]"
+                    ? "bg-[#172033] text-[#FFFDF7]"
                     : isCompleted
-                    ? "bg-[#17191C] text-white"
-                    : "bg-[#EAECEF] text-[#858B93]"
+                    ? "bg-[#22A06B] text-[#FFFDF7]"
+                    : "bg-[#EFECE4] text-[#5C6475]"
                 }`}
               >
                 {isCompleted ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : step.id}
               </div>
               <div className="hidden sm:flex flex-col min-w-0">
-                <span className={`text-xs font-bold truncate ${isCurrent ? "text-white" : isCompleted ? "text-[#17191C]" : "text-[#858B93]"}`}>
+                <span className={`text-xs font-extrabold truncate ${isCurrent ? "text-[#172033]" : isCompleted ? "text-[#172033]" : "text-[#5C6475]"}`}>
                   {step.name}
                 </span>
-                <span className={`text-[10px] truncate ${isCurrent ? "text-white/70" : "text-[#858B93]"}`}>
+                <span className={`text-[10px] font-medium truncate ${isCurrent ? "text-[#172033]/75" : "text-[#5C6475]"}`}>
                   {step.summary}
                 </span>
               </div>
@@ -579,7 +581,7 @@ export default function NewEventPage() {
       </div>
 
       {/* Main Wizard Form Card */}
-      <div className="rounded-xl border border-[#E5E7E9]  bg-white p-6 sm:p-8 shadow-sm">
+      <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 sm:p-8 shadow-none">
         <AnimatePresence mode="wait">
           {/* STEP 1: Basic Information */}
           {currentStep === 1 && (
@@ -685,8 +687,141 @@ export default function NewEventPage() {
                   {errors.shortDescription && <p className="mt-1 text-[11px] font-medium text-red-600">{errors.shortDescription}</p>}
                 </div>
 
+                {/* Public Page Theme Selector (3-Card Visual Picker) */}
+                <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E1D1] pb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xs font-extrabold text-[#172033] uppercase tracking-wider">
+                          Public Page Theme
+                        </h3>
+                        <span className="rounded-full bg-[#FFD600] px-2 py-0.5 text-[9.5px] font-extrabold text-[#172033]">
+                          New: Petal Pop × Memphis
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-medium text-[#5C6475] mt-0.5">
+                        Choose the visual aesthetic for your public registration page (/e/slug).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {([
+                      {
+                        id: "editorial" as const,
+                        name: "Clean Editorial",
+                        desc: "Crisp monochrome cards over ambient cover backdrop",
+                        swatches: ["#17191C", "#FFFFFF", "#656B73"],
+                      },
+                      {
+                        id: "retro_flowfest" as const,
+                        name: "Retro FlowFest",
+                        desc: "Playful poster cards with warm retro accents",
+                        swatches: ["#FF6B35", "#FFFDF7", "#121212"],
+                      },
+                      {
+                        id: "petal_pop_memphis" as const,
+                        name: "Petal Pop × Memphis",
+                        desc: "Sunburst yellow hero, warm ivory cards & geometric accents",
+                        swatches: ["#FFD600", "#1769E8", "#F04438"],
+                      },
+                    ]).map((opt) => {
+                      const activeTheme = formData.heroCardConfig.themeVariant || "editorial";
+                      const isSelected = activeTheme === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              heroCardConfig: {
+                                ...formData.heroCardConfig,
+                                themeVariant: opt.id,
+                              },
+                            })
+                          }
+                          className={`relative flex flex-col text-left rounded-2xl p-3.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 ${
+                            isSelected
+                              ? "bg-[#FFFBE6] border-[1.5px] border-[#FFD600]"
+                              : "bg-[#FFFDF7] border border-[#DDD6C5] hover:border-[#C9C0AC]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 w-full mb-2">
+                            <div className="flex items-center gap-1.5">
+                              {opt.swatches.map((hex) => (
+                                <span
+                                  key={hex}
+                                  className="h-4 w-4 rounded-full border border-black/15"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                            {isSelected && (
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#172033] text-[#FFFDF7]">
+                                <Check className="h-3 w-3 stroke-[3]" />
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs font-extrabold text-[#172033]">
+                            {opt.name}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#5C6475] mt-0.5 leading-snug">
+                            {opt.desc}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Live Mini-Preview when Petal Pop × Memphis is selected */}
+                  {formData.heroCardConfig.themeVariant === "petal_pop_memphis" && (
+                    <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6475]">
+                          Live Mini-Preview — Petal Pop × Memphis Public Page
+                        </span>
+                        <span className="rounded-full bg-[#DCFCE7] text-[#166534] px-2 py-0.5 text-[9.5px] font-extrabold">
+                          ACTIVE THEME
+                        </span>
+                      </div>
+                      <div className="overflow-hidden rounded-xl border border-[#DDD6C5] bg-[#FFFDF7]">
+                        <div className="relative bg-[#FFD600] px-4 py-3 flex items-center justify-between gap-3 overflow-hidden">
+                          <div className="min-w-0 z-10">
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <MemphisBrandStarburst size={14} />
+                              <span className="text-[9px] font-black uppercase tracking-wider text-[#172033]">
+                                SKETCHHUB • {formData.category}
+                              </span>
+                            </div>
+                            <p className="text-sm font-black text-[#172033] truncate">
+                              {formData.title || "Your Event Title"}
+                            </p>
+                          </div>
+                          <div className="h-11 w-16 rounded-lg overflow-hidden border border-[#172033]/15 shrink-0 z-10 bg-[#172033]">
+                            <img
+                              src={formData.heroImage || formData.directoryImage || CURATED_POSTERS[0].url}
+                              alt="Preview"
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        </div>
+                        <div className="relative px-4 py-2.5 flex items-center justify-between gap-2 bg-[#FFFDF7]">
+                          <MemphisCornerAccent variant="cobalt" className="h-7 w-7" />
+                          <span className="text-[10.5px] font-semibold text-[#5C6475] truncate">
+                            {formData.venue || "Campus Studio"} • {formData.participationMode === "team" ? "Team Format" : "Individual"}
+                          </span>
+                          <span className="rounded-full bg-[#172033] text-[#FFFDF7] px-2.5 py-0.5 text-[9.5px] font-bold shrink-0">
+                            {formData.heroCardConfig.buttonText || "Get Pass Now"} →
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* Event Cover Artwork Manager (Separate Directory Card & Public Hero Assets) */}
-                <div className="space-y-4 rounded-xl border border-[#E5E7E9]  bg-[#F9FAFB]  p-4">
+                <div className="space-y-4 rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-4">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#F0F1F2]  pb-3">
                     <div>
                       <div className="flex items-center gap-2">
@@ -1497,7 +1632,7 @@ export default function NewEventPage() {
                 </div>
 
                 {/* Optional: Private Participants-Only WhatsApp Group Link */}
-                <div className="rounded-xl border border-[#E5E7E9] dark:border-[#2C313A] bg-[#FAFAFB] dark:bg-[#15181D] p-5 space-y-3">
+                <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h3 className="text-xs font-bold text-[#17191C] dark:text-[#F1F2F3] uppercase tracking-wider">
@@ -1518,7 +1653,7 @@ export default function NewEventPage() {
                 </div>
 
                 {/* Optional: Sponsors & Participant Perks Showcase */}
-                <div className="rounded-xl border border-[#E5E7E9] dark:border-[#2C313A] bg-[#FAFAFB] dark:bg-[#15181D] p-5 space-y-5">
+                <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-5 space-y-5">
                   <div className="flex items-center justify-between gap-2 border-b border-[#E5E7E9] dark:border-[#262B33] pb-3">
                     <div>
                       <h3 className="text-xs font-bold text-[#17191C] dark:text-[#F1F2F3] uppercase tracking-wider">

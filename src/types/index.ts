@@ -100,6 +100,7 @@ export interface EventPerkItem {
 }
 
 export interface HeroCardConfig {
+  themeVariant?: "editorial" | "retro_flowfest" | "petal_pop_memphis";
   kicker?: string;
   bubbleText?: string;
   buttonText?: string;

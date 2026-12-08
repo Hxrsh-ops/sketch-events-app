@@ -38,7 +38,7 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { SlideOver } from "@/components/ui/slide-over";
 import { formatDate } from "@/lib/utils";
-import { Participant, EventItem, AdminRole, Round } from "@/types";
+import { Participant, EventItem, AdminRole, Round, HeroCardConfig } from "@/types";
 import { updateEventAction, setEventLifecycleAction, deleteEventAction } from "@/app/actions/event-actions";
 import { toggleAttendanceAction } from "@/app/actions/participant-actions";
 import { batchRedispatchPassesAction, enqueueDispatchAction } from "@/app/actions/communication-actions";
@@ -99,6 +99,7 @@ export default function EventDetailClient({
     hasTeams: event.hasTeams,
     minTeamSize: event.minTeamSize || 2,
     maxTeamSize: event.maxTeamSize || 4,
+    themeVariant: (event.heroCardConfig?.themeVariant || "editorial") as NonNullable<HeroCardConfig["themeVariant"]>,
   });
 
   // Capacity adjustment state
@@ -352,6 +353,10 @@ export default function EventDetailClient({
         hasTeams: editFormData.hasTeams,
         minTeamSize: editFormData.hasTeams ? Number(editFormData.minTeamSize) : null,
         maxTeamSize: editFormData.hasTeams ? Number(editFormData.maxTeamSize) : null,
+        heroCardConfig: {
+          ...(event.heroCardConfig || {}),
+          themeVariant: editFormData.themeVariant,
+        },
       });
 
       if (!res.success) {
@@ -532,6 +537,7 @@ export default function EventDetailClient({
                 hasTeams: event.hasTeams,
                 minTeamSize: event.minTeamSize || 2,
                 maxTeamSize: event.maxTeamSize || 4,
+                themeVariant: (event.heroCardConfig?.themeVariant || "editorial") as NonNullable<HeroCardConfig["themeVariant"]>,
               });
               setEditActionError(null);
               setIsEditModalOpen(true);
@@ -1289,9 +1295,9 @@ export default function EventDetailClient({
       {/* Edit Event Information Dialog / Modal */}
       {isEditModalOpen && (
         <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E5E7E9]  pb-3">
-              <h3 className="text-base font-bold text-[#34383D] ">Edit Event Configuration</h3>
+          <div className="w-full max-w-lg rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-2xl space-y-4 text-[#172033]">
+            <div className="flex items-center justify-between border-b border-[#E8E1D1] pb-3">
+              <h3 className="text-base font-black text-[#172033]">Edit Event Configuration</h3>
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
@@ -1396,8 +1402,70 @@ export default function EventDetailClient({
                 />
               </div>
 
+              {/* Public Page Theme Selector */}
+              <div className="pt-2 border-t border-[#E8E1D1] space-y-2.5">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5C6475] block">
+                  Public Page Theme
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {([
+                    {
+                      id: "editorial" as const,
+                      name: "Clean Editorial",
+                      swatches: ["#17191C", "#FFFFFF", "#656B73"],
+                    },
+                    {
+                      id: "retro_flowfest" as const,
+                      name: "Retro FlowFest",
+                      swatches: ["#FF6B35", "#FFFDF7", "#121212"],
+                    },
+                    {
+                      id: "petal_pop_memphis" as const,
+                      name: "Petal Pop × Memphis",
+                      swatches: ["#FFD600", "#1769E8", "#F04438"],
+                    },
+                  ]).map((opt) => {
+                    const isSelected = editFormData.themeVariant === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setEditFormData({ ...editFormData, themeVariant: opt.id })
+                        }
+                        className={`flex flex-col text-left rounded-xl p-2.5 transition-colors ${
+                          isSelected
+                            ? "bg-[#FFFBE6] border-[1.5px] border-[#FFD600]"
+                            : "bg-[#FFFDF7] border border-[#DDD6C5] hover:border-[#C9C0AC]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 mb-1.5">
+                          <div className="flex items-center gap-1">
+                            {opt.swatches.map((hex) => (
+                              <span
+                                key={hex}
+                                className="h-3 w-3 rounded-full border border-black/15"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </div>
+                          {isSelected && (
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#172033] text-[#FFFDF7]">
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-extrabold text-[#172033] leading-tight">
+                          {opt.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Independent Artwork Controls */}
-              <div className="pt-2 border-t border-[#F4F5F6]  space-y-3">
+              <div className="pt-2 border-t border-[#E8E1D1] space-y-3">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#858B93]  block">Artwork & Focal Points</span>
 
                 <div>

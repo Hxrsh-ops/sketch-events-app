@@ -113,7 +113,7 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
           <span>Back to Event Directory</span>
         </Link>
 
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-12 text-center shadow-sm max-w-xl mx-auto space-y-4">
+        <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-12 text-center shadow-none max-w-xl mx-auto space-y-4">
           <CalendarX2 className="mx-auto h-12 w-12 text-[#858B93]  opacity-50" />
           <div className="space-y-1.5">
             <div className="flex items-center justify-center gap-2">
