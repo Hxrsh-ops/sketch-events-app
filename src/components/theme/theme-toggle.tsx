@@ -21,23 +21,32 @@ export function ThemeToggle() {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleKeyDown);
     }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen]);
 
   const getThemeIcon = () => {
     if (!mounted) {
-      return <Sun className="h-4 w-4 stroke-[2.5] text-ink" />;
+      return <Sun className="h-4 w-4" />;
     }
     if (theme === "system") {
-      return <Laptop className="h-4 w-4 stroke-[2.5] text-ink" />;
+      return <Laptop className="h-4 w-4" />;
     }
     return resolvedTheme === "dark" ? (
-      <Moon className="h-4 w-4 stroke-[2.5] text-ink fill-ink/20" />
+      <Moon className="h-4 w-4" />
     ) : (
-      <Sun className="h-4 w-4 stroke-[2.5] text-ink fill-retro-orange/30" />
+      <Sun className="h-4 w-4" />
     );
   };
 
@@ -48,16 +57,15 @@ export function ThemeToggle() {
   ];
 
   return (
-    <div ref={containerRef} className="relative select-none" data-theme-ignore="true" suppressHydrationWarning>
+    <div ref={containerRef} className="relative select-none" suppressHydrationWarning>
       <button
         type="button"
         suppressHydrationWarning
-        data-theme-ignore="true"
         onClick={() => setIsOpen(!isOpen)}
         aria-label={mounted ? `Theme: ${theme}. Click to change theme.` : "Toggle appearance theme"}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
-        className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink !bg-retro-yellow !text-ink shadow-brutal-badge transition-all hover:!bg-[#F3A20F] hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none cursor-pointer"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] text-[#656B73] dark:text-[#A6ADB5] shadow-sm transition-colors hover:bg-[#F0F1F2] dark:hover:bg-[#25292F] hover:text-[#17191C] dark:hover:text-[#F1F2F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25292F] dark:focus-visible:ring-[#E8EAED] cursor-pointer"
         title="Toggle appearance theme"
       >
         {getThemeIcon()}
@@ -71,9 +79,8 @@ export function ThemeToggle() {
             exit={{ opacity: 0, y: 4, scale: 0.96 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
             role="listbox"
-            data-theme-ignore="true"
             aria-label="Select appearance theme"
-            className="absolute right-0 top-[calc(100%+6px)] z-50 w-36 rounded-2xl border-2 border-ink !bg-[#FFFDF7] p-1.5 shadow-brutal-card space-y-0.5 select-none font-quicksand font-bold text-xs"
+            className="absolute right-0 top-[calc(100%+6px)] z-50 w-40 rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.14)] space-y-0.5 select-none"
           >
             {THEME_OPTIONS.map((opt) => {
               const Icon = opt.icon;
@@ -89,10 +96,10 @@ export function ThemeToggle() {
                     setTheme(opt.value);
                     setIsOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`flex w-full min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                     isSelected
-                      ? "bg-retro-yellow text-ink border border-ink shadow-brutal-flat"
-                      : "text-ink hover:bg-[#F3EEDC]"
+                      ? "bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315] font-semibold"
+                      : "text-[#17191C] dark:text-[#F1F2F3] hover:bg-[#F4F5F6] dark:hover:bg-[#25292F]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -100,7 +107,7 @@ export function ThemeToggle() {
                     <span>{opt.label}</span>
                   </div>
                   {isSelected && (
-                    <Check className="h-3.5 w-3.5 text-ink stroke-[2.5]" />
+                    <Check className="h-3.5 w-3.5 text-white dark:text-[#111315]" />
                   )}
                 </button>
               );

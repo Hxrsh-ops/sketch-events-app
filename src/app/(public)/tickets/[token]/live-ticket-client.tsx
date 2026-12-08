@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import QRCode from "qrcode";
 import {
   Sun,
@@ -149,8 +148,8 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
   const isRevoked = ticket.ticketStatus === "revoked";
 
   return (
-    <main
-      className={`min-h-screen py-8 px-4 transition-colors duration-200 flex flex-col items-center justify-center ${
+    <div
+      className={`rounded-3xl py-6 px-3 sm:px-6 transition-colors duration-200 flex flex-col items-center justify-center ${
         maxBrightnessMode ? "bg-white text-black" : "bg-[#0A0B0D] text-[#F3F4F6]"
       }`}
     >
@@ -167,9 +166,10 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleDownloadSvg}
               disabled={isDownloadingSvg}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
                 maxBrightnessMode
                   ? "bg-neutral-100 border-neutral-300 text-black font-semibold"
                   : "bg-[#181B1E] border-[#2C3136] text-[#A6ADB5] hover:text-white"
@@ -183,8 +183,9 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
             </button>
 
             <button
+              type="button"
               onClick={() => setMaxBrightnessMode(!maxBrightnessMode)}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
                 maxBrightnessMode
                   ? "bg-neutral-100 border-neutral-300 text-black font-semibold"
                   : "bg-[#181B1E] border-[#2C3136] text-[#A6ADB5] hover:text-white"
@@ -196,8 +197,9 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
             </button>
 
             <button
+              type="button"
               onClick={handlePrint}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
                 maxBrightnessMode
                   ? "bg-neutral-100 border-neutral-300 text-black font-semibold"
                   : "bg-[#181B1E] border-[#2C3136] text-[#A6ADB5] hover:text-white"
@@ -254,17 +256,15 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
           <button
             type="button"
             onClick={handleCopyLink}
-            className="flex items-center gap-1.5 hover:text-white transition-colors"
+            className="min-h-[44px] flex items-center gap-1.5 px-2 hover:text-white transition-colors"
           >
             {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
             <span>{copiedLink ? "Link Copied" : "Copy Pass Link"}</span>
           </button>
 
-          <Link href="/" className="hover:text-white transition-colors">
-            SKETCHHUB Campus Operations
-          </Link>
+          <span>SKETCHHUB Campus Operations</span>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
