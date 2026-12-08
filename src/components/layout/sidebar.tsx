@@ -143,7 +143,7 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "flex flex-col h-screen sticky top-0 bg-[#F4F5F6] border-r border-[#E5E7EB] py-5 px-3.5 select-none w-[272px] shrink-0 justify-between overflow-y-auto transition-colors duration-150",
+        "flex flex-col h-screen sticky top-0 bg-[#F4F5F6] dark:bg-[#13161B] border-r border-[#E5E7EB] dark:border-[#252A33] py-5 px-3.5 select-none w-[272px] shrink-0 justify-between overflow-y-auto transition-colors duration-150",
         className
       )}
     >
@@ -155,7 +155,7 @@ export function Sidebar({
             onClick={onNavigate}
             className="flex items-center gap-3 group transition-opacity hover:opacity-90"
           >
-            <div className="relative h-9 w-9 rounded-xl overflow-hidden bg-white flex items-center justify-center shrink-0 border border-[#E5E7EB] p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div className="relative h-9 w-9 rounded-xl overflow-hidden bg-white dark:bg-[#1B1F26] flex items-center justify-center shrink-0 border border-[#E5E7EB] dark:border-[#2A303B] p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               <Image
                 src="/sketch-logo.png"
                 alt="SketchHUB Logo"
@@ -166,30 +166,40 @@ export function Sidebar({
               />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-[15px] text-[#111827] tracking-tight leading-none">
+              <span className="font-bold text-[15px] text-[#111827] dark:text-[#F1F3F5] tracking-tight leading-none">
                 SketchHUB
               </span>
-              <span className="text-[10px] font-semibold text-[#6B7280] tracking-[0.08em] uppercase mt-1">
+              <span className="text-[10px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] tracking-[0.08em] uppercase mt-1">
                 Event Operations
               </span>
             </div>
           </Link>
         </div>
 
-        {/* Active Event Selector with Browse Option */}
+        {/* Active Event Workspace Selector */}
         <div className="px-0.5">
-          <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E5E7EB] bg-white text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-[#D1D5DB] transition-colors">
+          <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E5E7EB] dark:border-[#2A303B] bg-white dark:bg-[#1B1F26] text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-[#D1D5DB] dark:hover:border-[#3A4250] transition-colors">
             <div className="flex items-center gap-2 overflow-hidden pr-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span className="truncate text-[12px] font-medium text-[#111827]" title="Design Sprint 2026">
-                Design Sprint 2026
+              <span
+                className={cn(
+                  "w-2 h-2 rounded-full shrink-0",
+                  dynamicCount !== null && dynamicCount > 0 ? "bg-emerald-500" : "bg-[#9CA3AF] dark:bg-[#6B7280]"
+                )}
+              />
+              <span
+                className="truncate text-[12px] font-medium text-[#111827] dark:text-[#F1F3F5]"
+                title="Event Workspace"
+              >
+                {dynamicCount !== null
+                  ? `${dynamicCount} Workspace Event${dynamicCount === 1 ? "" : "s"}`
+                  : "Event Workspace"}
               </span>
             </div>
             <Link
               href="/events"
               prefetch={true}
               onClick={onNavigate}
-              className="text-[11px] font-medium text-[#6B7280] hover:text-[#111827] shrink-0 transition-colors"
+              className="text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F1F3F5] shrink-0 transition-colors"
             >
               Browse
             </Link>
@@ -201,9 +211,9 @@ export function Sidebar({
           <Link href="/events/new" prefetch={true} onClick={onNavigate} className="block">
             <Button
               variant="default"
-              className="w-full h-11 rounded-lg font-semibold gap-2 text-[13px] justify-center bg-[#18181B] text-white hover:bg-[#27272A] active:bg-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.08)] hover:shadow-[0_2px_4px_rgba(0,0,0,0.12)] active:scale-[0.99] transition-all duration-150 px-4"
+              className="w-full h-11 rounded-lg font-semibold gap-2 text-[13px] justify-center bg-[#18181B] dark:bg-white text-white dark:text-[#111827] hover:bg-[#27272A] dark:hover:bg-[#E5E7EB] active:bg-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.08)] hover:shadow-[0_2px_4px_rgba(0,0,0,0.12)] active:scale-[0.99] transition-all duration-150 px-4"
             >
-              <Plus className="h-4 w-4 stroke-[2.25] text-white/90 shrink-0" />
+              <Plus className="h-4 w-4 stroke-[2.25] text-white/90 dark:text-[#111827]/90 shrink-0" />
               <span>Create Event</span>
             </Button>
           </Link>
@@ -211,7 +221,7 @@ export function Sidebar({
 
         {/* Navigation Core Modules */}
         <div className="flex flex-col space-y-1.5 pt-2">
-          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF]">
+          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF] dark:text-[#6B7280]">
             Platform Modules
           </div>
           <nav className="flex flex-col space-y-1">
@@ -225,17 +235,19 @@ export function Sidebar({
                   prefetch={true}
                   onClick={onNavigate}
                   className={cn(
-                    "group flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#18181B]/20",
+                    "group flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#18181B]/20 dark:focus-visible:ring-white/20",
                     active
-                      ? "bg-white border border-[#E5E7EB] text-[#111827] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-                      : "text-[#6B7280] hover:text-[#111827] hover:bg-[#EAECEF]/80 border border-transparent"
+                      ? "bg-white dark:bg-[#1E232B] border border-[#E5E7EB] dark:border-[#2F3643] text-[#111827] dark:text-[#F1F3F5] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                      : "text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F1F3F5] hover:bg-[#EAECEF]/80 dark:hover:bg-[#1B1F26] border border-transparent"
                   )}
                 >
                   <div className="flex items-center gap-2.5">
                     <Icon
                       className={cn(
                         "w-4 h-4 shrink-0 transition-colors stroke-[1.8]",
-                        active ? "text-[#111827]" : "text-[#9CA3AF] group-hover:text-[#111827]"
+                        active
+                          ? "text-[#111827] dark:text-[#F1F3F5]"
+                          : "text-[#9CA3AF] dark:text-[#6B7280] group-hover:text-[#111827] dark:group-hover:text-[#F1F3F5]"
                       )}
                     />
                     <span>{item.label}</span>
@@ -250,8 +262,8 @@ export function Sidebar({
                         className={cn(
                           "text-[11px] px-2 py-0.5 rounded-md font-medium tabular-nums border",
                           active
-                            ? "bg-[#F3F4F6] border-[#E5E7EB] text-[#111827]"
-                            : "bg-[#EAECEF] border-[#E5E7EB] text-[#6B7280]"
+                            ? "bg-[#F3F4F6] dark:bg-[#282E38] border-[#E5E7EB] dark:border-[#373E4B] text-[#111827] dark:text-[#F1F3F5]"
+                            : "bg-[#EAECEF] dark:bg-[#1B1F26] border-[#E5E7EB] dark:border-[#2A303B] text-[#6B7280] dark:text-[#9CA3AF]"
                         )}
                       >
                         {badge}
@@ -266,35 +278,35 @@ export function Sidebar({
       </div>
 
       {/* Bottom Backend Connection Status */}
-      <div className="pt-4 border-t border-[#E5E7EB]">
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-2">
+      <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#252A33]">
+        <div className="rounded-xl border border-[#E5E7EB] dark:border-[#2A303B] bg-white dark:bg-[#1B1F26] p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF] dark:text-[#6B7280]">
               Backend Status
             </span>
-            <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#111827]">
+            <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#111827] dark:text-[#F1F3F5]">
               <span
                 className={cn(
                   "h-2 w-2 rounded-full",
-                  isPreview ? "bg-[#9CA3AF]" : "bg-emerald-500 animate-pulse"
+                  isPreview ? "bg-[#9CA3AF] dark:bg-[#6B7280]" : "bg-emerald-500 animate-pulse"
                 )}
               />
               {isPreview ? "Offline Preview" : "Connected"}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-[#6B7280] pt-0.5">
+          <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#9CA3AF] pt-0.5">
             <span className="flex items-center gap-1.5 truncate pr-2">
-              <Database className="h-3.5 w-3.5 text-[#9CA3AF] shrink-0" />
+              <Database className="h-3.5 w-3.5 text-[#9CA3AF] dark:text-[#6B7280] shrink-0" />
               <span className="truncate">{isPreview ? "Mock In-Memory" : "Supabase PostgreSQL"}</span>
             </span>
             <Link
               href="/attendance"
               onClick={onNavigate}
-              className="text-[#111827] hover:text-black hover:underline flex items-center gap-0.5 font-medium shrink-0"
+              className="text-[#111827] dark:text-[#F1F3F5] hover:text-black dark:hover:text-white hover:underline flex items-center gap-0.5 font-medium shrink-0"
               title="Launch QR Attendance Desk"
             >
               <span>Desk</span>
-              <ArrowUpRight className="h-3 w-3 text-[#9CA3AF]" />
+              <ArrowUpRight className="h-3 w-3 text-[#9CA3AF] dark:text-[#6B7280]" />
             </Link>
           </div>
         </div>

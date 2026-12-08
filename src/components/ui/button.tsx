@@ -31,11 +31,11 @@ const buttonVariants = cva(
           "bg-[#F6F7F8] text-[#34383D] border border-[#E5E7E9] hover:bg-[#EAECEF]",
       },
       size: {
-        default: "h-8.5 px-3.5 py-1.5",
-        sm: "h-7.5 px-2.5 text-[11px]",
+        default: "h-[34px] px-3.5 py-1.5",
+        sm: "h-[30px] px-2.5 text-[11px]",
         lg: "h-10 px-5 text-sm font-medium",
-        icon: "h-8.5 w-8.5",
-        "icon-sm": "h-7.5 w-7.5",
+        icon: "h-[34px] w-[34px]",
+        "icon-sm": "h-[30px] w-[30px]",
       },
     },
     defaultVariants: {

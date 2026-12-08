@@ -1979,42 +1979,42 @@ export function CertificateStudio({
                             {/* Top-Left */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "nw", el)}
-                              className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-nwse-resize z-40"
+                              className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nwse-resize z-40"
                             />
                             {/* Top-Right */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "ne", el)}
-                              className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-nesw-resize z-40"
+                              className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nesw-resize z-40"
                             />
                             {/* Bottom-Left */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "sw", el)}
-                              className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-nesw-resize z-40"
+                              className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nesw-resize z-40"
                             />
                             {/* Bottom-Right */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "se", el)}
-                              className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-nwse-resize z-40"
+                              className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nwse-resize z-40"
                             />
                             {/* Top-Center */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "n", el)}
-                              className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-ns-resize z-40"
+                              className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ns-resize z-40"
                             />
                             {/* Bottom-Center */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "s", el)}
-                              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-ns-resize z-40"
+                              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ns-resize z-40"
                             />
                             {/* Left-Center */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "w", el)}
-                              className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-ew-resize z-40"
+                              className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ew-resize z-40"
                             />
                             {/* Right-Center */}
                             <div
                               onMouseDown={(e) => handleResizeMouseDown(e, "e", el)}
-                              className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-amber-500 border border-black rounded-xs cursor-ew-resize z-40"
+                              className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ew-resize z-40"
                             />
                           </>
                         )}

@@ -20,7 +20,7 @@ export function AdminLayoutClient({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#F8F9FA] text-[#111827] transition-colors duration-150">
+    <div className="flex min-h-screen bg-[#F8F9FA] dark:bg-[#0D1014] text-[#111827] dark:text-[#F1F3F5] transition-colors duration-150">
       {/* Persistent Left Sidebar for Desktop */}
       <Sidebar className="hidden lg:flex" eventCount={eventCount} isPreview={isPreview} />
 

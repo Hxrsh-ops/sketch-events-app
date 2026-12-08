@@ -49,7 +49,7 @@ export function SlideOver({
             exit={{ opacity: 0 }}
             transition={{ duration: shouldReduceMotion ? 0.05 : 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
           />
 
           {/* Drawer Panel */}

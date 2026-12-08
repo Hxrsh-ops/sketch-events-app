@@ -171,7 +171,7 @@ function CustomTimeSelect({
         aria-label={ariaLabel}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleKeyDown}
-        className={`flex h-8.5 w-full items-center justify-between rounded-xl border bg-white dark:bg-[#1B1E21] px-3 text-xs text-[#17191C] dark:text-[#F1F2F3] font-medium transition-all select-none outline-none ${
+        className={`flex h-[34px] w-full items-center justify-between rounded-xl border bg-white dark:bg-[#1B1E21] px-3 text-xs text-[#17191C] dark:text-[#F1F2F3] font-medium transition-all select-none outline-none ${
           isOpen
             ? "border-[#25292F] dark:border-[#E8EAED] ring-1 ring-[#25292F] dark:ring-[#E8EAED] shadow-xs"
             : "border-[#E5E7EA] dark:border-[#30353A] hover:border-[#25292F] dark:hover:border-[#E8EAED] focus-visible:border-[#25292F] dark:focus-visible:border-[#E8EAED] focus-visible:ring-1 focus-visible:ring-[#25292F] dark:focus-visible:ring-[#E8EAED]"

@@ -54,6 +54,8 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -204,18 +206,41 @@ function LoginForm() {
     };
   }, [redirectTarget, router, searchParams, urlError]);
 
+  useEffect(() => {
+    if (!recoveryOpen && !passwordResetOpen) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (recoveryOpen) setRecoveryOpen(false);
+        if (passwordResetOpen) setPasswordResetOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [recoveryOpen, passwordResetOpen]);
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setEmailError(null);
+    setPasswordError(null);
 
     const trimmedIdentifier = email.trim();
-    if (!trimmedIdentifier || !password) {
-      setErrorMessage("Please enter both administrator email and password.");
-      return;
+    let hasValidationError = false;
+
+    if (!trimmedIdentifier) {
+      setEmailError("Please enter your administrator email address.");
+      hasValidationError = true;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedIdentifier)) {
+      setEmailError("Please enter a valid administrator email address.");
+      hasValidationError = true;
     }
 
-    if (!trimmedIdentifier.includes("@")) {
-      setErrorMessage("Please enter a valid administrator email address.");
+    if (!password) {
+      setPasswordError("Please enter your password.");
+      hasValidationError = true;
+    }
+
+    if (hasValidationError) {
       return;
     }
 
@@ -475,7 +500,7 @@ function LoginForm() {
               setNavNotice("Main menu is reserved for active administrator sessions.");
               setTimeout(() => setNavNotice(null), 4000);
             }}
-            className="p-1 text-white/80 hover:text-white transition-colors cursor-pointer rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-white/80 hover:text-white transition-colors cursor-pointer rounded-lg focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50"
             aria-label="Navigation Menu"
           >
             <Menu className="h-5 w-5 tracking-tight stroke-[1.75]" />
@@ -497,7 +522,7 @@ function LoginForm() {
               setNavNotice("For login support or credential reset, email ops-support@sketch.org.");
               setTimeout(() => setNavNotice(null), 5000);
             }}
-            className="text-white/70 hover:text-white transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50 rounded py-0.5"
+            className="min-h-[44px] px-3 inline-flex items-center justify-center text-white/75 hover:text-white transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50 rounded-lg"
           >
             NEED HELP?
           </button>
@@ -508,17 +533,20 @@ function LoginForm() {
       <AnimatePresence>
         {navNotice && (
           <motion.div
+            role="status"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="fixed top-20 right-6 sm:right-12 z-50 max-w-sm rounded-xl border border-white/20 bg-black/75 backdrop-blur-md px-4 py-3 text-xs text-white/90 shadow-2xl flex items-center justify-between gap-3"
+            className="fixed top-20 right-6 sm:right-12 z-50 max-w-sm rounded-xl border border-white/20 bg-black/75 backdrop-blur-md pl-4 pr-2 py-2 text-xs text-white/90 shadow-2xl flex items-center justify-between gap-2"
           >
             <span>{navNotice}</span>
             <button
+              type="button"
               onClick={() => setNavNotice(null)}
-              className="text-white/60 hover:text-white cursor-pointer"
+              aria-label="Dismiss notification"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-white/60 hover:text-white cursor-pointer rounded-lg"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </motion.div>
         )}
@@ -531,8 +559,8 @@ function LoginForm() {
         Isometric Mark -> SketchHUB Title + OPS badge -> Subtitle -> Form
         ========================================================================
       */}
-      <main className="relative z-10 w-full flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-14">
-        <div className="w-full max-w-[430px] flex flex-col items-center text-center rounded-3xl border border-white/12 bg-black/40 backdrop-blur-xl p-6 shadow-2xl sm:rounded-none sm:border-0 sm:bg-transparent sm:backdrop-blur-none sm:p-0 sm:shadow-none">
+      <main className="relative z-10 w-full flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10">
+        <div className="w-full max-w-[440px] flex flex-col items-center text-center rounded-3xl border border-white/15 bg-black/45 backdrop-blur-xl p-6 sm:p-8 shadow-2xl">
           {/* Authentic Isometric Metallic Sketch Logo Mark */}
           <div className="relative mb-3 flex items-center justify-center">
             <div className="relative h-14 w-14 sm:h-16 sm:w-16 flex items-center justify-center filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
@@ -549,7 +577,7 @@ function LoginForm() {
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-md">
               SketchHUB
             </h1>
-            <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full border border-[#EA4F3C] text-[10px] font-bold tracking-wider text-[#EA4F3C] uppercase bg-[#EA4F3C]/10 backdrop-blur-xs">
+            <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full border border-[#EA4F3C] text-[10px] font-bold tracking-wider text-[#EA4F3C] uppercase bg-[#EA4F3C]/10 backdrop-blur-[2px]">
               OPS
             </span>
           </div>
@@ -563,6 +591,7 @@ function LoginForm() {
           <AnimatePresence>
             {errorMessage && (
               <motion.div
+                role="alert"
                 initial={{ opacity: 0, height: 0, marginTop: 0 }}
                 animate={{ opacity: 1, height: "auto", marginTop: 16 }}
                 exit={{ opacity: 0, height: 0, marginTop: 0 }}
@@ -570,14 +599,16 @@ function LoginForm() {
               >
                 <div className="flex items-start gap-2.5 rounded-2xl border border-[#EA4F3C]/40 bg-black/70 backdrop-blur-md p-3.5 text-left shadow-xl">
                   <AlertCircle className="h-4 w-4 text-[#EA4F3C] shrink-0 mt-0.5" />
-                  <p className="text-xs text-white/90 leading-relaxed font-normal">
+                  <p className="text-xs text-white/90 leading-relaxed font-normal flex-1">
                     {errorMessage}
                   </p>
                   <button
+                    type="button"
                     onClick={() => setErrorMessage(null)}
-                    className="ml-auto text-white/50 hover:text-white cursor-pointer"
+                    aria-label="Dismiss error"
+                    className="min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white cursor-pointer rounded-lg"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </motion.div>
@@ -585,55 +616,91 @@ function LoginForm() {
           </AnimatePresence>
 
           {/* Translucent Form Container */}
-          <form onSubmit={handleSignIn} className="w-full mt-6 space-y-3.5">
-            {/* Administrator Identifier Input with Leading Envelope Icon */}
-            <div className="relative flex items-center">
-              <input
-                id="email-input"
-                type="email"
-                required
-                autoComplete="email"
-                disabled={isAnyLoading}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Administrator email"
-                className="h-12 w-full rounded-2xl border border-white/15 bg-black/35 backdrop-blur-md pl-14 pr-4 text-xs sm:text-sm text-white placeholder:text-white/45 transition-all duration-200 focus:bg-black/55 focus:border-white/40 focus:outline-none focus:ring-1 focus:ring-white/40 disabled:opacity-60 shadow-inner"
-              />
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2.5 pointer-events-none z-10 text-white/80">
-                <Mail className="h-[19px] w-[19px] shrink-0 text-white stroke-[1.75]" />
-                <span className="h-4 w-[1px] bg-white/25" />
+          <form onSubmit={handleSignIn} noValidate className="w-full mt-6 space-y-4">
+            {/* Administrator Identifier Input with Persistent Label & Leading Envelope Icon */}
+            <div className="text-left">
+              <label
+                htmlFor="email-input"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-white/80 mb-1.5"
+              >
+                Administrator Email
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  id="email-input"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  disabled={isAnyLoading}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError(null);
+                  }}
+                  aria-invalid={Boolean(emailError)}
+                  aria-describedby={emailError ? "email-error" : undefined}
+                  placeholder="Administrator email"
+                  className="h-12 w-full rounded-2xl border border-white/15 bg-black/35 backdrop-blur-md pl-14 pr-4 text-xs sm:text-sm text-white placeholder:text-white/45 transition-all duration-200 focus:bg-black/55 focus:border-white/40 focus:outline-none focus:ring-1 focus:ring-white/40 disabled:opacity-60 shadow-inner"
+                />
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2.5 pointer-events-none z-10 text-white/80">
+                  <Mail className="h-[19px] w-[19px] shrink-0 text-white stroke-[1.75]" />
+                  <span className="h-4 w-[1px] bg-white/25" />
+                </div>
               </div>
+              {emailError && (
+                <p id="email-error" role="alert" className="mt-1.5 text-xs text-[#FF8A7A]">
+                  {emailError}
+                </p>
+              )}
             </div>
 
-            {/* Password Input with Leading Lock Icon and Right Eye Toggle */}
-            <div className="relative flex items-center">
-              <input
-                id="password-input"
-                type={showPassword ? "text" : "password"}
-                required
-                autoComplete="current-password"
-                disabled={isAnyLoading}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                className="h-12 w-full rounded-2xl border border-white/15 bg-black/35 backdrop-blur-md pl-14 pr-11 text-xs sm:text-sm text-white placeholder:text-white/45 transition-all duration-200 focus:bg-black/55 focus:border-white/40 focus:outline-none focus:ring-1 focus:ring-white/40 disabled:opacity-60 shadow-inner"
-              />
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2.5 pointer-events-none z-10 text-white/80">
-                <Lock className="h-[19px] w-[19px] shrink-0 text-white stroke-[1.75]" />
-                <span className="h-4 w-[1px] bg-white/25" />
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 z-10 text-white/60 hover:text-white transition-colors p-1 rounded focus:outline-none cursor-pointer"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+            {/* Password Input with Persistent Label, Leading Lock Icon & Right Eye Toggle */}
+            <div className="text-left">
+              <label
+                htmlFor="password-input"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-white/80 mb-1.5"
               >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4 stroke-[1.75]" />
-                ) : (
-                  <Eye className="h-4 w-4 stroke-[1.75]" />
-                )}
-              </button>
+                Password
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  id="password-input"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  disabled={isAnyLoading}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (passwordError) setPasswordError(null);
+                  }}
+                  aria-invalid={Boolean(passwordError)}
+                  aria-describedby={passwordError ? "password-error" : undefined}
+                  placeholder="Enter your password"
+                  className="h-12 w-full rounded-2xl border border-white/15 bg-black/35 backdrop-blur-md pl-14 pr-12 text-xs sm:text-sm text-white placeholder:text-white/45 transition-all duration-200 focus:bg-black/55 focus:border-white/40 focus:outline-none focus:ring-1 focus:ring-white/40 disabled:opacity-60 shadow-inner"
+                />
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2.5 pointer-events-none z-10 text-white/80">
+                  <Lock className="h-[19px] w-[19px] shrink-0 text-white stroke-[1.75]" />
+                  <span className="h-4 w-[1px] bg-white/25" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 z-10 min-h-[44px] min-w-[44px] flex items-center justify-center text-white/65 hover:text-white transition-colors rounded-xl focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50 cursor-pointer"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4 stroke-[1.75]" />
+                  ) : (
+                    <Eye className="h-4 w-4 stroke-[1.75]" />
+                  )}
+                </button>
+              </div>
+              {passwordError && (
+                <p id="password-error" role="alert" className="mt-1.5 text-xs text-[#FF8A7A]">
+                  {passwordError}
+                </p>
+              )}
             </div>
 
             {/* Charcoal Primary Submission Button Coordinated with Dashboard Palette */}
@@ -657,7 +724,7 @@ function LoginForm() {
           </form>
 
           {/* Divider: CONTINUE WITH GOOGLE */}
-          <div className="w-full my-6 flex items-center justify-center">
+          <div className="w-full my-5 flex items-center justify-center">
             <span className="flex-1 h-[1px] bg-white/15" />
             <span className="px-3 text-[9.5px] sm:text-[10px] font-semibold tracking-[0.24em] uppercase text-white/60">
               CONTINUE WITH GOOGLE
@@ -665,25 +732,26 @@ function LoginForm() {
             <span className="flex-1 h-[1px] bg-white/15" />
           </div>
 
-          {/* Centered Google Auth Control Row with Flanking Forgot Password */}
-          <div className="relative w-full flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-0 min-h-[48px]">
-            {/* Perfectly Centered Circular Google OAuth Button */}
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={isAnyLoading}
-              title="Sign in with Google"
-              className="h-11 w-11 rounded-full border border-white/30 bg-black/45 hover:bg-black/70 hover:border-white/50 active:scale-95 transition-all flex items-center justify-center cursor-pointer disabled:opacity-60 shadow-lg group focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 z-10"
-            >
-              {googleLoading ? (
-                <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <GoogleIcon className="h-5 w-5 transform transition-transform group-hover:scale-110" />
-              )}
-            </button>
-
-            {/* Forgot Password Link Positioned Accurately on the Right without Offset */}
-            <div className="sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2">
+          {/* Centered Google Auth Control Row with Balanced Forgot Password Alignment */}
+          <div className="w-full flex flex-col sm:grid sm:grid-cols-3 items-center gap-3 min-h-[48px]">
+            <div className="hidden sm:block" aria-hidden="true" />
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={isAnyLoading}
+                title="Sign in with Google"
+                aria-label="Sign in with Google"
+                className="h-11 w-11 rounded-full border border-white/30 bg-black/45 hover:bg-black/70 hover:border-white/50 active:scale-95 transition-all flex items-center justify-center cursor-pointer disabled:opacity-60 shadow-lg group focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              >
+                {googleLoading ? (
+                  <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <GoogleIcon className="h-5 w-5 transform transition-transform group-hover:scale-110" />
+                )}
+              </button>
+            </div>
+            <div className="flex justify-center sm:justify-end">
               <button
                 type="button"
                 onClick={() => {
@@ -691,7 +759,7 @@ function LoginForm() {
                   setRecoveryMessage(null);
                   setRecoveryEmail(email);
                 }}
-                className="text-xs sm:text-sm font-normal text-white/70 hover:text-white transition-colors cursor-pointer focus:outline-none focus:underline underline-offset-4"
+                className="min-h-[44px] px-2 inline-flex items-center justify-center text-xs sm:text-sm font-normal text-white/75 hover:text-white transition-colors cursor-pointer focus:outline-none focus:underline underline-offset-4 whitespace-nowrap"
               >
                 Forgot password?
               </button>
@@ -739,14 +807,17 @@ function LoginForm() {
             />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="recovery-modal-title"
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               className="relative z-10 w-full max-w-md rounded-3xl border border-white/20 bg-black/85 backdrop-blur-xl p-6 sm:p-8 text-white shadow-2xl text-left"
             >
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-semibold tracking-tight text-white">
+                  <h3 id="recovery-modal-title" className="text-lg font-semibold tracking-tight text-white">
                     Reset Administrator Password
                   </h3>
                   <p className="mt-1 text-xs text-white/70 leading-relaxed">
@@ -756,7 +827,8 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setRecoveryOpen(false)}
-                  className="text-white/60 hover:text-white p-1 rounded cursor-pointer"
+                  aria-label="Close modal"
+                  className="min-h-[44px] min-w-[44px] -mt-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white rounded-xl cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -764,6 +836,7 @@ function LoginForm() {
 
               {recoveryMessage && (
                 <div
+                  role={recoveryMessage.type === "error" ? "alert" : "status"}
                   className={`mt-4 rounded-xl border p-3 text-xs flex items-start gap-2.5 ${
                     recoveryMessage.type === "success"
                       ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-200"
@@ -779,7 +852,7 @@ function LoginForm() {
                 </div>
               )}
 
-              <form onSubmit={handlePasswordRecovery} className="mt-5 space-y-4">
+              <form onSubmit={handlePasswordRecovery} noValidate className="mt-5 space-y-4">
                 <div>
                   <label
                     htmlFor="recovery-email"
@@ -802,14 +875,14 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setRecoveryOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white/70 hover:text-white cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-white/70 hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={recoveryLoading}
-                    className="px-5 py-2 rounded-xl bg-[#EA4F3C] hover:bg-[#D94331] text-xs font-semibold text-white transition-all cursor-pointer disabled:opacity-60"
+                    className="min-h-[44px] px-5 py-2 rounded-xl bg-[#EA4F3C] hover:bg-[#D94331] text-xs font-semibold text-white transition-all cursor-pointer disabled:opacity-60"
                   >
                     {recoveryLoading ? "Sending link..." : "Send Reset Link"}
                   </button>
@@ -836,14 +909,17 @@ function LoginForm() {
             />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="reset-password-modal-title"
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               className="relative z-10 w-full max-w-md rounded-3xl border border-white/20 bg-black/85 backdrop-blur-xl p-6 sm:p-8 text-white shadow-2xl text-left"
             >
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-semibold tracking-tight text-white">
+                  <h3 id="reset-password-modal-title" className="text-lg font-semibold tracking-tight text-white">
                     Set New Password
                   </h3>
                   <p className="mt-1 text-xs text-white/70 leading-relaxed">
@@ -853,7 +929,8 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setPasswordResetOpen(false)}
-                  className="text-white/60 hover:text-white p-1 rounded cursor-pointer"
+                  aria-label="Close modal"
+                  className="min-h-[44px] min-w-[44px] -mt-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white rounded-xl cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -861,6 +938,7 @@ function LoginForm() {
 
               {passwordResetMessage && (
                 <div
+                  role={passwordResetMessage.type === "error" ? "alert" : "status"}
                   className={`mt-4 rounded-xl border p-3 text-xs flex items-start gap-2.5 ${
                     passwordResetMessage.type === "success"
                       ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-200"
@@ -876,7 +954,7 @@ function LoginForm() {
                 </div>
               )}
 
-              <form onSubmit={handleSetNewPassword} className="mt-5 space-y-4">
+              <form onSubmit={handleSetNewPassword} noValidate className="mt-5 space-y-4">
                 <div>
                   <label
                     htmlFor="new-password"
@@ -893,12 +971,12 @@ function LoginForm() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Minimum 8 characters"
-                      className="h-11 w-full rounded-xl border border-white/20 bg-white/5 px-3.5 pr-10 text-xs text-white placeholder:text-white/40 focus:border-white/50 focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-white/20 bg-white/5 px-3.5 pr-12 text-xs text-white placeholder:text-white/40 focus:border-white/50 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white cursor-pointer"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
                       aria-label={showNewPassword ? "Hide password" : "Show password"}
                     >
                       {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -929,14 +1007,14 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setPasswordResetOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white/70 hover:text-white cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-white/70 hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={passwordResetLoading}
-                    className="px-5 py-2 rounded-xl bg-[#EA4F3C] hover:bg-[#D94331] text-xs font-semibold text-white transition-all cursor-pointer disabled:opacity-60"
+                    className="min-h-[44px] px-5 py-2 rounded-xl bg-[#EA4F3C] hover:bg-[#D94331] text-xs font-semibold text-white transition-all cursor-pointer disabled:opacity-60"
                   >
                     {passwordResetLoading ? "Saving..." : "Update Password"}
                   </button>

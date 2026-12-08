@@ -798,7 +798,7 @@ export default function CommunicationsClient({
                   </div>
 
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4F5F6] border border-[#E5E7EB] text-[#374151] group-hover:bg-[#EAECEF] group-hover:text-[#111827] transition-colors">
-                    <Mail className="h-4.5 w-4.5" />
+                    <Mail className="h-[18px] w-[18px]" />
                   </div>
 
                   <div className="space-y-1 min-w-0 flex-1">
@@ -1034,7 +1034,7 @@ export default function CommunicationsClient({
         }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]" />
           <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xl space-y-4">
             {confirmDialogSummary && (
               <>

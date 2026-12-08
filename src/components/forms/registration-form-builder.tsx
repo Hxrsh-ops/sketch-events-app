@@ -1203,7 +1203,7 @@ export function RegistrationFormBuilder({
                                                 })
                                               }
                                               placeholder="Target value..."
-                                              className="h-8.5 text-xs"
+                                              className="h-[34px] text-xs"
                                             />
                                           );
                                         })()}
@@ -1239,7 +1239,7 @@ export function RegistrationFormBuilder({
 
       {/* LIVE PREVIEW MODAL (Spacious, interactive registration view) */}
       {isPreviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-[2px] animate-in fade-in duration-200">
           <div
             className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl border border-[#E5E7E9] shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
