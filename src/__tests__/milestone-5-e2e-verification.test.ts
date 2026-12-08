@@ -80,8 +80,8 @@ describe("Milestone 5: Comprehensive End-to-End Verification & Release Readiness
         category: "Hackathon",
         shortDescription: "48-hour engineering and design sprint",
         description: "Full description of Sketchathon 2026",
-        startDate: "2026-12-01T09:00:00Z",
-        endDate: "2026-12-03T18:00:00Z",
+        startDate: new Date(Date.now() + 86400000).toISOString(),
+        endDate: new Date(Date.now() + 259200000).toISOString(),
         venue: "Innovation Pavilion Hall 1",
         venueMode: "in-person",
         capacity: 4, // Intentionally tight capacity to verify capacity protection

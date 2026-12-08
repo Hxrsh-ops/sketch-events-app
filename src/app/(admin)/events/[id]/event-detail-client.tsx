@@ -1292,7 +1292,7 @@ export default function EventDetailClient({
 
       {/* Edit Event Information Dialog / Modal */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#E5E7E9]  pb-3">
               <h3 className="text-base font-bold text-[#34383D] ">Edit Event Configuration</h3>
@@ -1456,7 +1456,7 @@ export default function EventDetailClient({
 
       {/* Broadcast Announcement Modal */}
       {isDispatchModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#E5E7E9]  pb-3">
               <h3 className="text-base font-bold text-[#34383D] ">Broadcast Event Update</h3>
@@ -1520,7 +1520,7 @@ export default function EventDetailClient({
 
       {/* Event Deletion Confirmation Modal */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-xl space-y-4 text-zinc-900 dark:text-zinc-100">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 border border-rose-200">

@@ -1255,7 +1255,7 @@ export class SketchRepository {
       contact_email: input.contactEmail?.trim() || null,
       contact_phone: input.contactPhone?.trim() || null,
       community_link: input.communityLink?.trim() || null,
-      hero_card_config: (input.heroCardConfig as any) ?? null,
+      ...(input.heroCardConfig !== undefined && { hero_card_config: (input.heroCardConfig as any) ?? null }),
       registration_form: (input.registrationForm as any) || { version: 1, sections: [] },
       created_by: actorId || null,
     };

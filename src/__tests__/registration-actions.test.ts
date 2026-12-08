@@ -570,14 +570,14 @@ describe("SKETCHHUB Registration System Tests", () => {
   // 5. PERSISTENCE BOUNDARY & SERVER ACTION
   // ==========================================
   describe("Persistence boundary & Server Action", () => {
-    it("22. Registration fails clearly when Supabase is configured (pending migrations)", async () => {
-      // Mock createClient returning a configured Supabase client instance
+    it("22. Registration fails clearly when Supabase client lacks RPC persistence", async () => {
+      // Mock createClient returning a configured Supabase client instance without rpc
       const mockSupabaseClient = {
         from: vi.fn(),
       };
       vi.mocked(createClient).mockResolvedValue(mockSupabaseClient as any);
 
-      const event = createMockEvent();
+      const event = createMockEvent({ id: "00000000-0000-4000-8000-000000000001" });
       const input = {
         eventSlug: "design-systems-summit",
         mode: "individual",
@@ -588,7 +588,7 @@ describe("SKETCHHUB Registration System Tests", () => {
       const result = await validateAndProcessRegistration(input, () => event);
       expect(result.success).toBe(false);
       expect(result.error).toMatch(
-        /authoritative database migrations are pending deployment by project lead \(harshanth\)/i
+        /database persistence client is unavailable/i
       );
       expect(result.registrationId).toBeUndefined();
     });

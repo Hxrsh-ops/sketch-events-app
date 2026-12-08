@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import React from "react";
 import ReactDOMServer from "react-dom/server";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -6,6 +6,7 @@ import { AuthProvider } from "@/lib/auth/auth-context";
 import { resetAppEnvCache } from "@/lib/env";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { GET as getEventCountRoute } from "@/app/api/events/count/route";
+import * as sessionModule from "@/lib/auth/session";
 
 describe("Priority 1 — Events Sidebar Badge Integrity", () => {
   const originalEnv = { ...process.env };
@@ -80,7 +81,27 @@ describe("Priority 1 — Events Sidebar Badge Integrity", () => {
     expect(count).toBeGreaterThanOrEqual(0);
   });
 
-  it("/api/events/count route handler returns authoritative count response", async () => {
+  it("/api/events/count route handler returns 401 when unauthenticated and authoritative count when authenticated", async () => {
+    vi.spyOn(sessionModule, "verifyAdminSession").mockResolvedValueOnce({
+      isAuthenticated: false,
+      isAdmin: false,
+      isPreview: true,
+      user: null,
+    });
+    const unauthResponse = await getEventCountRoute();
+    expect(unauthResponse.status).toBe(401);
+
+    vi.spyOn(sessionModule, "verifyAdminSession").mockResolvedValueOnce({
+      isAuthenticated: true,
+      isAdmin: true,
+      isPreview: true,
+      user: {
+        id: "usr-admin-1",
+        name: "Test Admin",
+        email: "admin@sketch.test",
+        role: "master_admin",
+      },
+    });
     const response = await getEventCountRoute();
     expect(response.status).toBe(200);
     const data = await response.json();
