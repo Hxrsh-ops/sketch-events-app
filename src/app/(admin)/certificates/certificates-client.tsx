@@ -14,12 +14,21 @@ import {
   Check,
   Sparkles,
   Trophy,
+  RefreshCw,
+  FileText,
+  Layers,
+  Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { SlideOver } from "@/components/ui/slide-over";
-import { ModuleHeroBanner, KpiMetricCard } from "@/components/theme/memphis-ui";
+import {
+  MemphisHeroBanner,
+  MemphisCard,
+  MemphisFilterPill,
+  KpiMetricCard,
+} from "@/components/theme/memphis-ui";
 import { EmptyState } from "@/components/feedback/feedback-states";
 import { MOCK_CERTIFICATES, MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-data";
 import { CertificateRecord, EventItem, Participant } from "@/types";
@@ -252,17 +261,27 @@ export default function CertificatesClient({
     return matchesEvent && matchesSearch;
   });
 
+  const [copiedCertId, setCopiedCertId] = useState<string | null>(null);
+
+  const handleCopyCertNumber = (certNumber: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(certNumber).catch(() => {});
+      setCopiedCertId(certNumber);
+      setTimeout(() => setCopiedCertId(null), 1500);
+    }
+  };
+
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
       {/* Sunburst Memphis Hero Banner */}
-      <ModuleHeroBanner
+      <MemphisHeroBanner
         title="Certificates"
         description="Issue participation and winner certificates with attached verification PDFs."
         badge={
           isPreview ? (
             <Badge
               variant="outline"
-              className="text-[10px] uppercase font-bold bg-white/90 border-[#172033]/20 text-[#172033]"
+              className="text-[10px] uppercase font-bold bg-[#FFFDF7] border-[#172033]/20 text-[#172033]"
             >
               Preview
             </Badge>
@@ -273,11 +292,17 @@ export default function CertificatesClient({
             <Button
               variant="outline"
               disabled={isIssuingWinners || eligibleWinners.length === 0}
-              className="rounded-xl gap-2 text-xs sm:text-sm font-bold h-10 px-4 border-[#172033]/15 bg-white text-[#172033] hover:bg-[#FFF9EF] disabled:opacity-60 shadow-xs"
+              className="rounded-full gap-2 text-xs sm:text-sm font-bold h-10 px-4 border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] disabled:opacity-100 disabled:bg-[#FFFDF7] disabled:text-[#8C93A3] disabled:border-[#DDD6C5] shadow-none"
               onClick={handleIssueWinnerCertificates}
               title="Tag winners in Participants or Teams first to issue gold Winner PDF certificates"
             >
-              <Trophy className="h-4 w-4 text-[#172033]" />
+              <Trophy
+                className={`h-4 w-4 ${
+                  isIssuingWinners || eligibleWinners.length === 0
+                    ? "text-[#8C93A3]"
+                    : "text-[#172033]"
+                }`}
+              />
               <span>
                 {isIssuingWinners
                   ? "Issuing Winners..."
@@ -286,10 +311,10 @@ export default function CertificatesClient({
             </Button>
             <Button
               variant="default"
-              className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-sm h-10 px-5 bg-[#172033] text-white hover:bg-[#24304A]"
+              className="rounded-full gap-2 text-xs sm:text-sm font-bold shadow-none h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46]"
               onClick={() => setIsBatchModalOpen(true)}
             >
-              <Send className="h-4 w-4 text-white" />
+              <Send className="h-4 w-4 text-[#FFFDF7]" />
               <span>Issue Participation ({eligibleAttendees.length})</span>
             </Button>
           </div>
@@ -297,44 +322,36 @@ export default function CertificatesClient({
       />
 
       {/* Module Navigation Tabs */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
+      <div className="flex items-center gap-2.5 flex-wrap">
+        <MemphisFilterPill
+          active={activeTab === "registry"}
+          icon={<FileText className="h-4 w-4" />}
           onClick={() => setActiveTab("registry")}
-          className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
-            activeTab === "registry"
-              ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
-              : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
-          }`}
+          className="px-4 py-2"
         >
-          <Award className="h-4 w-4" />
-          <span>Issued Registry ({certificates.length})</span>
-        </button>
-        <button
-          type="button"
+          Issued Registry ({certificates.length})
+        </MemphisFilterPill>
+        <MemphisFilterPill
+          active={activeTab === "studio"}
+          icon={<Layers className="h-4 w-4" />}
           onClick={() => setActiveTab("studio")}
-          className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
-            activeTab === "studio"
-              ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
-              : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
-          }`}
+          className="px-4 py-2"
         >
-          <Sparkles className="h-4 w-4" />
-          <span>Certificate Template Studio</span>
-        </button>
+          Certificate Template Studio
+        </MemphisFilterPill>
       </div>
 
       {/* Action Feedback Banner */}
       {feedbackMessage && (
-        <div className="rounded-xl border border-[#E5E7E9] bg-[#F6F7F8] text-[#34383D] p-4 text-xs flex items-center justify-between shadow-xs">
+        <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] p-4 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#777E86]" />
-            <span className="font-medium">{feedbackMessage}</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22A06B]" />
+            <span className="font-semibold">{feedbackMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedbackMessage(null)}
-            className="text-[11px] text-[#858B93] hover:text-[#34383D] underline ml-3"
+            className="text-[11px] font-bold text-[#5C6475] hover:text-[#172033] underline ml-3"
           >
             Dismiss
           </button>
@@ -350,185 +367,207 @@ export default function CertificatesClient({
       {activeTab === "registry" && (
         <>
           {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <KpiMetricCard
-          label="Total Verified & Issued"
-          value={certificates.length}
-          subtitle={isPreview ? "Preview ledger" : "Certificates with QR verification"}
-          icon={Award}
-          tone="lavender"
-          corner="sunburst"
-        />
-        <KpiMetricCard
-          label="Awaiting Issuance"
-          value={eligibleAttendees.length}
-          subtitle="Checked-in attendees"
-          icon={Users}
-          tone="coral"
-          corner="cobalt"
-        />
-        <KpiMetricCard
-          label="Delivery Reliability"
-          value="100%"
-          subtitle={isPreview ? "Preview simulation" : "Email PDF delivery rate"}
-          icon={CheckCircle2}
-          tone="mint"
-          corner="coral"
-        />
-      </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <KpiMetricCard
+              label="Total Verified & Issued"
+              value={certificates.length}
+              subtitle={isPreview ? "Preview ledger" : "Certificates with QR verification"}
+              icon={Award}
+              tone="lavender"
+              corner="yellow"
+            />
+            <KpiMetricCard
+              label="Awaiting Issuance"
+              value={eligibleAttendees.length}
+              subtitle="Checked-in attendees"
+              icon={RefreshCw}
+              tone="coral"
+              corner="blue"
+            />
+            <KpiMetricCard
+              label="Delivery Reliability"
+              value="100%"
+              subtitle={isPreview ? "Preview simulation" : "Transactional email outbox"}
+              icon={CheckCircle2}
+              tone="mint"
+              corner="coral"
+            />
+          </div>
 
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="w-full sm:w-80">
-          <CustomSelect
-            options={eventOptions}
-            value={selectedEventId}
-            onChange={setSelectedEventId}
-            className="text-xs"
-          />
-        </div>
+          {/* Filter & Search Bar */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="w-full sm:w-80">
+              <CustomSelect
+                options={eventOptions}
+                value={selectedEventId}
+                onChange={setSelectedEventId}
+                className="text-xs bg-[#FFFDF7] border-[#DDD6C5] rounded-full font-bold text-[#172033]"
+              />
+            </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5B6475]" />
-          <input
-            type="text"
-            placeholder="Search by recipient or certificate ID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-10 w-full rounded-full border border-[#E6DEC8] bg-white pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
-          />
-        </div>
-      </div>
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C6475]" />
+              <input
+                type="text"
+                placeholder="Search by recipient or certificate ID..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-10 w-full rounded-full border border-[#DDD6C5] bg-[#FFFDF7] pl-10 pr-4 text-xs font-medium text-[#172033] placeholder:text-[#8C93A3] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E8]/20 focus:border-[#1769E8]"
+              />
+            </div>
+          </div>
 
-      {/* Table of Issued Certificates */}
-      <div className="overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
-        <div className="flex items-center justify-between border-b border-[#EAE2D3] px-6 py-4 bg-[#FAF5E8]">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#172033]">
-            Issued Certificate Records ({filteredCerts.length})
-          </h2>
-        </div>
+          {/* Table of Issued Certificates */}
+          <MemphisCard padded={false}>
+            <div className="flex items-center gap-2.5 px-6 py-4 bg-[#FFFDF7]">
+              <FileText className="h-4 w-4 text-[#172033] stroke-[2.2]" />
+              <h2 className="text-xs font-black uppercase tracking-wider text-[#172033]">
+                Issued Certificate Records ({filteredCerts.length})
+              </h2>
+            </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E7E9] bg-white text-[11px] font-semibold text-[#858B93]">
-              <tr>
-                <th className="py-3.5 pl-6 pr-4">Recipient</th>
-                <th className="px-4 py-3.5">Certificate ID</th>
-                <th className="px-4 py-3.5">Event</th>
-                <th className="px-4 py-3.5">Issued Date</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-4 py-3.5 text-right pr-6">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E5E7E9]">
-              {filteredCerts.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-8">
-                    <EmptyState
-                      icon={Award}
-                      title="No certificates found"
-                      description={
-                        searchQuery || selectedEventId !== "all"
-                          ? "No certificate records match your filter or search criteria."
-                          : "No certificates have been issued yet. Click 'Issue Eligible Batch' to generate credentials for checked-in attendees."
-                      }
-                      actionLabel={searchQuery || selectedEventId !== "all" ? "Reset Filters" : undefined}
-                      onAction={() => {
-                        setSearchQuery("");
-                        setSelectedEventId("all");
-                      }}
-                    />
-                  </td>
-                </tr>
-              ) : (
-                filteredCerts.map((cert, idx) => {
-                  const avatarTones = [
-                    "bg-[#FEE2E2] text-[#B91C1C]",
-                    "bg-[#DBEAFE] text-[#1E40AF]",
-                    "bg-[#FEF08A] text-[#854D0E]",
-                    "bg-[#EDE9FE] text-[#5B21B6]",
-                    "bg-[#DCFCE7] text-[#166534]",
-                  ];
-                  const tone = avatarTones[idx % avatarTones.length];
-                  return (
-                  <tr
-                    key={cert.id}
-                    onClick={() => setSelectedCert(cert)}
-                    className="group cursor-pointer hover:bg-[#FFF9EF] transition-colors"
-                  >
-                    <td className="py-3.5 pl-6 pr-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${tone}`}>
-                          {cert.recipientName.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="font-bold text-[#172033] group-hover:underline">
-                            {cert.recipientName}
-                          </span>
-                          <span className="text-[11px] text-[#5B6475]">{cert.recipientEmail}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-[11px] font-semibold text-[#334155]">
-                      {cert.certificateNumber}
-                    </td>
-                    <td className="px-4 py-3.5 font-bold text-[#172033]">
-                      {cert.eventTitle}
-                    </td>
-                    <td className="px-4 py-3.5 text-[#5B6475] font-medium">
-                      {formatDate(cert.issuedAt)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      {cert.certificateType === "winner" ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#854D0E] bg-[#FEF08A] px-3 py-1 rounded-full">
-                          <Trophy className="h-3 w-3 text-[#854D0E]" />
-                          {cert.awardTitle || "Winner"}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5B21B6] bg-[#EDE9FE] px-3 py-1 rounded-full">
-                          <Users className="h-3 w-3 text-[#5B21B6]" />
-                          Participation
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-right pr-6">
-                      <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedCert(cert);
-                          }}
-                          className="h-8 rounded-full border-[#E6DEC8] bg-white px-3 text-xs font-bold text-[#172033] hover:bg-[#FAF5E8] gap-1"
-                        >
-                          <Eye className="h-3.5 w-3.5 text-[#5B6475]" />
-                          <span>Preview</span>
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDownloadCertSvg(cert);
-                          }}
-                          title="Download personalized SVG vector matching template design"
-                          className="h-8 rounded-full border-[#E6DEC8] bg-white px-3 text-xs font-bold text-[#172033] hover:bg-[#FAF5E8] gap-1"
-                        >
-                          <Download className="h-3.5 w-3.5 text-[#5B6475]" />
-                          <span>SVG</span>
-                        </Button>
-                      </div>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-y border-[#E8E1D1] bg-[#FAF4E6] text-[11px] font-bold text-[#5C6475]">
+                  <tr>
+                    <th className="py-3 pl-6 pr-4">Recipient</th>
+                    <th className="px-4 py-3">Certificate ID</th>
+                    <th className="px-4 py-3">Event</th>
+                    <th className="px-4 py-3">Issued Date</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right pr-6">Actions</th>
                   </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      </>
+                </thead>
+                <tbody className="divide-y divide-[#EFE9DA]">
+                  {filteredCerts.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-8">
+                        <EmptyState
+                          icon={Award}
+                          title="No certificates found"
+                          description={
+                            searchQuery || selectedEventId !== "all"
+                              ? "No certificate records match your filter or search criteria."
+                              : "No certificates have been issued yet. Click 'Issue Participation' to generate credentials for checked-in attendees."
+                          }
+                          actionLabel={searchQuery || selectedEventId !== "all" ? "Reset Filters" : undefined}
+                          onAction={() => {
+                            setSearchQuery("");
+                            setSelectedEventId("all");
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredCerts.map((cert, idx) => {
+                      const avatarTones = [
+                        "bg-[#FEE2E2] text-[#B91C1C]",
+                        "bg-[#DBEAFE] text-[#1E40AF]",
+                        "bg-[#FEF08A] text-[#854D0E]",
+                        "bg-[#EDE9FE] text-[#5B21B6]",
+                        "bg-[#DCFCE7] text-[#166534]",
+                      ];
+                      const tone = avatarTones[idx % avatarTones.length];
+                      return (
+                        <tr
+                          key={cert.id}
+                          onClick={() => setSelectedCert(cert)}
+                          className="group cursor-pointer hover:bg-[#FAF4E6]/50 transition-colors"
+                        >
+                          <td className="py-3.5 pl-6 pr-4">
+                            <div className="flex items-center gap-3">
+                              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${tone}`}>
+                                {cert.recipientName.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-bold text-[#172033] group-hover:underline truncate">
+                                  {cert.recipientName}
+                                </span>
+                                <span className="text-[11px] text-[#5C6475] truncate">
+                                  {cert.recipientEmail}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <span className="font-mono text-[11px] font-semibold text-[#172033]">
+                                {cert.certificateNumber}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCopyCertNumber(cert.certificateNumber);
+                                }}
+                                title="Copy Certificate ID"
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#E8E1D1] bg-[#FFFDF7] text-[#5C6475] hover:text-[#172033] hover:bg-[#FAF4E6] transition-colors"
+                              >
+                                {copiedCertId === cert.certificateNumber ? (
+                                  <Check className="h-3 w-3 text-[#22A06B]" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                              </button>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 font-bold text-[#172033]">
+                            {cert.eventTitle}
+                          </td>
+                          <td className="px-4 py-3.5 text-[#5C6475] font-medium whitespace-nowrap">
+                            {formatDate(cert.issuedAt)}
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            {cert.certificateType === "winner" ? (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#854D0E] bg-[#FEF08A] px-3 py-1 rounded-full whitespace-nowrap">
+                                <Trophy className="h-3 w-3 text-[#854D0E] shrink-0" />
+                                {cert.awardTitle || "Winner"}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#5B21B6] bg-[#EDE9FE] px-3 py-1 rounded-full whitespace-nowrap">
+                                <Users className="h-3 w-3 text-[#5B21B6] shrink-0" />
+                                Participation
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-right pr-6 whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedCert(cert);
+                                }}
+                                className="h-8 rounded-full border-[#DDD6C5] bg-[#FFFDF7] px-3.5 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 whitespace-nowrap shadow-none"
+                              >
+                                <Eye className="h-3.5 w-3.5 text-[#172033]" />
+                                <span>Preview</span>
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDownloadCertSvg(cert);
+                                }}
+                                title="Download personalized SVG vector matching template design"
+                                className="h-8 rounded-full border-[#DDD6C5] bg-[#FFFDF7] px-3.5 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 whitespace-nowrap shadow-none"
+                              >
+                                <Download className="h-3.5 w-3.5 text-[#172033]" />
+                                <span>SVG</span>
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </MemphisCard>
+        </>
       )}
 
       {/* Certificate Live Canvas Preview SlideOver */}

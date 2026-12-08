@@ -11,6 +11,25 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { TicketDesignData } from "@/lib/validations/ticket-schemas";
+import { MemphisBrandStarburst } from "@/components/theme/memphis-ui";
+
+function isLightHexColor(hex?: string): boolean {
+  if (!hex) return false;
+  const clean = hex.trim().replace(/^#/, "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luma > 0.6;
+}
 
 export interface UnifiedTicketCardProps {
   design: TicketDesignData;
@@ -141,9 +160,11 @@ export function UnifiedTicketCard({
   const isCheckedIn = attendee.attendanceStatus === "checked_in";
   const isRevoked = attendee.ticketStatus === "revoked";
 
-  const accentColor = design.theme.accent || "#E2B857";
-  const bgColor = design.theme.background || "#111315";
-  const borderColor = design.theme.borderColor || "#2C3136";
+  const accentColor = design.theme.accent || "#E63946";
+  const bgColor = design.theme.background || "#FAF8F3";
+  const borderColor = design.theme.borderColor || "#E7E0D3";
+  const textColor = design.theme.textColor || "#1C1917";
+  const isLightTheme = isLightHexColor(bgColor);
 
   const admissionLabel = event.venueMode
     ? event.venueMode === "in-person"
@@ -216,16 +237,20 @@ export function UnifiedTicketCard({
     >
       {/* Container Ticket Card */}
       <div
-        className={`unified-ticket-root w-full rounded-2xl border flex overflow-hidden shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] relative text-white print:border-neutral-300 print:shadow-none ${
+        className={`unified-ticket-root w-full rounded-[20px] border flex overflow-hidden relative print:border-neutral-300 print:shadow-none ${
+          isLightTheme
+            ? "text-[#172033] shadow-[0_14px_34px_-16px_rgba(23,32,51,0.18)]"
+            : "text-white shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)]"
+        } ${
           responsive ? "h-auto md:h-full flex-col md:flex-row" : "h-full flex-row"
         }`}
         style={{
           backgroundColor: bgColor,
-          borderColor,
+          borderColor: isLightTheme ? "#172033" : borderColor,
         }}
       >
-        {/* Subtle Architectural Texture & Accent Spotlight (when no custom image) */}
-        {!hasBgImage && (
+        {/* Subtle Architectural Texture & Accent Spotlight (when no custom image and dark theme) */}
+        {!hasBgImage && !isLightTheme && (
           <div
             className="absolute inset-0 z-0 pointer-events-none"
             style={{
@@ -235,8 +260,10 @@ export function UnifiedTicketCard({
           />
         )}
 
-        {/* Inner Hairline Frame */}
-        <div className="absolute inset-[1px] rounded-[15px] ring-1 ring-inset ring-white/10 pointer-events-none z-20" />
+        {/* Inner Hairline Frame (dark theme only) */}
+        {!isLightTheme && (
+          <div className="absolute inset-[1px] rounded-[19px] ring-1 ring-inset ring-white/10 pointer-events-none z-20" />
+        )}
 
         {/* Layer 0: Background Artwork if present */}
         {hasBgImage && (
@@ -311,6 +338,136 @@ export function UnifiedTicketCard({
                 </div>
               );
             })}
+          </div>
+        ) : isLightTheme ? (
+          /* Petal Pop × Memphis Editorial Light Pass Layout */
+          <div
+            className="main-pass flex-1 p-7 sm:p-8 flex flex-col justify-between relative z-10 overflow-hidden"
+            style={{
+              backgroundColor: hasBgImage ? "transparent" : design.theme.surface || bgColor,
+              color: textColor,
+            }}
+          >
+            {/* Top-right diagonal ink stripes accent */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 112 72"
+              fill="none"
+              className="pointer-events-none absolute top-0 right-5 h-16 w-28 select-none z-0"
+            >
+              <line x1="8" y1="68" x2="58" y2="2" stroke="#172033" strokeWidth="7" />
+              <line x1="28" y1="68" x2="78" y2="2" stroke="#172033" strokeWidth="7" />
+              <line x1="48" y1="68" x2="98" y2="2" stroke="#172033" strokeWidth="7" />
+              <line x1="68" y1="68" x2="114" y2="8" stroke="#172033" strokeWidth="7" />
+            </svg>
+
+            {/* Bottom-right Sunburst Yellow Circle + Monochrome Architectural Accent */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 320 220"
+              fill="none"
+              className="pointer-events-none absolute bottom-0 right-0 h-[215px] w-[315px] select-none z-0"
+            >
+              <circle cx="215" cy="112" r="82" fill="#FFD600" />
+              {/* Modernist monochrome architectural building silhouette */}
+              <polygon points="48,220 256,88 320,122 320,220" fill="#E5E7EB" />
+              <polygon points="48,220 256,88 256,220" fill="#D1D5DB" />
+              <polygon points="256,88 320,122 320,220 256,220" fill="#F3F4F6" />
+              {/* Architectural grid windows */}
+              <polygon points="188,144 236,114 236,140 188,168" fill="#1F2937" />
+              <polygon points="132,178 178,150 178,175 132,202" fill="#374151" />
+              <polygon points="188,176 236,148 236,174 188,200" fill="#111827" />
+              <polygon points="188,204 236,178 236,204 188,220" fill="#374151" />
+              <polygon points="82,206 124,182 124,205 82,220" fill="#4B5563" />
+              <line x1="256" y1="88" x2="256" y2="220" stroke="#9CA3AF" strokeWidth="2" />
+            </svg>
+
+            {/* Bottom-left Cobalt Blue Quarter-Circle */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 64 64"
+              fill="none"
+              className="pointer-events-none absolute bottom-0 left-0 h-16 w-16 select-none z-0"
+            >
+              <path d="M 0 0 A 64 64 0 0 1 64 64 L 0 64 Z" fill="#1769E8" />
+            </svg>
+
+            {/* Top Kicker + Coral Accent Dash */}
+            <div className="relative z-10 flex items-center gap-3">
+              <span className="text-[12px] font-black uppercase tracking-[0.14em] text-[#172033]">
+                {showVariableKeys ? "{{category}}" : (event.category || "HACKATHON")}
+              </span>
+              <span
+                className="h-[3.5px] w-11 rounded-full shrink-0"
+                style={{ backgroundColor: accentColor }}
+              />
+            </div>
+
+            {/* Bold Editorial Event Title + Date & Venue */}
+            <div className="relative z-10 my-auto py-3 max-w-[330px] space-y-3.5">
+              <h1
+                className="text-[32px] sm:text-[38px] font-black uppercase tracking-[-0.03em] leading-[0.98] line-clamp-2"
+                style={{
+                  color: textColor,
+                  fontFamily:
+                    design.theme.fontFamily === "serif"
+                      ? "Georgia, serif"
+                      : design.theme.fontFamily === "mono"
+                      ? "monospace"
+                      : "inherit",
+                }}
+              >
+                {displayTitle}
+              </h1>
+
+              <div className="space-y-1.5 text-[13px] font-semibold text-[#172033]">
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 shrink-0 text-[#172033]" />
+                  <span className="truncate">{displayDate}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 shrink-0 text-[#172033]" />
+                  <span className="truncate max-w-[260px]">{displayVenue}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Dot Grid + Coral Team / Holder Badge */}
+            <div className="relative z-10 space-y-3">
+              {/* 5x3 Memphis Dot Grid */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 80 40"
+                fill="none"
+                className="h-8 w-16 select-none"
+              >
+                {[0, 1, 2, 3, 4].map((c) =>
+                  [0, 1, 2].map((r) => (
+                    <circle
+                      key={`tkt-dot-${c}-${r}`}
+                      cx={6 + c * 15}
+                      cy={6 + r * 13}
+                      r="2.2"
+                      fill="#172033"
+                    />
+                  ))
+                )}
+              </svg>
+
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="inline-flex items-center rounded-xl px-4 py-1.5 text-xs font-extrabold text-white tracking-tight shadow-xs max-w-[240px] truncate"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  {hasTeam ? displayTeam : displayAttendee}
+                </span>
+                {hasTeam && (
+                  <span className="text-[11px] font-bold text-[#172033]/80 bg-[#FFFDF7]/90 px-2.5 py-1 rounded-lg border border-[#E7E0D3] truncate max-w-[160px]">
+                    {displayAttendee}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
         ) : (
           <div
@@ -433,22 +590,54 @@ export function UnifiedTicketCard({
             {/* Desktop / Landscape Vertical Divider */}
             <div className={`perforated-divider relative w-0 ${responsive ? "hidden md:flex" : "flex"} flex-col justify-between items-center py-0 z-20`}>
               {/* Top semicircular notch */}
-              <div className="w-5 h-5 -mt-2.5 bg-[#0A0B0D] rounded-full border border-white/15 print:bg-white print:border-neutral-400" />
+              <div
+                className={`w-5 h-5 -mt-2.5 rounded-full border print:bg-white print:border-neutral-400 ${
+                  isLightTheme
+                    ? "bg-[#FFFDF7] border-[#172033]/60"
+                    : "bg-[#0A0B0D] border-white/15"
+                }`}
+              />
               {/* Vertical perforation line */}
-              <div className="h-full border-r border-dashed border-white/25 my-1 print:border-neutral-400" />
+              <div
+                className={`h-full border-r border-dashed my-1 print:border-neutral-400 ${
+                  isLightTheme ? "border-[#172033]/35" : "border-white/25"
+                }`}
+              />
               {/* Bottom semicircular notch */}
-              <div className="w-5 h-5 -mb-2.5 bg-[#0A0B0D] rounded-full border border-white/15 print:bg-white print:border-neutral-400" />
+              <div
+                className={`w-5 h-5 -mb-2.5 rounded-full border print:bg-white print:border-neutral-400 ${
+                  isLightTheme
+                    ? "bg-[#FFFDF7] border-[#172033]/60"
+                    : "bg-[#0A0B0D] border-white/15"
+                }`}
+              />
             </div>
 
             {/* Mobile Portrait Horizontal Divider (when responsive) */}
             {responsive && (
               <div className="perforated-divider-horizontal relative h-0 w-full flex md:hidden items-center justify-between px-0 z-20">
                 {/* Left semicircular notch */}
-                <div className="w-5 h-5 -ml-2.5 bg-[#0A0B0D] rounded-full border border-white/15" />
+                <div
+                  className={`w-5 h-5 -ml-2.5 rounded-full border ${
+                    isLightTheme
+                      ? "bg-[#FFFDF7] border-[#172033]/60"
+                      : "bg-[#0A0B0D] border-white/15"
+                  }`}
+                />
                 {/* Horizontal perforation line */}
-                <div className="w-full border-b border-dashed border-white/25 mx-1" />
+                <div
+                  className={`w-full border-b border-dashed mx-1 ${
+                    isLightTheme ? "border-[#172033]/35" : "border-white/25"
+                  }`}
+                />
                 {/* Right semicircular notch */}
-                <div className="w-5 h-5 -mr-2.5 bg-[#0A0B0D] rounded-full border border-white/15" />
+                <div
+                  className={`w-5 h-5 -mr-2.5 rounded-full border ${
+                    isLightTheme
+                      ? "bg-[#FFFDF7] border-[#172033]/60"
+                      : "bg-[#0A0B0D] border-white/15"
+                  }`}
+                />
               </div>
             )}
           </>
@@ -457,14 +646,16 @@ export function UnifiedTicketCard({
         {/* Layer 3: DETACHABLE VERIFICATION STUB */}
         {design.stub.perforationPosition === "right" && (
           <div
-            className={`verification-stub p-5 sm:p-6 flex flex-col items-center justify-between text-center relative z-10 ${
+            className={`verification-stub p-5 sm:p-6 flex flex-col items-center justify-between text-center relative z-10 overflow-hidden ${
               responsive
-                ? "w-full md:w-[240px] md:h-full border-t md:border-t-0 md:border-l border-white/10"
-                : "border-l border-white/10"
+                ? "w-full md:w-[240px] md:h-full border-t md:border-t-0"
+                : ""
             } ${
-              hasBgImage
-                ? "bg-black/70 backdrop-blur-md"
-                : "bg-black/25"
+              isLightTheme
+                ? "bg-[#FFD600] text-[#172033]"
+                : hasBgImage
+                ? "bg-black/70 backdrop-blur-md border-l border-white/10"
+                : "bg-black/25 border-l border-white/10"
             }`}
             style={
               responsive
@@ -474,27 +665,61 @@ export function UnifiedTicketCard({
                   }
             }
           >
+            {/* Bottom-right Coral Arc on Light Memphis Stub */}
+            {isLightTheme && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 64 64"
+                fill="none"
+                className="pointer-events-none absolute bottom-0 right-0 h-14 w-14 select-none z-0"
+              >
+                <path d="M 64 0 A 64 64 0 0 0 0 64 L 64 64 Z" fill="#F04438" />
+              </svg>
+            )}
+
             {/* Stub Header */}
-            <div className="space-y-1 w-full">
-              <div className="flex items-center justify-center gap-1.5">
-                <TicketIcon
-                  className="h-3 w-3"
-                  style={{ color: accentColor }}
-                />
-                <span
-                  style={{ color: accentColor }}
-                  className="text-[10px] font-extrabold uppercase tracking-[0.18em] block"
-                >
-                  {design.stub.badgeText || "ADMIT ONE"}
-                </span>
-              </div>
-              <span className="text-[9px] text-white/45 block font-mono tracking-widest uppercase">
-                Check-In Pass
-              </span>
+            <div className="relative z-10 w-full flex items-center justify-center gap-2">
+              {isLightTheme ? (
+                <>
+                  <MemphisBrandStarburst size={22} />
+                  <div className="text-left">
+                    <span className="text-[12px] font-black uppercase tracking-[0.06em] text-[#172033] block leading-tight">
+                      {design.stub.badgeText || "SUBMIT PASS"}
+                    </span>
+                    <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#172033]/80 block">
+                      Check-In Pass
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-1 w-full">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <TicketIcon
+                      className="h-3 w-3"
+                      style={{ color: accentColor }}
+                    />
+                    <span
+                      style={{ color: accentColor }}
+                      className="text-[10px] font-extrabold uppercase tracking-[0.18em] block"
+                    >
+                      {design.stub.badgeText || "ADMIT ONE"}
+                    </span>
+                  </div>
+                  <span className="text-[9px] text-white/45 block font-mono tracking-widest uppercase">
+                    Check-In Pass
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* High-Contrast Crisp White QR Card Container */}
-            <div className="p-3 bg-white rounded-xl shadow-xl border border-white/80 flex flex-col items-center justify-center relative">
+            <div
+              className={`relative z-10 p-3 bg-white rounded-2xl flex flex-col items-center justify-center ${
+                isLightTheme
+                  ? "shadow-sm border border-[#172033]/10"
+                  : "shadow-xl border border-white/80"
+              }`}
+            >
               {(qr.type === "live" || qr.type === "static") && qr.qrDataUrl ? (
                 <div className="relative">
                   <img
@@ -517,23 +742,38 @@ export function UnifiedTicketCard({
               ) : (
                 /* Synthetic Preview QR Code */
                 <div className="flex flex-col items-center justify-center">
-                  <div className="w-24 h-24 sm:w-28 sm:h-28 bg-white flex items-center justify-center p-1">
-                    <QrCode className="h-full w-full text-neutral-900" />
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 bg-white flex items-center justify-center p-1">
+                    <QrCode className="h-full w-full text-[#172033]" />
                   </div>
-                  <span className="text-[7.5px] font-mono font-black text-neutral-500 uppercase tracking-tighter mt-1 bg-neutral-100 px-1.5 py-0.5 rounded">
-                    SAMPLE PREVIEW • NOT VALID
-                  </span>
+                  {!isLightTheme && (
+                    <span className="text-[7.5px] font-mono font-black text-neutral-500 uppercase tracking-tighter mt-1 bg-neutral-100 px-1.5 py-0.5 rounded">
+                      SAMPLE PREVIEW • NOT VALID
+                    </span>
+                  )}
                 </div>
               )}
             </div>
 
             {/* Stub Footer: Gate Instructions */}
-            <div className="w-full space-y-1">
-              <span className="text-[9px] text-white/60 block font-medium">
+            <div className="relative z-10 w-full space-y-1">
+              {isLightTheme && (
+                <span className="text-[8.5px] font-black uppercase tracking-[0.08em] text-[#172033] block">
+                  SINGLE ENTRY • NOT TRANSFERABLE
+                </span>
+              )}
+              <span
+                className={`text-[10px] block font-semibold ${
+                  isLightTheme ? "text-[#172033]/80" : "text-white/60"
+                }`}
+              >
                 {isCheckedIn ? "Verified Entry" : isRevoked ? "Pass Revoked" : "Present at venue desk"}
               </span>
 
-              <span className="text-[8.5px] text-white/40 block font-mono truncate">
+              <span
+                className={`text-[10px] block font-mono font-bold truncate ${
+                  isLightTheme ? "text-[#172033]" : "text-white/40"
+                }`}
+              >
                 {displayTicketNumber}
               </span>
             </div>

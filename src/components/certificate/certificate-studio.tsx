@@ -903,37 +903,37 @@ export function CertificateStudio({
   };
 
   return (
-    <div className={`certificate-studio-root space-y-6 ${className}`}>
+    <div className={`certificate-studio-root space-y-5 text-[#172033] ${className}`}>
       {/* Studio Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-[#181B1E] border border-[#E5E7EA] dark:border-[#30353A] shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#FFFDF7] border border-[#DDD6C5] shadow-none">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold tracking-widest text-amber-500 uppercase">
+            <span className="text-[10px] font-mono font-bold tracking-widest text-[#854D0E] uppercase">
               CERTIFICATE STUDIO
             </span>
-            <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
+            <Badge variant="outline" className="text-[10px] border-[#BBF7D0] bg-[#DCFCE7] text-[#166534] font-bold">
               Active Template
             </Badge>
           </div>
-          <h2 className="text-xl font-extrabold text-[#17191C] dark:text-[#F1F2F3] mt-0.5">
+          <h2 className="text-xl font-black text-[#172033] mt-0.5 tracking-tight">
             {templateVariant === "winner"
               ? "Winner & Achievement Certificate Studio"
               : "Participation Certificate Studio"}
           </h2>
-          <p className="text-xs text-[#656B73] dark:text-[#8A9098]">
+          <p className="text-xs text-[#5C6475]">
             Click any element on canvas to edit its text, typography, and layout.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="inline-flex rounded-xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F4F5F6] dark:bg-[#111316] p-1">
+          <div className="inline-flex rounded-full border border-[#DDD6C5] bg-[#FAF4E6] p-1 gap-1">
             <button
               type="button"
               onClick={() => handleSwitchTemplateVariant("participation")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
                 templateVariant === "participation"
-                  ? "bg-white dark:bg-[#22262C] text-[#17191C] dark:text-white shadow-xs"
-                  : "text-[#656B73] dark:text-[#8A9098] hover:text-[#17191C] dark:hover:text-white"
+                  ? "bg-[#FFD600] text-[#172033] border border-[#E5C200]"
+                  : "text-[#5C6475] hover:text-[#172033]"
               }`}
             >
               Participation
@@ -941,13 +941,13 @@ export function CertificateStudio({
             <button
               type="button"
               onClick={() => handleSwitchTemplateVariant("winner")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
                 templateVariant === "winner"
-                  ? "bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30 shadow-xs"
-                  : "text-[#656B73] dark:text-[#8A9098] hover:text-[#17191C] dark:hover:text-white"
+                  ? "bg-[#FFD600] text-[#172033] border border-[#E5C200]"
+                  : "text-[#5C6475] hover:text-[#172033]"
               }`}
             >
-              <Trophy className="h-3.5 w-3.5 text-amber-500" />
+              <Trophy className="h-3.5 w-3.5 text-[#172033]" />
               <span>Winner / Merit</span>
             </button>
           </div>
@@ -956,7 +956,7 @@ export function CertificateStudio({
             size="sm"
             onClick={handleDownloadSample}
             disabled={isExporting}
-            className="rounded-xl text-xs font-semibold h-9 gap-1.5"
+            className="rounded-full text-xs font-bold h-9 px-4 bg-[#FFFDF7] border-[#DDD6C5] text-[#172033] hover:bg-[#FAF4E6] gap-1.5 shadow-none"
             title="Download test SVG certificate matching exact preview"
           >
             <Download className="h-3.5 w-3.5" />
@@ -967,7 +967,7 @@ export function CertificateStudio({
             variant="default"
             size="sm"
             onClick={handleSave}
-            className="rounded-xl text-xs font-bold h-9 px-4 bg-[#17191C] dark:bg-white text-white dark:text-[#17191C] hover:bg-[#25292F] shadow-sm gap-1.5"
+            className="rounded-full text-xs font-bold h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46] shadow-none gap-1.5"
           >
             <Save className="h-3.5 w-3.5" />
             <span>Save Template</span>
@@ -978,32 +978,32 @@ export function CertificateStudio({
       {/* Feedback Alert */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl text-xs flex items-center justify-between border ${
+          className={`p-4 rounded-2xl text-xs font-semibold flex items-center justify-between border ${
             feedback.type === "success"
-              ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
-              : "bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300"
+              ? "bg-[#ECFDF5] border-[#BBF7D0] text-[#065F46]"
+              : "bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]"
           }`}
         >
           <span>{feedback.text}</span>
-          <button onClick={() => setFeedback(null)} className="underline text-[11px] ml-3">
+          <button onClick={() => setFeedback(null)} className="underline text-[11px] ml-3 font-bold">
             Dismiss
           </button>
         </div>
       )}
 
       {/* Main Studio Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Toolbar & Properties Panel (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
           {/* Certificate Theme & Atmosphere Palette */}
-          <Card className="rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] shadow-xs">
+          <Card className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] shadow-none">
             <CardHeader className="pb-2 pt-4 px-5">
-              <CardTitle className="text-sm font-bold flex items-center justify-between">
-                <span className="flex items-center gap-2 text-[#17191C] dark:text-white">
-                  <Palette className="h-4 w-4 text-amber-500" />
+              <CardTitle className="text-sm font-extrabold flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#172033]">
+                  <Palette className="h-4 w-4 text-[#172033]" />
                   Certificate Theme &amp; Colors
                 </span>
-                <span className="text-[10px] uppercase font-bold text-amber-500 font-mono">
+                <span className="text-[10px] uppercase font-bold text-[#854D0E] bg-[#FEF08A] px-2 py-0.5 rounded-full">
                   Theme Tokens
                 </span>
               </CardTitle>

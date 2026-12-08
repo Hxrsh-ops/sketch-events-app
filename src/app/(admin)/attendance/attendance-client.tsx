@@ -29,15 +29,22 @@ import {
   Plus,
   Loader2,
   XCircle,
+  BarChart3,
+  FileText,
+  ScanLine,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { ModuleHeroBanner, KpiMetricCard } from "@/components/theme/memphis-ui";
+import {
+  MemphisHeroBanner,
+  MemphisCard,
+  MemphisFilterPill,
+  KpiMetricCard,
+} from "@/components/theme/memphis-ui";
 import { SlideOver } from "@/components/ui/slide-over";
-import { AnimatedTabs } from "@/components/ui/animated-tabs";
 import { ParticipantQrCode } from "@/components/ticket/participant-qr-code";
 import {
   getStoredEvents,
@@ -743,27 +750,28 @@ export default function AttendanceClient({
       : [{ value: "default", label: "Default System Camera" }];
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
       {/* Sunburst Memphis Hero Banner */}
-      <ModuleHeroBanner
+      <MemphisHeroBanner
         title="Attendance Desk"
         description="Scan attendee QR passes and manage manual check-ins at the venue desk."
         badge={
           isPreview ? (
-            <Badge variant="outline" className="text-[10px] uppercase tracking-wider font-bold bg-white/90 border-[#172033]/20 text-[#172033]">
+            <Badge variant="outline" className="text-[10px] uppercase tracking-wider font-bold bg-[#FFFDF7] border-[#172033]/20 text-[#172033]">
               Preview
             </Badge>
           ) : undefined
         }
         action={
           <div className="w-full sm:w-72">
-            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#172033]/80 mb-1">
+            <label className="block text-[10.5px] font-black uppercase tracking-[0.08em] text-[#172033] mb-1.5">
               Active Event Scope
             </label>
             <CustomSelect
               options={eventOptions}
               value={selectedEventId}
               disabled={events.length === 0}
+              className="bg-[#FFFDF7] border-[#DDD6C5] text-[#172033] font-bold rounded-xl"
               onChange={(val) => {
                 setSelectedEventId(val);
                 setScanOutcome({
@@ -780,16 +788,17 @@ export default function AttendanceClient({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 p-5 shadow-sm text-rose-900 dark:text-rose-200"
+          className="rounded-2xl border border-[#F04438]/40 bg-[#FFF5F5] p-5 text-[#7A271A]"
         >
           <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+            <AlertCircle className="h-5 w-5 text-[#F04438] shrink-0 mt-0.5" />
             <div className="flex-1 text-xs space-y-1">
-              <h3 className="font-bold text-sm">Database Connection Error</h3>
-              <p className="text-rose-800 dark:text-rose-300">
-                Unable to load live attendance records from the persistent database: <code className="bg-rose-100 dark:bg-rose-900/60 px-1 py-0.5 rounded font-mono">{error}</code>
+              <h3 className="font-bold text-sm text-[#172033]">Database Connection Error</h3>
+              <p>
+                Unable to load live attendance records from the persistent database:{" "}
+                <code className="bg-[#FEE4E2] px-1.5 py-0.5 rounded font-mono">{error}</code>
               </p>
-              <p className="text-[11px] text-rose-700 dark:text-rose-400 pt-1">
+              <p className="text-[11px] opacity-80 pt-1">
                 Notice: Mock attendance data is strictly not substituted in production to preserve data integrity.
               </p>
             </div>
@@ -797,7 +806,7 @@ export default function AttendanceClient({
               variant="outline"
               size="sm"
               onClick={() => window.location.reload()}
-              className="rounded-full text-xs font-semibold gap-1.5 border-rose-300 dark:border-rose-800"
+              className="rounded-full text-xs font-semibold gap-1.5 bg-[#FFFDF7] border-[#DDD6C5] text-[#172033]"
             >
               <RefreshCw className="h-3 w-3" />
               <span>Retry</span>
@@ -808,19 +817,19 @@ export default function AttendanceClient({
 
       {/* Empty State Banner when no events exist and no error */}
       {!error && events.length === 0 && (
-        <div className="rounded-xl border border-dashed border-[#E5E7E9]  bg-white p-8 text-center shadow-sm space-y-3">
-          <Users className="mx-auto h-8 w-8 text-[#858B93]  opacity-60" />
-          <h3 className="text-sm font-bold text-[#34383D] ">No Active Events Found</h3>
-          <p className="text-xs text-[#858B93] dark:text-[#A6ADB5] max-w-md mx-auto">
+        <MemphisCard className="p-8 text-center border-dashed space-y-3">
+          <Users className="mx-auto h-8 w-8 text-[#5C6475] opacity-60" />
+          <h3 className="text-sm font-bold text-[#172033]">No Active Events Found</h3>
+          <p className="text-xs text-[#5C6475] max-w-md mx-auto">
             Attendance check-in requires at least one active event. Create an event to begin check-in operations.
           </p>
           <Link href="/events/new">
-            <Button variant="charcoal" size="sm" className="rounded-full text-xs font-semibold mt-2 gap-1.5">
+            <Button variant="charcoal" size="sm" className="rounded-full text-xs font-semibold mt-2 gap-1.5 bg-[#172033] text-[#FFFDF7]">
               <Plus className="h-3.5 w-3.5" />
               <span>Create Event</span>
             </Button>
           </Link>
-        </div>
+        </MemphisCard>
       )}
 
       {/* Operational Attendance Metrics Strip */}
@@ -828,60 +837,79 @@ export default function AttendanceClient({
         <KpiMetricCard
           label="Total Expected"
           value={totalEligible}
-          subtitle={selectedEvent ? `Registered · ${selectedEvent.title}` : "No event selected"}
+          subtitle={selectedEvent ? `Registered • ${selectedEvent.title}` : "No event selected"}
           icon={Users}
           tone="lavender"
         />
         <KpiMetricCard
           label="Checked In"
           value={checkedInCount}
-          subtitle="passes · Verified at terminal"
-          icon={UserCheck}
+          subtitle="passes • Verified at terminal"
+          icon={CheckCircle2}
           tone="mint"
         />
         <KpiMetricCard
           label="Pending Arrival"
           value={remainingCount}
-          subtitle="remaining · Waiting for check-in"
+          subtitle="remaining • Waiting for check-in"
           icon={Clock}
           tone="coral"
         />
-        <KpiMetricCard
-          label="Attendance Rate"
-          value={`${attendanceRate}%`}
-          subtitle="turnout"
-          icon={ShieldCheck}
-          tone="sunburst"
-          progressPercent={attendanceRate}
-        />
+        {/* Attendance Rate KPI Card with inline "turnout" baseline + full-width green progress bar */}
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none transition-colors hover:border-[#C9C0AC] flex flex-col justify-between">
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#854D0E]">
+              <BarChart3 className="h-5 w-5 stroke-[2]" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="text-xs font-semibold text-[#5C6475] block truncate">
+                Attendance Rate
+              </span>
+              <div className="mt-0.5 flex items-baseline gap-2">
+                <span className="text-2xl sm:text-[28px] font-black tracking-tight text-[#172033] tabular-nums leading-tight">
+                  {attendanceRate}%
+                </span>
+                <span className="text-xs font-semibold text-[#5C6475]">turnout</span>
+              </div>
+            </div>
+          </div>
+          <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
+            <div
+              className="h-full rounded-full bg-[#22A06B] transition-all duration-500"
+              style={{ width: `${Math.max(0, Math.min(100, attendanceRate))}%` }}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Main Split Interface */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left Column: Camera Scanner & Verification Outcome */}
-        <div className="lg:col-span-6 flex flex-col space-y-6">
+        <div className="lg:col-span-6 flex flex-col space-y-5">
           {/* Scanner Card */}
-          <div className="rounded-2xl border border-[#E6DEC8] bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)] flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#F1ECE0]">
-              <div>
-                <h2 className="text-base font-extrabold text-[#172033] flex items-center gap-2">
-                  <Camera className="h-4 w-4 text-[#172033]" />
-                  Camera QR Scanner
-                </h2>
-                <p className="text-xs text-[#5B6475] mt-0.5">
-                  Run a live camera scan to check in participant passes or printed QR badges.
-                </p>
+          <MemphisCard className="p-5 sm:p-6 flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4">
+              <div className="flex items-start gap-2.5">
+                <ScanLine className="h-5 w-5 text-[#172033] shrink-0 mt-0.5 stroke-[2.2]" />
+                <div>
+                  <h2 className="text-[16px] font-extrabold text-[#172033] leading-snug">
+                    Camera QR Scanner
+                  </h2>
+                  <p className="text-xs text-[#5C6475] mt-0.5">
+                    Run a live camera scan to check in participant passes or printed QR badges.
+                  </p>
+                </div>
               </div>
 
               {/* Camera Action Controls */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {isCameraActive ? (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={stopCameraStream}
-                    className="rounded-full text-xs font-semibold text-[#34383D]  border-[#E5E7E9]  hover:bg-[#F6F7F8] dark:hover:bg-[#151719]"
+                    className="rounded-xl text-xs font-bold text-[#172033] bg-[#FFFDF7] border-[#DDD6C5] hover:bg-[#FAF4E6] px-4 h-9"
                   >
                     <VideoOff className="h-3.5 w-3.5 mr-1.5" />
                     Stop Camera
@@ -892,7 +920,7 @@ export default function AttendanceClient({
                     variant="charcoal"
                     size="sm"
                     onClick={() => startCamera(selectedDeviceId)}
-                    className="rounded-full text-xs font-semibold"
+                    className="rounded-xl text-xs font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46] px-4 h-9"
                   >
                     <Camera className="h-3.5 w-3.5 mr-1.5" />
                     Start Camera
@@ -905,7 +933,11 @@ export default function AttendanceClient({
                     variant="outline"
                     size="sm"
                     onClick={toggleTorch}
-                    className={`rounded-full text-xs ${torchEnabled ? "bg-[#17191C] dark:bg-[#E8EAED] text-white dark:text-[#111315]" : ""}`}
+                    className={`rounded-xl text-xs h-9 px-3 border-[#DDD6C5] ${
+                      torchEnabled
+                        ? "bg-[#FFD600] text-[#172033] border-[#E5C200]"
+                        : "bg-[#FFFDF7] text-[#172033]"
+                    }`}
                     aria-label="Toggle flashlight torch"
                   >
                     <Flashlight className="h-3.5 w-3.5" />
@@ -914,10 +946,72 @@ export default function AttendanceClient({
               </div>
             </div>
 
-            {/* Video Viewfinder Area */}
-            <div className="relative my-4 flex flex-col items-center justify-center rounded-xl bg-[#17191C] text-white min-h-[320px] sm:min-h-[360px] overflow-hidden">
-              {/* Background ambient texture */}
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.06),transparent_70%)] pointer-events-none" />
+            {/* Warm-Ivory Memphis-Framed Viewfinder Area */}
+            <div
+              className={`relative mb-4 flex flex-col items-center justify-center rounded-[16px] border border-[#E8E1D1] min-h-[340px] sm:min-h-[370px] overflow-hidden transition-colors ${
+                isCameraActive ? "bg-[#172033] text-white" : "bg-[#FDFBF5] text-[#172033]"
+              }`}
+            >
+              {/* Memphis Geometric Corner Accents (shown when camera is paused) */}
+              {!isCameraActive && (
+                <>
+                  {/* Top-Left: Cobalt #1769E8 quarter-circle arc */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 84 84"
+                    fill="none"
+                    className="pointer-events-none absolute top-0 left-0 h-20 w-20 select-none"
+                  >
+                    <path d="M 0 0 L 76 0 A 76 76 0 0 1 0 76 Z" fill="#1769E8" />
+                  </svg>
+
+                  {/* Bottom-Left: 5x4 Memphis Dot Grid + Sunburst #FFD600 quarter-circle */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 140 164"
+                    fill="none"
+                    className="pointer-events-none absolute bottom-0 left-0 h-40 w-36 select-none"
+                  >
+                    {[0, 1, 2, 3, 4].map((col) =>
+                      [0, 1, 2, 3].map((row) => (
+                        <circle
+                          key={`vf-dot-${col}-${row}`}
+                          cx={22 + col * 15}
+                          cy={18 + row * 14}
+                          r="2.1"
+                          fill="#172033"
+                        />
+                      ))
+                    )}
+                    <path d="M 0 82 A 82 82 0 0 1 82 164 L 0 164 Z" fill="#FFD600" />
+                  </svg>
+
+                  {/* Bottom-Right: Coral #F04438 arc + ink/white diagonal-striped wedge */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 132 132"
+                    fill="none"
+                    className="pointer-events-none absolute bottom-0 right-0 h-32 w-32 select-none"
+                  >
+                    <defs>
+                      <clipPath id="vf-stripe-wedge">
+                        <path d="M 132 48 A 84 84 0 0 0 48 132 L 132 132 Z" />
+                      </clipPath>
+                    </defs>
+                    {/* Outer Coral Arc */}
+                    <path d="M 132 22 A 110 110 0 0 0 22 132 L 132 132 Z" fill="#F04438" />
+                    {/* Inner Ivory & Diagonal Ink Stripes Wedge */}
+                    <g clipPath="url(#vf-stripe-wedge)">
+                      <rect x="44" y="44" width="92" height="92" fill="#FFFDF7" />
+                      <line x1="36" y1="138" x2="138" y2="36" stroke="#172033" strokeWidth="7" />
+                      <line x1="54" y1="138" x2="138" y2="54" stroke="#172033" strokeWidth="7" />
+                      <line x1="72" y1="138" x2="138" y2="72" stroke="#172033" strokeWidth="7" />
+                      <line x1="90" y1="138" x2="138" y2="90" stroke="#172033" strokeWidth="7" />
+                      <line x1="108" y1="138" x2="138" y2="108" stroke="#172033" strokeWidth="7" />
+                    </g>
+                  </svg>
+                </>
+              )}
 
               {/* Live Video Feed */}
               <video
@@ -931,25 +1025,49 @@ export default function AttendanceClient({
               />
 
               {/* Viewfinder Target Reticle HUD */}
-              <div className="relative z-10 flex h-56 w-56 sm:h-64 sm:w-64 items-center justify-center rounded-xl border border-white/20 bg-black/30 backdrop-blur-[2px] p-4">
-                {/* Corner Accents */}
-                <div className="absolute top-0 left-0 h-6 w-6 border-t-2 border-l-2 border-white rounded-tl-xl" />
-                <div className="absolute top-0 right-0 h-6 w-6 border-t-2 border-r-2 border-white rounded-tr-xl" />
-                <div className="absolute bottom-0 left-0 h-6 w-6 border-b-2 border-l-2 border-white rounded-bl-xl" />
-                <div className="absolute bottom-0 right-0 h-6 w-6 border-b-2 border-r-2 border-white rounded-br-xl" />
+              <div
+                className={`relative z-10 flex h-60 w-60 sm:h-64 sm:w-64 items-center justify-center rounded-2xl p-5 ${
+                  isCameraActive
+                    ? "border border-white/25 bg-black/25 backdrop-blur-[1px]"
+                    : "bg-transparent"
+                }`}
+              >
+                {/* 4 Thick L-Shaped Corner Brackets */}
+                <div
+                  className={`absolute top-0 left-0 h-8 w-8 border-t-[3.5px] border-l-[3.5px] rounded-tl-2xl ${
+                    isCameraActive ? "border-white" : "border-[#172033]"
+                  }`}
+                />
+                <div
+                  className={`absolute top-0 right-0 h-8 w-8 border-t-[3.5px] border-r-[3.5px] rounded-tr-2xl ${
+                    isCameraActive ? "border-white" : "border-[#172033]"
+                  }`}
+                />
+                <div
+                  className={`absolute bottom-0 left-0 h-8 w-8 border-b-[3.5px] border-l-[3.5px] rounded-bl-2xl ${
+                    isCameraActive ? "border-white" : "border-[#172033]"
+                  }`}
+                />
+                <div
+                  className={`absolute bottom-0 right-0 h-8 w-8 border-b-[3.5px] border-r-[3.5px] rounded-br-2xl ${
+                    isCameraActive ? "border-white" : "border-[#172033]"
+                  }`}
+                />
 
                 {/* Laser Scanning Indicator */}
                 {isCameraActive && isScanningActive && (
-                  <div className="absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_8px_rgba(255,255,255,0.8)] animate-pulse" />
+                  <div className="absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-[#FFD600] to-transparent shadow-[0_0_8px_rgba(255,214,0,0.85)] animate-pulse" />
                 )}
 
-                {/* Center Icon when idle */}
+                {/* Center Idle State */}
                 {!isCameraActive && (
-                  <div className="flex flex-col items-center text-center p-4">
-                    <QrCode className="h-14 w-14 text-white/30 mb-2" />
-                    <span className="text-xs font-medium text-white/70">Camera is paused</span>
-                    <span className="text-[11px] text-white/40 mt-1">
-                      Click &ldquo;Start Camera&rdquo; above or test simulated pass below
+                  <div className="flex flex-col items-center text-center px-3">
+                    <QrCode className="h-16 w-16 text-[#172033] stroke-[2] mb-3.5" />
+                    <span className="text-[15px] font-black text-[#172033] tracking-tight">
+                      Camera is paused
+                    </span>
+                    <span className="text-xs font-medium text-[#5C6475] mt-1 leading-relaxed">
+                      Click &ldquo;Start Camera&rdquo; above to begin scanning QR passes.
                     </span>
                   </div>
                 )}
@@ -957,8 +1075,8 @@ export default function AttendanceClient({
 
               {/* Error Notice */}
               {cameraError && (
-                <div className="absolute bottom-4 left-4 right-4 z-20 rounded-xl bg-black/80 border border-white/20 p-3 text-xs text-white/90 flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-white/80" />
+                <div className="absolute bottom-4 left-4 right-4 z-20 rounded-xl bg-[#172033]/95 border border-white/15 p-3 text-xs text-[#FFFDF7] flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FFD600]" />
                   <p>{cameraError}</p>
                 </div>
               )}
@@ -966,18 +1084,18 @@ export default function AttendanceClient({
               {/* Camera active status watermark + live scan feedback HUD */}
               {isCameraActive && (
                 <div className="absolute bottom-3 left-4 right-4 z-10 flex items-center justify-between gap-2 text-[11px] font-mono">
-                  <div className="flex items-center gap-2 text-white/80 bg-black/55 backdrop-blur-[2px] px-2.5 py-1 rounded-full">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                  <div className="flex items-center gap-2 text-white/90 bg-[#172033]/80 backdrop-blur-[2px] px-2.5 py-1 rounded-full">
+                    <span className="h-2 w-2 rounded-full bg-[#22A06B] animate-ping" />
                     <span>{isVerifyingQr ? "VERIFYING PASS..." : "LIVE SCANNER ACTIVE"}</span>
                   </div>
                   {scanOutcome.status !== "idle" && !isVerifyingQr && (
                     <span
                       className={`px-2.5 py-1 rounded-full font-bold text-[10px] uppercase tracking-wider ${
                         scanOutcome.status === "accepted"
-                          ? "bg-emerald-500 text-white"
+                          ? "bg-[#22A06B] text-white"
                           : scanOutcome.status === "already_checked_in"
-                          ? "bg-amber-500 text-black"
-                          : "bg-rose-500 text-white"
+                          ? "bg-[#FFD600] text-[#172033]"
+                          : "bg-[#F04438] text-white"
                       }`}
                     >
                       {scanOutcome.status === "accepted"
@@ -991,28 +1109,28 @@ export default function AttendanceClient({
               )}
             </div>
 
-            {/* Immediate Inline Scan Status Banner (Visible directly below viewfinder on mobile) */}
+            {/* Immediate Inline Scan Status Banner */}
             {(isVerifyingQr || scanOutcome.status !== "idle") && (
               <div
                 className={`mb-4 rounded-xl border p-3.5 text-xs flex items-start justify-between gap-3 ${
                   isVerifyingQr
-                    ? "border-blue-500/30 bg-blue-50/70 dark:bg-blue-950/30 text-blue-900 dark:text-blue-200"
+                    ? "border-[#1769E8]/30 bg-[#EFF6FF] text-[#1E3A8A]"
                     : scanOutcome.status === "accepted"
-                    ? "border-emerald-500/40 bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-900 dark:text-emerald-200"
+                    ? "border-[#22A06B]/40 bg-[#ECFDF5] text-[#065F46]"
                     : scanOutcome.status === "already_checked_in"
-                    ? "border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200"
-                    : "border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/35 text-rose-900 dark:text-rose-200"
+                    ? "border-[#E5C200] bg-[#FEFCE8] text-[#854D0E]"
+                    : "border-[#F04438]/40 bg-[#FEF2F2] text-[#991B1B]"
                 }`}
               >
                 <div className="flex items-start gap-2.5">
                   {isVerifyingQr ? (
                     <Loader2 className="h-4 w-4 animate-spin shrink-0 mt-0.5" />
                   ) : scanOutcome.status === "accepted" ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="h-4 w-4 text-[#22A06B] shrink-0 mt-0.5" />
                   ) : scanOutcome.status === "already_checked_in" ? (
-                    <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <AlertCircle className="h-4 w-4 text-[#CA8A04] shrink-0 mt-0.5" />
                   ) : (
-                    <XCircle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <XCircle className="h-4 w-4 text-[#F04438] shrink-0 mt-0.5" />
                   )}
                   <div>
                     <div className="font-bold">
@@ -1038,14 +1156,14 @@ export default function AttendanceClient({
             )}
 
             {/* Camera Settings / Switcher Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#858B93]  pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#5C6475] pt-1">
               <div className="flex items-center gap-2 w-full sm:w-64">
-                <span className="shrink-0 font-medium">Device:</span>
+                <span className="shrink-0 font-semibold text-[#172033]">Device:</span>
                 <CustomSelect
                   options={cameraOptions}
                   value={selectedDeviceId || "default"}
                   onChange={handleDeviceChange}
-                  className="w-full text-xs"
+                  className="w-full text-xs bg-[#FFFDF7] border-[#DDD6C5] rounded-xl"
                 />
               </div>
 
@@ -1060,18 +1178,18 @@ export default function AttendanceClient({
                     startCamera(selectedDeviceId);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#34383D]  hover:underline"
+                className="inline-flex items-center gap-1.5 font-bold text-[#172033] hover:text-[#1769E8] transition-colors"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Cycle Camera Device</span>
               </button>
             </div>
 
-            {/* Quick Test Simulation Pass Scans (For Testing without physical barcode prints) */}
-            <div className="mt-5 pt-4 border-t border-[#E5E7E9] ">
+            {/* Quick Test Simulation Pass Scans */}
+            <div className="mt-4 pt-4 border-t border-[#E8E1D1]">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#858B93]  flex items-center gap-1">
-                  <Sparkles className="h-3 w-3" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C6475] flex items-center gap-1">
+                  <Sparkles className="h-3 w-3 text-[#172033]" />
                   Simulate QR Pass Scan (Testing Action)
                 </span>
               </div>
@@ -1081,31 +1199,33 @@ export default function AttendanceClient({
                     key={p.id}
                     type="button"
                     onClick={() => handleCodeDetected(p.registrationId, "simulation")}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E5E7E9]  bg-[#F6F7F8]  px-3 py-1 text-xs font-medium text-[#34383D]  hover:bg-[#EAECEF] dark:hover:bg-[#22262A] transition-colors"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#DDD6C5] bg-[#FFFBF2] px-3 py-1 text-xs font-semibold text-[#172033] hover:bg-[#FAF4E6] transition-colors"
                   >
                     <span>{p.name.split(" ")[0]}</span>
-                    <span className="font-mono text-[10px] text-[#858B93] ">({p.registrationId.replace("REG-2026-", "")})</span>
+                    <span className="font-mono text-[10px] text-[#5C6475]">
+                      ({p.registrationId.replace("REG-2026-", "")})
+                    </span>
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={() => handleCodeDetected("REG-INVALID-9999", "simulation")}
-                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#D4D7DC]  bg-white px-3 py-1 text-xs font-medium text-[#858B93]  hover:bg-[#F6F7F8] dark:hover:bg-[#151719] transition-colors"
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#C9C0AC] bg-[#FFFDF7] px-3 py-1 text-xs font-medium text-[#5C6475] hover:bg-[#FAF4E6] transition-colors"
                 >
                   <span>Test Invalid Ticket</span>
                 </button>
               </div>
             </div>
-          </div>
+          </MemphisCard>
 
           {/* Real-time Verification Outcome Card */}
-          <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E7E9] ">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#858B93] ">
+          <MemphisCard className="p-5 sm:p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E1D1]">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[#5C6475]">
                 Credential Verification Outcome
               </h3>
               {scanOutcome.timestamp && (
-                <span className="text-[11px] font-mono text-[#858B93] ">
+                <span className="text-[11px] font-mono text-[#5C6475]">
                   Scanned at {scanOutcome.timestamp}
                 </span>
               )}
@@ -1114,53 +1234,53 @@ export default function AttendanceClient({
             <div className="mt-4">
               {/* Outcome: ACCEPTED */}
               {scanOutcome.status === "accepted" && scanOutcome.participant && (
-                <div className="rounded-xl border border-[#E5E7E9] bg-white text-[#17191C] p-5 space-y-4 shadow-sm">
+                <div className="rounded-xl border border-[#22A06B]/30 bg-[#FFFBF2] text-[#172033] p-5 space-y-4">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#17191C] text-white">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#22A06B] text-white">
                         <Check className="h-5 w-5 stroke-[3]" />
                       </div>
                       <div>
-                        <div className="text-sm font-extrabold uppercase tracking-wide text-[#17191C]">
+                        <div className="text-sm font-extrabold uppercase tracking-wide text-[#172033]">
                           Access Granted • Valid Ticket
                         </div>
-                        <div className="text-xs text-[#777E86]">
+                        <div className="text-xs text-[#5C6475]">
                           {scanOutcome.message}
                         </div>
                       </div>
                     </div>
-                    <Badge variant="secondary" className="bg-[#F6F7F8] text-[#17191C] border-[#E5E7E9] text-[10px]">
+                    <Badge variant="secondary" className="bg-[#DCFCE7] text-[#166534] border-[#BBF7D0] text-[10px] font-bold">
                       {scanOutcome.method?.toUpperCase()}
                     </Badge>
                   </div>
 
                   {/* Attendee Details Grid */}
-                  <div className="grid grid-cols-2 gap-3 border-t border-[#E5E7E9] pt-3 text-xs">
+                  <div className="grid grid-cols-2 gap-3 border-t border-[#E8E1D1] pt-3 text-xs">
                     <div>
-                      <span className="text-[#858B93] text-[10px] uppercase font-mono">Attendee Name</span>
-                      <strong className="text-sm text-[#17191C] font-bold block">{scanOutcome.participant.name}</strong>
+                      <span className="text-[#5C6475] text-[10px] uppercase font-mono">Attendee Name</span>
+                      <strong className="text-sm text-[#172033] font-bold block">{scanOutcome.participant.name}</strong>
                     </div>
                     <div>
-                      <span className="text-[#858B93] text-[10px] uppercase font-mono">Registration ID</span>
-                      <strong className="font-mono text-[#17191C] text-xs block">{scanOutcome.participant.registrationId}</strong>
+                      <span className="text-[#5C6475] text-[10px] uppercase font-mono">Registration ID</span>
+                      <strong className="font-mono text-[#172033] text-xs block">{scanOutcome.participant.registrationId}</strong>
                     </div>
                     <div>
-                      <span className="text-[#858B93] text-[10px] uppercase font-mono">Team / Affiliation</span>
-                      <span className="text-[#17191C] block">{scanOutcome.participant.teamName || "Individual Participant"}</span>
+                      <span className="text-[#5C6475] text-[10px] uppercase font-mono">Team / Affiliation</span>
+                      <span className="text-[#172033] block">{scanOutcome.participant.teamName || "Individual Participant"}</span>
                     </div>
                     <div>
-                      <span className="text-[#858B93] text-[10px] uppercase font-mono">Department</span>
-                      <span className="text-[#17191C] block">{scanOutcome.participant.department || "General"}</span>
+                      <span className="text-[#5C6475] text-[10px] uppercase font-mono">Department</span>
+                      <span className="text-[#172033] block">{scanOutcome.participant.department || "General"}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-[#E5E7E9] pt-3">
+                  <div className="flex items-center justify-between border-t border-[#E8E1D1] pt-3">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => setInspectorParticipant(scanOutcome.participant || null)}
-                      className="rounded-full bg-white hover:bg-[#F6F7F8] text-[#17191C] border-[#E5E7E9] text-xs font-semibold"
+                      className="rounded-full bg-[#FFFDF7] hover:bg-[#FAF4E6] text-[#172033] border-[#DDD6C5] text-xs font-bold"
                     >
                       <Eye className="h-3.5 w-3.5 mr-1.5" />
                       Inspect Full Pass
@@ -1168,7 +1288,7 @@ export default function AttendanceClient({
                     <button
                       type="button"
                       onClick={() => handleUndoCheckIn(scanOutcome.participant!.id)}
-                      className="text-xs text-[#777E86] hover:text-[#17191C] underline inline-flex items-center gap-1 font-medium"
+                      className="text-xs text-[#5C6475] hover:text-[#172033] underline inline-flex items-center gap-1 font-semibold"
                     >
                       <Undo2 className="h-3 w-3" />
                       Undo Check-in
@@ -1179,16 +1299,16 @@ export default function AttendanceClient({
 
               {/* Outcome: ALREADY CHECKED IN */}
               {scanOutcome.status === "already_checked_in" && scanOutcome.participant && (
-                <div className="rounded-xl border border-[#E5E7E9]  bg-[#F6F7F8]  p-5 space-y-3">
-                  <div className="flex items-center gap-2 font-bold text-sm text-[#34383D] ">
-                    <AlertCircle className="h-5 w-5 text-[#34383D] " />
+                <div className="rounded-xl border border-[#E5C200] bg-[#FEFCE8] p-5 space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-sm text-[#172033]">
+                    <AlertCircle className="h-5 w-5 text-[#CA8A04]" />
                     <span>Already Checked In</span>
                   </div>
-                  <p className="text-xs text-[#858B93] ">{scanOutcome.message}</p>
-                  <div className="text-xs border-t border-[#E5E7E9] dark:border-[#262A2E] pt-3 flex items-center justify-between">
+                  <p className="text-xs text-[#5C6475]">{scanOutcome.message}</p>
+                  <div className="text-xs border-t border-[#E5C200]/40 pt-3 flex items-center justify-between">
                     <div>
-                      <span className="font-semibold text-[#34383D] ">{scanOutcome.participant.name}</span>
-                      <span className="font-mono text-[#858B93]  ml-2">({scanOutcome.participant.registrationId})</span>
+                      <span className="font-bold text-[#172033]">{scanOutcome.participant.name}</span>
+                      <span className="font-mono text-[#5C6475] ml-2">({scanOutcome.participant.registrationId})</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
@@ -1196,7 +1316,7 @@ export default function AttendanceClient({
                         variant="outline"
                         size="sm"
                         onClick={() => setInspectorParticipant(scanOutcome.participant || null)}
-                        className="rounded-full text-xs h-7 border-[#E5E7E9] "
+                        className="rounded-full text-xs h-7 bg-[#FFFDF7] border-[#DDD6C5] text-[#172033]"
                       >
                         Inspect
                       </Button>
@@ -1205,7 +1325,7 @@ export default function AttendanceClient({
                         variant="ghost"
                         size="sm"
                         onClick={() => handleUndoCheckIn(scanOutcome.participant!.id)}
-                        className="text-xs h-7 text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3]"
+                        className="text-xs h-7 text-[#5C6475] hover:text-[#172033]"
                       >
                         Reset Status
                       </Button>
@@ -1216,13 +1336,13 @@ export default function AttendanceClient({
 
               {/* Outcome: NOT FOUND */}
               {scanOutcome.status === "not_found" && (
-                <div className="rounded-xl border border-[#E5E7E9]  bg-[#F6F7F8]  p-5 space-y-3">
-                  <div className="flex items-center gap-2 font-bold text-sm text-[#34383D] ">
-                    <AlertCircle className="h-5 w-5 text-[#34383D] " />
+                <div className="rounded-xl border border-[#F04438]/35 bg-[#FEF2F2] p-5 space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-sm text-[#991B1B]">
+                    <AlertCircle className="h-5 w-5 text-[#F04438]" />
                     <span>Verification Failed / Pass Not Found</span>
                   </div>
-                  <p className="text-xs text-[#858B93] ">{scanOutcome.message}</p>
-                  <p className="text-[11px] text-[#858B93] ">
+                  <p className="text-xs text-[#7F1D1D]">{scanOutcome.message}</p>
+                  <p className="text-[11px] text-[#5C6475]">
                     Tip: Search participant by full student name or university email address in the manual roster on the right.
                   </p>
                 </div>
@@ -1230,71 +1350,88 @@ export default function AttendanceClient({
 
               {/* Outcome: IDLE */}
               {scanOutcome.status === "idle" && (
-                <div className="rounded-xl bg-[#F6F7F8]  border border-transparent  p-8 text-center text-xs text-[#858B93]  flex flex-col items-center justify-center">
-                  <Clock className="h-8 w-8 text-[#D4D7DC] dark:text-[#30353A] mb-2" />
-                  <span className="font-medium text-[#858B93] ">{scanOutcome.message}</span>
-                  <span className="text-[11px] text-[#858B93]  mt-1">
+                <div className="rounded-[12px] bg-[#FFFBF2] border border-[#E8E1D1] p-7 text-center text-xs text-[#5C6475] flex flex-col items-center justify-center">
+                  <Clock className="h-7 w-7 text-[#5C6475]/50 mb-2" />
+                  <span className="font-semibold text-[#172033]">{scanOutcome.message}</span>
+                  <span className="text-[11px] text-[#5C6475] mt-1">
                     Terminal ready for next incoming participant.
                   </span>
                 </div>
               )}
             </div>
-          </div>
+          </MemphisCard>
         </div>
 
-        {/* Right Column: Manual Roster Lookup & Live Audit Ledger (5 cols) */}
-        <div className="lg:col-span-6 flex flex-col space-y-6">
+        {/* Right Column: Manual Roster Lookup & Live Audit Ledger */}
+        <div className="lg:col-span-6 flex flex-col space-y-5">
           {/* Manual Attendee Search & Roster Desk */}
-          <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#E5E7E9] ">
-              <div>
-                <h2 className="text-base font-bold text-[#34383D]  flex items-center gap-2">
-                  <Search className="h-4 w-4" />
-                  Manual Registration Lookup Desk
-                </h2>
-                <p className="text-[13px] text-[#858B93]  mt-0.5">
-                  Search and verify attendees by Name, Email, or Registration ID.
-                </p>
+          <MemphisCard className="p-5 sm:p-6 flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-4">
+              <div className="flex items-start gap-2.5">
+                <Search className="h-5 w-5 text-[#172033] shrink-0 mt-0.5 stroke-[2.2]" />
+                <div>
+                  <h2 className="text-[16px] font-extrabold text-[#172033] leading-snug">
+                    Manual Registration Lookup Desk
+                  </h2>
+                  <p className="text-xs text-[#5C6475] mt-0.5">
+                    Search and verify attendees by Name, Email or Registration ID.
+                  </p>
+                </div>
               </div>
-              <span className="text-xs font-mono font-medium text-[#858B93] ">
-                {filteredRoster.length} matches
+              <span className="inline-flex items-center self-start rounded-full bg-[#FEF3C7] border border-[#F5E08A] px-3 py-1 text-xs font-bold text-[#854D0E] tabular-nums shrink-0">
+                {filteredRoster.length} {filteredRoster.length === 1 ? "match" : "matches"}
               </span>
             </div>
 
             {/* Search Input Bar */}
-            <form onSubmit={handleManualSearchSubmit} className="mt-4 flex gap-2">
+            <form onSubmit={handleManualSearchSubmit} className="flex gap-2.5">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#858B93] " />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C6475]" />
                 <Input
-                  placeholder="Search by Name, Reg ID (e.g. REG-2026-8812), Email..."
+                  placeholder="Search by Name, Reg ID (e.g. REG-2026-0012), Email..."
                   value={manualQuery}
                   onChange={(e) => setManualQuery(e.target.value)}
-                  className="pl-9 h-10 text-xs font-medium"
+                  className="pl-10 h-10 text-xs font-medium bg-[#FFFDF7] border-[#DDD6C5] rounded-xl text-[#172033] placeholder:text-[#8C93A3]"
                 />
               </div>
-              <Button type="submit" variant="charcoal" className="rounded-full shrink-0 text-xs px-4">
+              <Button
+                type="submit"
+                variant="charcoal"
+                className="rounded-xl shrink-0 text-xs font-bold px-5 h-10 bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46]"
+              >
                 Verify
               </Button>
             </form>
 
-            {/* Filter Tabs */}
-            <div className="mt-4">
-              <AnimatedTabs
-                tabs={[
-                  { id: "all", label: `All (${totalEligible})` },
-                  { id: "pending", label: `Pending (${remainingCount})` },
-                  { id: "checked_in", label: `Checked In (${checkedInCount})` },
-                ]}
-                activeTab={activeTab}
-                onChange={setActiveTab}
-                className="w-full text-xs"
-              />
+            {/* Individual Bordered Status Pills */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <MemphisFilterPill
+                active={activeTab === "all"}
+                count={totalEligible}
+                onClick={() => setActiveTab("all")}
+              >
+                All
+              </MemphisFilterPill>
+              <MemphisFilterPill
+                active={activeTab === "pending"}
+                count={remainingCount}
+                onClick={() => setActiveTab("pending")}
+              >
+                Pending
+              </MemphisFilterPill>
+              <MemphisFilterPill
+                active={activeTab === "checked_in"}
+                count={checkedInCount}
+                onClick={() => setActiveTab("checked_in")}
+              >
+                Checked In
+              </MemphisFilterPill>
             </div>
 
-            {/* Attendee Roster Table / List */}
-            <div className="mt-4 max-h-[380px] overflow-y-auto space-y-2 pr-1 divide-y divide-[#F0F1F2] dark:divide-[#262A2E]">
+            {/* Attendee Roster List */}
+            <div className="mt-4 max-h-[380px] overflow-y-auto space-y-1.5 pr-1 divide-y divide-[#EFE9DA]">
               {filteredRoster.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#858B93] ">
+                <div className="py-10 text-center text-xs text-[#5C6475]">
                   No registered attendees match &ldquo;{manualQuery}&rdquo; under this filter.
                 </div>
               ) : (
@@ -1303,41 +1440,41 @@ export default function AttendanceClient({
                   return (
                     <div
                       key={participant.id}
-                      className="pt-2.5 pb-2.5 flex items-center justify-between gap-3 hover:bg-[#F6F7F8] dark:hover:bg-[#25292F] px-2.5 rounded-xl transition-colors duration-150 ease-out"
+                      className="pt-3 pb-3 first:pt-2 flex items-center justify-between gap-3 hover:bg-[#FAF4E6]/60 px-2.5 rounded-xl transition-colors"
                     >
                       {/* Left: Avatar & Info */}
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-3.5 min-w-0">
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                             isChecked
-                              ? "bg-[#17191C] dark:bg-[#E8EAED] text-white dark:text-[#111315]"
-                              : "bg-[#EAECEF]  text-[#34383D]  border border-[#E5E7E9] "
+                              ? "bg-[#22A06B] text-white ring-4 ring-[#DCFCE7]"
+                              : "bg-[#F3EDE0] text-[#172033] border border-[#DDD6C5]"
                           }`}
                         >
-                          {isChecked ? <Check className="h-4 w-4" /> : participant.name.charAt(0)}
+                          {isChecked ? <Check className="h-4 w-4 stroke-[3]" /> : participant.name.charAt(0).toUpperCase()}
                         </div>
 
                         <div className="min-w-0 flex-1 py-0.5">
-                          {/* Primary Line: Attendee Name + Inline Team Affiliation (separated by spacing) */}
-                          <div className="flex items-baseline gap-2.5 min-w-0">
-                            <span className="text-[15px] font-semibold text-[#34383D]  truncate tracking-[-0.01em] leading-snug">
+                          {/* Primary Line: Attendee Name + Team Pill */}
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[14px] font-bold text-[#172033] truncate leading-snug">
                               {participant.name}
                             </span>
                             {participant.teamName && (
-                              <span className="text-[12.5px] font-normal text-[#858B93]  truncate shrink-0">
+                              <span className="inline-flex items-center rounded-md bg-[#F3EDE0] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#5C6475] truncate shrink-0">
                                 {participant.teamName}
                               </span>
                             )}
                           </div>
 
-                          {/* Secondary Line: Machine ID + Subtle Divider + Email */}
-                          <div className="flex items-center gap-2 text-xs leading-tight mt-0.5 min-w-0">
-                            <span className="font-mono text-[11px] tabular-nums tracking-tight text-[#858B93]  shrink-0 select-all font-medium">
+                          {/* Secondary Line: Reg ID + Dot + Email */}
+                          <div className="flex items-center gap-2 text-xs leading-tight mt-1 min-w-0">
+                            <span className="font-mono text-[11px] tabular-nums tracking-tight text-[#5C6475] shrink-0 select-all font-medium">
                               {participant.registrationId}
                             </span>
-                            <span className="text-[#C5C9D0] dark:text-[#424850] select-none text-[10px]">•</span>
+                            <span className="text-[#C9C0AC] select-none text-[10px]">•</span>
                             <span
-                              className="font-sans text-[12.5px] font-normal text-[#858B93]  truncate"
+                              className="text-[12px] font-medium text-[#5C6475] truncate"
                               title={participant.email}
                             >
                               {participant.email}
@@ -1346,79 +1483,81 @@ export default function AttendanceClient({
                         </div>
                       </div>
 
-                      {/* Right: Action Buttons */}
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      {/* Right: Eye Icon + Status Pill / Check In CTA */}
+                      <div className="flex items-center gap-2 shrink-0">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
                           onClick={() => setInspectorParticipant(participant)}
-                          className="h-8 w-8 p-0 rounded-full text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3] hover:bg-[#EAECEF] dark:hover:bg-[#151719]"
+                          className="h-8 w-8 p-0 rounded-full text-[#172033]/70 hover:text-[#172033] hover:bg-[#F3EDE0]"
                           aria-label={`Inspect pass for ${participant.name}`}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
 
-                        <Button
+                        <button
                           type="button"
-                          variant={isChecked ? "outline" : "charcoal"}
-                          size="sm"
                           onClick={() => toggleParticipantCheckIn(participant)}
-                          className={`rounded-full text-xs h-8 px-3.5 font-semibold ${
+                          className={`inline-flex items-center gap-1.5 rounded-full text-xs h-8 px-3.5 font-bold transition-colors whitespace-nowrap ${
                             isChecked
-                              ? "border-[#E5E7E9]  text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3] hover:bg-[#F6F7F8] dark:hover:bg-[#151719]"
-                              : ""
+                              ? "bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] hover:bg-[#BBF7D0]"
+                              : "bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46]"
                           }`}
                         >
-                          {isChecked ? "Checked In" : "Check In"}
-                        </Button>
+                          {isChecked && <CheckCircle2 className="h-3.5 w-3.5 text-[#166534]" />}
+                          <span>{isChecked ? "Checked In" : "Check In"}</span>
+                        </button>
                       </div>
                     </div>
                   );
                 })
               )}
             </div>
-          </div>
+          </MemphisCard>
 
           {/* Live Recent Check-ins Ledger (Audit Log) */}
-          <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E7E9] ">
+          <MemphisCard className="p-5 sm:p-6">
+            <div className="flex items-center justify-between pb-4">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[#34383D] " />
-                <h3 className="text-sm font-bold text-[#34383D] ">
+                <Clock className="h-4 w-4 text-[#172033] stroke-[2.2]" />
+                <h3 className="text-[15px] font-extrabold text-[#172033]">
                   Terminal Check-in Ledger
                 </h3>
               </div>
-              <span className="text-xs text-[#858B93] ">
+              <span className="inline-flex items-center rounded-full bg-[#F3EDE0] border border-[#E8E1D1] px-3 py-1 text-xs font-bold text-[#5C6475] tabular-nums">
                 Session Audit Log ({checkInLog.length})
               </span>
             </div>
 
-            <div className="mt-3 divide-y divide-[#F0F1F2] dark:divide-[#262A2E] max-h-[220px] overflow-y-auto pr-1">
-              {checkInLog.length === 0 ? (
-                <div className="py-6 text-center text-xs text-[#858B93] ">
+            {checkInLog.length === 0 ? (
+              <div className="rounded-[12px] border border-[#E8E1D1] bg-[#FFFBF2] py-10 px-4 text-center flex flex-col items-center justify-center gap-2">
+                <FileText className="h-6 w-6 text-[#5C6475] stroke-[1.75]" />
+                <p className="text-xs font-medium text-[#5C6475]">
                   No check-ins recorded in this active terminal session yet.
-                </div>
-              ) : (
-                checkInLog.map((log) => (
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#EFE9DA] max-h-[220px] overflow-y-auto pr-1">
+                {checkInLog.map((log) => (
                   <div
                     key={log.id}
-                    className="py-2.5 flex items-center justify-between text-xs gap-2 hover:bg-[#F6F7F8] dark:hover:bg-[#25292F] px-2 rounded-lg transition-colors duration-150 ease-out"
+                    className="py-2.5 flex items-center justify-between text-xs gap-2 hover:bg-[#FAF4E6]/60 px-2 rounded-lg transition-colors"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="h-2 w-2 rounded-full bg-[#17191C] dark:bg-[#E8EAED]" />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="h-2 w-2 rounded-full bg-[#22A06B] shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[15px] font-semibold text-[#34383D]  truncate tracking-[-0.01em] leading-snug">
+                        <div className="text-[14px] font-bold text-[#172033] truncate leading-snug">
                           {log.participantName}
                         </div>
-                        <div className="text-xs leading-tight text-[#858B93]  flex items-center gap-2 mt-0.5 min-w-0">
-                          <span className="font-mono text-[11px] tabular-nums tracking-tight text-[#858B93]  select-all font-medium shrink-0">
+                        <div className="text-xs leading-tight text-[#5C6475] flex items-center gap-2 mt-0.5 min-w-0">
+                          <span className="font-mono text-[11px] tabular-nums tracking-tight select-all font-medium shrink-0">
                             {log.registrationId}
                           </span>
-                          <span className="text-[#C5C9D0] dark:text-[#424850] select-none text-[10px]">•</span>
-                          <span className="capitalize text-[12.5px] font-normal text-[#858B93] ">{log.method}</span>
-                          <span className="text-[#C5C9D0] dark:text-[#424850] select-none text-[10px]">•</span>
-                          <span className="font-mono text-[11px] tabular-nums tracking-tight text-[#858B93] ">{log.timestamp}</span>
+                          <span className="text-[#C9C0AC] select-none text-[10px]">•</span>
+                          <span className="capitalize text-[12px]">{log.method}</span>
+                          <span className="text-[#C9C0AC] select-none text-[10px]">•</span>
+                          <span className="font-mono text-[11px] tabular-nums">{log.timestamp}</span>
                         </div>
                       </div>
                     </div>
@@ -1426,15 +1565,15 @@ export default function AttendanceClient({
                     <button
                       type="button"
                       onClick={() => handleUndoCheckIn(log.participantId)}
-                      className="text-xs text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3] underline font-medium shrink-0"
+                      className="text-xs text-[#5C6475] hover:text-[#172033] underline font-semibold shrink-0"
                     >
                       Undo
                     </button>
                   </div>
-                ))
-              )}
-            </div>
-          </div>
+                ))}
+              </div>
+            )}
+          </MemphisCard>
         </div>
       </div>
 

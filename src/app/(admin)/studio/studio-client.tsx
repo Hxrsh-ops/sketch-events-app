@@ -44,10 +44,12 @@ import {
   ArrowUp,
   ArrowDown,
   RotateCw,
+  Rocket,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { CustomSwitch } from "@/components/ui/custom-switch";
 import { TicketTemplate, TicketTemplateVersion, EventItem } from "@/types";
 import {
   saveTemplateDraftAction,
@@ -73,7 +75,11 @@ import { useStudioKeyboard } from "@/components/studio-core/use-studio-keyboard"
 import { FloatingAlignBar } from "@/components/studio-core/floating-align-bar";
 import { SnapGuidesOverlay } from "@/components/studio-core/snap-guides-overlay";
 import { TICKET_STUDIO_PRESETS } from "@/components/studio-core/studio-presets";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import {
+  MemphisHeroBanner,
+  MemphisCard,
+  MemphisFilterPill,
+} from "@/components/theme/memphis-ui";
 
 interface StudioClientProps {
   initialTemplates: TicketTemplate[];
@@ -83,6 +89,32 @@ interface StudioClientProps {
 }
 
 const STARTER_TEMPLATES: Record<string, TicketDesignData> = {
+  "petal-pop-memphis": {
+    layout: "cinematic-horizontal",
+    canvas: { width: 800, height: 380, unit: "px" },
+    theme: {
+      background: "#FAF8F3",
+      surface: "#FFFEF6",
+      accent: "#E63946",
+      textColor: "#1C1917",
+      secondaryTextColor: "#5C6475",
+      borderColor: "#E7E0D3",
+      fontFamily: "cinematic",
+    },
+    stub: {
+      perforationPosition: "right",
+      stubWidth: 240,
+      badgeText: "SUBMIT PASS",
+      showPerforationDots: true,
+    },
+    qr: {
+      size: 180,
+      label: "SCAN TO VERIFY",
+      rotating: true,
+      refreshIntervalSec: 30,
+    },
+    elements: [],
+  },
   "cinematic-midnight": {
     layout: "cinematic-horizontal",
     canvas: { width: 800, height: 380, unit: "px" },
@@ -284,9 +316,9 @@ export default function StudioClient({
   const [editorMode, setEditorMode] = useState<"customizer" | "visual" | "preview">("customizer");
   const [previewTab, setPreviewTab] = useState<"ticket" | "email" | "print">("ticket");
 
-  // Design state with undo/redo history
-  const [design, setDesign] = useState<TicketDesignData>(STARTER_TEMPLATES["cinematic-midnight"]);
-  const [history, setHistory] = useState<TicketDesignData[]>([STARTER_TEMPLATES["cinematic-midnight"]]);
+  // Design state with undo/redo history (defaults to bright Petal Pop × Memphis editorial pass)
+  const [design, setDesign] = useState<TicketDesignData>(STARTER_TEMPLATES["petal-pop-memphis"]);
+  const [history, setHistory] = useState<TicketDesignData[]>([STARTER_TEMPLATES["petal-pop-memphis"]]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
 
   // Hydrate latest saved version (draft or published) whenever the selected template changes
@@ -917,15 +949,18 @@ export default function StudioClient({
   });
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1440px] mx-auto text-[#172033]">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
       {/* Sunburst Memphis Hero Banner */}
-      <ModuleHeroBanner
+      <MemphisHeroBanner
+        kicker="SKETCHHUB WORKSPACE / FORM GENERATOR & PASS STUDIO"
+        icon={<Ticket className="h-7 w-7 sm:h-8 sm:w-8 stroke-[2.2]" />}
         title="Ticket & Pass Studio"
+        showAccentDash={false}
         description="Create personalized event passes, customize visual themes, and publish immutable template versions."
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#172033] shadow-xs">
-            <span className="h-2 w-2 rounded-full bg-[#43A66B]" />
-            v{activeVersionNumber} Published
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF7] border border-[#172033]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#172033]">
+            <span className="h-2 w-2 rounded-full bg-[#22A06B]" />
+            v{activeVersionNumber} PUBLISHED
           </span>
         }
         action={
@@ -935,7 +970,7 @@ export default function StudioClient({
               size="sm"
               onClick={handleExportSvg}
               disabled={isExportingSvg}
-              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-white text-[#172033] hover:bg-[#FFF9EF] shadow-xs"
+              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
             >
               <Download className="h-3.5 w-3.5 text-[#172033]" />
               <span>Export SVG</span>
@@ -946,7 +981,7 @@ export default function StudioClient({
               size="sm"
               onClick={handleSaveDraft}
               disabled={isSaving}
-              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-white text-[#172033] hover:bg-[#FFF9EF] shadow-xs"
+              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
             >
               <Save className="h-3.5 w-3.5 text-[#172033]" />
               <span>{isSaving ? "Saving..." : "Save Draft"}</span>
@@ -957,9 +992,9 @@ export default function StudioClient({
               size="sm"
               onClick={handlePublish}
               disabled={isPublishing}
-              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 shadow-sm bg-[#172033] text-white hover:bg-[#24304A]"
+              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-white" />
+              <Rocket className="h-3.5 w-3.5 text-[#FFFDF7]" />
               <span>{isPublishing ? "Publishing..." : "Publish Version"}</span>
             </Button>
           </div>
@@ -968,14 +1003,14 @@ export default function StudioClient({
 
       {/* Database Schema Notice Banner */}
       {initialError && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-start gap-3">
-          <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl bg-[#FEFCE8] border border-[#E5C200] text-[#854D0E] flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-[#CA8A04] shrink-0 mt-0.5" />
           <div className="space-y-1 text-xs">
-            <div className="font-bold text-amber-300">Database Schema Notice</div>
-            <div className="text-amber-200/90">{initialError}</div>
-            <div className="text-[11px] text-[#A6ADB5] pt-0.5">
+            <div className="font-bold text-[#172033]">Database Schema Notice</div>
+            <div>{initialError}</div>
+            <div className="text-[11px] text-[#5C6475] pt-0.5">
               The connected database requires Migration 00007. When ready to synchronize remote Supabase, run:{" "}
-              <code className="bg-black/40 px-1.5 py-0.5 rounded text-amber-300 font-mono">
+              <code className="bg-[#FFFDF7] border border-[#DDD6C5] px-1.5 py-0.5 rounded text-[#172033] font-mono">
                 npx supabase db push
               </code>
             </div>
@@ -986,10 +1021,10 @@ export default function StudioClient({
       {/* Notification Banner */}
       {feedback && (
         <div
-          className={`p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-all ${
+          className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5 transition-all ${
             feedback.type === "success"
-              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
-              : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20"
+              ? "bg-[#ECFDF5] text-[#065F46] border border-[#BBF7D0]"
+              : "bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]"
           }`}
         >
           {feedback.type === "success" ? (
@@ -1001,58 +1036,51 @@ export default function StudioClient({
         </div>
       )}
 
-      {/* Studio Navigation & Mode Selector */}
+      {/* Studio Navigation & Mode Selector Sub-Toolbar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          <MemphisFilterPill
+            active={editorMode === "customizer"}
+            icon={<Sliders className="h-3.5 w-3.5" />}
             onClick={() => setEditorMode("customizer")}
-            className={`px-4 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 ${
-              editorMode === "customizer"
-                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
-                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
-            }`}
+            className="py-2 px-4"
           >
-            <Sliders className="h-3.5 w-3.5" />
-            <span>Template Customizer</span>
-          </button>
+            Template Customizer
+          </MemphisFilterPill>
 
-          <button
+          <MemphisFilterPill
+            active={editorMode === "visual"}
+            icon={<Layers className="h-3.5 w-3.5" />}
             onClick={() => setEditorMode("visual")}
-            className={`px-4 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 ${
-              editorMode === "visual"
-                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
-                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
-            }`}
+            className="py-2 px-4"
           >
-            <Move className="h-3.5 w-3.5" />
-            <span>Visual Canvas Editor</span>
-          </button>
+            Visual Canvas Editor
+          </MemphisFilterPill>
 
-          <button
+          <MemphisFilterPill
+            active={editorMode === "preview"}
+            icon={<Eye className="h-3.5 w-3.5" />}
             onClick={() => setEditorMode("preview")}
-            className={`px-4 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 ${
-              editorMode === "preview"
-                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
-                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
-            }`}
+            className="py-2 px-4"
           >
-            <Eye className="h-3.5 w-3.5" />
-            <span>Omnichannel Previews</span>
-          </button>
+            Omnichannel Previews
+          </MemphisFilterPill>
+
+          <span className="hidden xl:inline-block h-6 w-px bg-[#DDD6C5] mx-1.5" />
         </div>
 
         {/* Real-Event Live Context & Editorial Preset Bar */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {initialEvents.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-[#5B6475] font-semibold hidden sm:inline">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-[#5C6475] font-semibold hidden sm:inline">
                 Event Preview:
               </span>
               <select
                 aria-label="Preview with live event data"
                 value={contextEventId}
                 onChange={(e) => handleSelectContextEvent(e.target.value)}
-                className="text-xs font-bold bg-white border border-[#E6DEC8] rounded-full px-3.5 py-2 text-[#172033] max-w-[180px] focus:outline-none focus:border-[#1769E8]"
+                className="text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-full px-3.5 py-2 text-[#172033] max-w-[180px] focus:outline-none focus:border-[#1769E8]"
               >
                 {initialEvents.map((ev) => (
                   <option key={ev.id} value={ev.id}>
@@ -1064,23 +1092,27 @@ export default function StudioClient({
                 type="button"
                 disabled={isMatchingPalette}
                 onClick={handleMatchEventPosterPalette}
-                className="text-xs font-bold px-3.5 py-2 rounded-full border border-[#E6DEC8] bg-white text-[#172033] hover:bg-[#FFF9EF] transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                className="text-xs font-bold px-3.5 py-2 rounded-full border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 title="Extract palette from selected event poster"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#FFD600]" />
+                <Sparkles className="h-3.5 w-3.5 text-[#E5B800]" />
                 <span>{isMatchingPalette ? "Matching..." : "Match Poster"}</span>
               </button>
             </div>
           )}
 
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-[#5B6475] font-semibold hidden sm:inline">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[#5C6475] font-semibold hidden sm:inline">
               Preset:
             </span>
             <select
               aria-label="Select editorial ticket preset"
               defaultValue=""
               onChange={(e) => {
+                if (e.target.value === "petal-pop-memphis") {
+                  updateDesign(() => STARTER_TEMPLATES["petal-pop-memphis"]);
+                  return;
+                }
                 const v2Preset = TICKET_STUDIO_PRESETS.find((p) => p.id === e.target.value);
                 if (v2Preset) {
                   const isLightPreset =
@@ -1107,10 +1139,13 @@ export default function StudioClient({
                 const legacy = STARTER_TEMPLATES[e.target.value];
                 if (legacy) updateDesign(() => legacy);
               }}
-              className="text-xs font-semibold bg-white dark:bg-[#1B1E21] border border-[#E5E7E9] dark:border-[#30353A] rounded-xl px-3 py-1.5 text-[#17191C] dark:text-[#F1F2F3]"
+              className="text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-full px-3.5 py-2 text-[#172033] focus:outline-none focus:border-[#1769E8]"
             >
               <option value="" disabled>
                 Choose Preset...
+              </option>
+              <option value="petal-pop-memphis">
+                Petal Pop × Memphis — Editorial Ivory &amp; Sunburst
               </option>
               {TICKET_STUDIO_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -1124,18 +1159,31 @@ export default function StudioClient({
 
       {/* Main Studio Body */}
       {editorMode === "customizer" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Controls Panel */}
           <div className="lg:col-span-4 space-y-5">
-            {/* Visual Tokens Card */}
-            <Card className="rounded-xl border-[#E5E7E9]  shadow-sm">
-              <CardHeader className="pb-3 pt-5 px-5">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Palette className="h-4 w-4 text-amber-500" />
-                  Color Palette & Atmosphere
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-5 pb-5 space-y-3.5 text-xs">
+            {/* Color Palette & Atmosphere Card */}
+            <MemphisCard className="p-5 sm:p-6">
+              {/* Top-right Sunburst Yellow + Cobalt Blue Memphis Corner Accent */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 84 84"
+                fill="none"
+                className="pointer-events-none absolute top-0 right-0 h-16 w-16 select-none"
+              >
+                <path d="M 10 0 A 74 74 0 0 0 84 74 L 84 0 Z" fill="#FFD600" />
+                <path d="M 38 22 A 46 46 0 0 1 84 68 L 84 74 A 74 74 0 0 1 38 22 Z" fill="#1769E8" />
+                <path d="M 84 22 A 48 48 0 0 0 36 70 L 84 70 Z" fill="#1769E8" />
+              </svg>
+
+              <div className="relative z-10 flex items-center gap-2.5 pb-4">
+                <Palette className="h-5 w-5 text-[#172033] stroke-[2.2]" />
+                <h2 className="text-[15px] font-extrabold text-[#172033]">
+                  Color Palette &amp; Atmosphere
+                </h2>
+              </div>
+
+              <div className="relative z-10 space-y-3.5 text-xs [&_.color-picker-field>label]:text-[10.5px] [&_.color-picker-field>label]:font-bold [&_.color-picker-field>label]:tracking-[0.06em] [&_.color-picker-field>label]:text-[#5C6475] [&_.color-picker-field>button]:bg-[#FFFDF7] [&_.color-picker-field>button]:border-[#DDD6C5] [&_.color-picker-field>button]:rounded-xl [&_.color-picker-field>button]:py-2.5 [&_.color-picker-field>button]:px-3 [&_.color-picker-field>button]:text-[#172033]">
                 {/* Accent Color */}
                 <ColorPickerField
                   label="Accent Color"
@@ -1163,7 +1211,7 @@ export default function StudioClient({
                 {/* Text Color */}
                 <ColorPickerField
                   label="Text Color"
-                  value={design.theme.textColor || "#F3F4F6"}
+                  value={design.theme.textColor || "#1C1917"}
                   onChange={(hex) =>
                     updateDesign((prev) => ({
                       ...prev,
@@ -1175,7 +1223,7 @@ export default function StudioClient({
                 {/* Background Color */}
                 <ColorPickerField
                   label="Background Color"
-                  value={design.theme.background || "#111315"}
+                  value={design.theme.background || "#FAF8F3"}
                   onChange={(hex) =>
                     updateDesign((prev) => ({
                       ...prev,
@@ -1187,7 +1235,7 @@ export default function StudioClient({
                 {/* Border Color */}
                 <ColorPickerField
                   label="Border Color"
-                  value={design.theme.borderColor || "#2C3136"}
+                  value={design.theme.borderColor || "#E7E0D3"}
                   onChange={(hex) =>
                     updateDesign((prev) => ({
                       ...prev,
@@ -1196,8 +1244,8 @@ export default function StudioClient({
                   }
                 />
 
-                <div>
-                  <label className="text-[11px] font-semibold text-[#858B93]  uppercase block mb-1.5">
+                <div className="pt-1">
+                  <label className="text-[10.5px] font-bold tracking-[0.06em] text-[#5C6475] uppercase block mb-1.5">
                     Typography Mode
                   </label>
                   <select
@@ -1208,7 +1256,7 @@ export default function StudioClient({
                         theme: { ...prev.theme, fontFamily: e.target.value as any },
                       }))
                     }
-                    className="w-full text-xs font-semibold bg-white  border border-[#E5E7E9]  rounded-xl px-3 py-2 text-[#34383D] "
+                    className="w-full text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-xl px-3 py-2.5 text-[#172033] focus:outline-none focus:border-[#1769E8]"
                   >
                     <option value="cinematic">Cinematic Display (Bold Editorial)</option>
                     <option value="sans">Modern Geometric Sans</option>
@@ -1216,25 +1264,23 @@ export default function StudioClient({
                     <option value="serif">Classic Formal Serif</option>
                   </select>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </MemphisCard>
 
             {/* Ticket Background Settings */}
-            <Card className="rounded-xl border-[#E5E7E9]  shadow-sm">
-              <CardHeader className="pb-3 pt-5 px-5">
-                <CardTitle className="text-sm font-bold flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <ImageIcon className="h-4 w-4 text-sky-500" />
-                    Ticket Background
-                  </span>
-                  {design.backgroundImage && (
-                    <Badge variant="outline" className="text-[10px] text-sky-600 dark:text-sky-400 border-sky-500/30">
-                      Active Image
-                    </Badge>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-5 pb-5 space-y-4 text-xs">
+            <MemphisCard className="p-5 sm:p-6">
+              <div className="flex items-center justify-between pb-3">
+                <span className="text-sm font-extrabold text-[#172033] flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-[#1769E8]" />
+                  Ticket Background
+                </span>
+                {design.backgroundImage && (
+                  <Badge variant="outline" className="text-[10px] text-[#1769E8] bg-[#DBEAFE] border-[#93C5FD]">
+                    Active Image
+                  </Badge>
+                )}
+              </div>
+              <div className="space-y-4 text-xs">
                 {/* Upload Action */}
                 <input
                   ref={fileInputRef}
@@ -1251,7 +1297,7 @@ export default function StudioClient({
                     size="sm"
                     disabled={isUploadingBg}
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex-1 rounded-xl text-xs font-semibold h-9 flex items-center justify-center gap-2"
+                    className="flex-1 rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-2 bg-[#FFFDF7] border-[#DDD6C5] text-[#172033] hover:bg-[#FAF4E6]"
                   >
                     {isUploadingBg ? (
                       <>
@@ -1273,22 +1319,22 @@ export default function StudioClient({
                       size="sm"
                       onClick={handleRemoveBg}
                       title="Remove background image"
-                      className="h-9 px-2.5 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-xl"
+                      className="h-9 px-2.5 text-[#F04438] hover:text-[#D92D20] hover:bg-[#FEF2F2] rounded-xl"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
                 </div>
 
-                <p className="text-[11px] text-[#858B93] ">
+                <p className="text-[11px] text-[#5C6475]">
                   PNG, JPEG, WebP up to 5MB. Verified server-side.
                 </p>
 
                 {design.backgroundImage && (
-                  <div className="space-y-3 pt-2 border-t border-[#E5E7E9] ">
+                  <div className="space-y-3 pt-2 border-t border-[#E8E1D1]">
                     {/* Fit Mode */}
                     <div>
-                      <label className="text-[11px] font-semibold text-[#858B93]  uppercase block mb-1.5">
+                      <label className="text-[10.5px] font-bold text-[#5C6475] uppercase block mb-1.5">
                         Image Fit
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -1303,10 +1349,10 @@ export default function StudioClient({
                               },
                             }))
                           }
-                          className={`py-1.5 px-3 text-xs font-semibold rounded-xl border text-center transition-colors ${
+                          className={`py-1.5 px-3 text-xs font-bold rounded-xl border text-center transition-colors ${
                             design.backgroundImage.fit === "cover"
-                              ? "border-sky-500 bg-sky-500/10 text-sky-600 dark:text-sky-400"
-                              : "border-[#E5E7E9]  hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                              ? "border-[#E5C200] bg-[#FFD600] text-[#172033]"
+                              : "border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                           }`}
                         >
                           Cover / Fill
@@ -1322,10 +1368,10 @@ export default function StudioClient({
                               },
                             }))
                           }
-                          className={`py-1.5 px-3 text-xs font-semibold rounded-xl border text-center transition-colors ${
+                          className={`py-1.5 px-3 text-xs font-bold rounded-xl border text-center transition-colors ${
                             design.backgroundImage.fit === "contain"
-                              ? "border-sky-500 bg-sky-500/10 text-sky-600 dark:text-sky-400"
-                              : "border-[#E5E7E9]  hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                              ? "border-[#E5C200] bg-[#FFD600] text-[#172033]"
+                              : "border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                           }`}
                         >
                           Contain / Fit
@@ -1335,7 +1381,7 @@ export default function StudioClient({
 
                     {/* Position */}
                     <div>
-                      <label className="text-[11px] font-semibold text-[#858B93]  uppercase block mb-1.5">
+                      <label className="text-[10.5px] font-bold text-[#5C6475] uppercase block mb-1.5">
                         Alignment Position
                       </label>
                       <select
@@ -1349,7 +1395,7 @@ export default function StudioClient({
                             },
                           }))
                         }
-                        className="w-full text-xs font-semibold bg-white  border border-[#E5E7E9]  rounded-xl px-3 py-2 text-[#34383D] "
+                        className="w-full text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-xl px-3 py-2 text-[#172033]"
                       >
                         <option value="center">Center</option>
                         <option value="top">Top</option>
@@ -1381,9 +1427,9 @@ export default function StudioClient({
                         />
                       </div>
                       <div className="space-y-1">
-                        <div className="flex justify-between text-[11px] text-[#858B93] ">
+                        <div className="flex justify-between text-[11px] text-[#5C6475]">
                           <span>Dimming Opacity</span>
-                          <span className="font-mono font-bold">
+                          <span className="font-mono font-bold text-[#172033]">
                             {Math.round((design.backgroundImage.overlayOpacity ?? 0.25) * 100)}%
                           </span>
                         </div>
@@ -1402,26 +1448,24 @@ export default function StudioClient({
                               },
                             }))
                           }
-                          className="w-full accent-sky-500 h-1.5 bg-neutral-200 dark:bg-neutral-800 rounded-lg cursor-pointer"
+                          className="w-full accent-[#1769E8] h-1.5 bg-[#EFE9DA] rounded-lg cursor-pointer"
                         />
                       </div>
                     </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </MemphisCard>
 
             {/* Perforated Stub Settings */}
-            <Card className="rounded-xl border-[#E5E7E9]  shadow-sm">
-              <CardHeader className="pb-3 pt-5 px-5">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Scissors className="h-4 w-4 text-amber-500" />
-                  Perforated Admission Stub
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-5 pb-5 space-y-3.5 text-xs">
+            <MemphisCard className="p-5 sm:p-6">
+              <div className="pb-3 flex items-center gap-2 text-sm font-extrabold text-[#172033]">
+                <Scissors className="h-4 w-4 text-[#172033]" />
+                Perforated Admission Stub
+              </div>
+              <div className="space-y-3.5 text-xs">
                 <div>
-                  <label className="text-[11px] font-semibold text-[#858B93]  uppercase block mb-1.5">
+                  <label className="text-[10.5px] font-bold text-[#5C6475] uppercase block mb-1.5">
                     Stub Badge Title
                   </label>
                   <input
@@ -1433,12 +1477,12 @@ export default function StudioClient({
                         stub: { ...prev.stub, badgeText: e.target.value },
                       }))
                     }
-                    className="w-full text-xs font-medium px-3 py-2 rounded-xl border border-[#E5E7E9]  bg-[#F9FAFB] dark:bg-[#15171A]"
+                    className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#858B93]  uppercase block mb-1.5">
+                  <label className="text-[10.5px] font-bold text-[#5C6475] uppercase block mb-1.5">
                     Perforation Position
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1450,10 +1494,10 @@ export default function StudioClient({
                           stub: { ...prev.stub, perforationPosition: "right" },
                         }))
                       }
-                      className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-colors ${
+                      className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition-colors ${
                         design.stub.perforationPosition === "right"
-                          ? "border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                          : "border-[#E5E7E9]  hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                          ? "border-[#E5C200] bg-[#FFD600] text-[#172033]"
+                          : "border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                       }`}
                     >
                       Right Side Stub
@@ -1466,36 +1510,34 @@ export default function StudioClient({
                           stub: { ...prev.stub, perforationPosition: "none" },
                         }))
                       }
-                      className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-colors ${
+                      className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition-colors ${
                         design.stub.perforationPosition === "none"
-                          ? "border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                          : "border-[#E5E7E9]  hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                          ? "border-[#E5C200] bg-[#FFD600] text-[#172033]"
+                          : "border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                       }`}
                     >
                       Seamless Card
                     </button>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </MemphisCard>
 
             {/* Event Assignment Card */}
-            <Card className="rounded-xl border-[#E5E7E9]  shadow-sm">
-              <CardHeader className="pb-3 pt-5 px-5">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-emerald-500" />
-                  Assign to Operational Event
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-5 pb-5 space-y-3.5 text-xs">
+            <MemphisCard className="p-5 sm:p-6">
+              <div className="pb-3 flex items-center gap-2 text-sm font-extrabold text-[#172033]">
+                <Calendar className="h-4 w-4 text-[#22A06B]" />
+                Assign to Operational Event
+              </div>
+              <div className="space-y-3.5 text-xs">
                 <div>
-                  <label className="text-[11px] font-semibold text-[#858B93]  uppercase block mb-1.5">
+                  <label className="text-[10.5px] font-bold text-[#5C6475] uppercase block mb-1.5">
                     Target Event
                   </label>
                   <select
                     value={targetEventId}
                     onChange={(e) => setTargetEventId(e.target.value)}
-                    className="w-full text-xs font-semibold bg-white  border border-[#E5E7E9]  rounded-xl px-3 py-2 text-[#34383D] "
+                    className="w-full text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-xl px-3 py-2 text-[#172033]"
                   >
                     {initialEvents.map((ev) => (
                       <option key={ev.id} value={ev.id}>
@@ -1509,56 +1551,57 @@ export default function StudioClient({
                   size="sm"
                   onClick={handleAssignToEvent}
                   disabled={isAssigning}
-                  className="w-full rounded-xl text-xs font-semibold h-9"
+                  className="w-full rounded-xl text-xs font-bold h-9 bg-[#172033] text-[#FFFDF7] border-[#172033] hover:bg-[#222E46] hover:text-[#FFFDF7]"
                 >
                   {isAssigning ? "Linking..." : "Confirm Event Assignment"}
                 </Button>
-              </CardContent>
-            </Card>
+              </div>
+            </MemphisCard>
           </div>
 
-          {/* Right Live Preview Canvas */}
+          {/* Right Live Synthetic Preview Card */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#858B93]  uppercase tracking-wider">
-                  Live Synthetic Preview
-                </span>
-                <span className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full font-medium">
-                  Sample Data Bound
-                </span>
+            <MemphisCard className="p-5 sm:p-6 space-y-5">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-black text-[#172033] uppercase tracking-wider">
+                    Live Synthetic Preview
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-[#FFD600] border border-[#E5C200] px-3 py-0.5 text-[11px] font-bold text-[#172033]">
+                    Sample Data Bound
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <CustomSwitch
+                    checked={!showSyntheticData}
+                    onChange={(checked) => setShowSyntheticData(!checked)}
+                    label="Show Variable Keys"
+                    className="flex-row-reverse items-center gap-2.5"
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowSyntheticData(!showSyntheticData)}
-                  className="text-xs text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3] font-medium"
-                >
-                  {showSyntheticData ? "Show Variable Keys" : "Show Sample Data"}
-                </button>
+              {/* Rendered Editorial Ticket Card */}
+              <div className="py-4 sm:py-6 px-2 sm:px-4 rounded-2xl bg-[#FAF6EC]/60 border border-[#E8E1D1] flex items-center justify-center overflow-x-auto">
+                <RenderedTicketCard
+                  design={design}
+                  showSyntheticData={showSyntheticData}
+                  sampleData={sampleData}
+                />
               </div>
-            </div>
-
-            {/* Rendered Cinematic Ticket Card */}
-            <div className="p-4 sm:p-8 rounded-xl bg-[#F8F9FA] border border-[#23272C] flex items-center justify-center overflow-x-auto">
-              <RenderedTicketCard
-                design={design}
-                showSyntheticData={showSyntheticData}
-                sampleData={sampleData}
-              />
-            </div>
+            </MemphisCard>
 
             {/* Security Guarantee Note */}
-            <div className="p-4 rounded-xl bg-[#F9FAFB]  border border-[#E5E7E9]  flex items-start gap-3 text-xs text-[#858B93] ">
-              <ShieldCheck className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+            <MemphisCard className="p-4 flex items-start gap-3 text-xs text-[#5C6475]">
+              <ShieldCheck className="h-5 w-5 text-[#22A06B] shrink-0 mt-0.5" />
               <div>
-                <strong className="text-[#34383D]  block mb-0.5">
-                  Version History & Immutability
+                <strong className="text-[#172033] block mb-0.5 font-extrabold">
+                  Version History &amp; Immutability
                 </strong>
                 When an organizer publishes a template, a permanent frozen version is stored. Already-issued participant passes can never be unexpectedly distorted or broken by future template edits.
               </div>
-            </div>
+            </MemphisCard>
           </div>
         </div>
       )}
