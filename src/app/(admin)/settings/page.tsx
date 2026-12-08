@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { CustomSwitch } from "@/components/ui/custom-switch";
 import { ThemeSegmentedControl } from "@/components/theme/theme-toggle";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import { ModuleHeroBanner, MemphisCornerAccent } from "@/components/theme/memphis-ui";
 import { getAppEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -177,11 +177,12 @@ export default function SettingsPage() {
       </div>
 
       {/* Operational Terminal Preferences Form */}
-      <form onSubmit={handleSavePreferences} className="rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-sm space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-[#E5E7E9]  pb-3">
-          <Sliders className="h-4 w-4 text-[#34383D] " />
-          <h2 className="text-sm font-bold text-[#34383D] ">
-            Attendance Desk & Operational Preferences
+      <form onSubmit={handleSavePreferences} className="relative overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)] space-y-5">
+        <MemphisCornerAccent variant="cobalt" />
+        <div className="relative z-10 flex items-center gap-2.5 border-b border-[#F1ECE0] pb-3.5">
+          <Sliders className="h-4 w-4 text-[#172033]" />
+          <h2 className="text-base font-extrabold text-[#172033]">
+            Attendance Desk &amp; Operational Preferences
           </h2>
         </div>
 
@@ -240,8 +241,8 @@ export default function SettingsPage() {
         </div>
 
         <div className="pt-2 flex justify-end">
-          <Button type="submit" variant="default" size="sm" className="rounded-full text-xs font-semibold gap-1.5 px-4 bg-[#17191C] text-white hover:bg-[#25292F]">
-            <Save className="h-3.5 w-3.5" />
+          <Button type="submit" variant="default" size="sm" className="rounded-xl h-10 text-xs font-bold gap-1.5 px-5 bg-[#FFD600] text-[#172033] hover:bg-[#F2CB00] border border-[#E5C200] shadow-xs">
+            <Save className="h-3.5 w-3.5 text-[#172033]" />
             <span>Save Preferences</span>
           </Button>
         </div>

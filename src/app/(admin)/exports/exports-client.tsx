@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import { ModuleHeroBanner, MemphisCornerAccent } from "@/components/theme/memphis-ui";
 import {
   MOCK_EVENTS,
   MOCK_PARTICIPANTS,
@@ -428,85 +428,91 @@ export default function ExportsClient({
       {/* Export Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Template 1: Attendance Roster */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 shadow-sm flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#CBD0D6] dark:hover:border-[#4A515A] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_20px_rgba(0,0,0,0.35)] motion-reduce:transition-none motion-reduce:transform-none">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F7F8]  text-[#25292F] ">
-                <FileSpreadsheet className="h-5 w-5" />
-              </div>
-              <span className="rounded-full bg-[#EAECEF]  px-2.5 py-0.5 text-[10px] font-semibold text-[#858B93] ">
-                CSV
-              </span>
+        <div className="relative overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_3px_rgba(23,32,51,0.04)] flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none">
+          <MemphisCornerAccent variant="sunburst" />
+          <div className="relative z-10 flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#854D0E]">
+              <FileSpreadsheet className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-bold text-[#34383D] ">
-              Attendance & Check-in Roster
-            </h3>
-            <p className="text-xs text-[#858B93]  mt-1.5 leading-relaxed">
-              Complete check-in records with verification timestamps, attendance statuses, departments, and QR pass identifiers for the selected event scope.
-            </p>
+            <div className="flex-1 min-w-0 pr-8">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#172033]">
+                  Attendance &amp; Check-in Roster
+                </h3>
+                <span className="rounded-full bg-[#F1ECE0] px-2.5 py-0.5 text-[10px] font-bold text-[#172033]">
+                  CSV
+                </span>
+              </div>
+              <p className="text-xs text-[#5B6475] mt-1 leading-relaxed">
+                Complete check-in records with verification timestamps, attendance statuses, departments, and QR pass identifiers for the selected event scope.
+              </p>
+            </div>
           </div>
 
-          <div className="border-t border-[#F4F5F6]  pt-3 flex items-center justify-between">
-            <span className="text-[11px] text-[#858B93] ">
+          <div className="border-t border-[#F1ECE0] pt-3.5 flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5B6475]">
               Scope: {selectedEventId === "all" ? "All Events" : "Selected Event"}
             </span>
             <Button
-              variant="charcoal"
+              variant="default"
               size="sm"
-              className="rounded-full text-xs font-semibold gap-1.5"
+              className="rounded-xl h-9 px-4 bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-1.5"
               onClick={exportAttendanceRoster}
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 text-white" />
               <span>Download CSV</span>
             </Button>
           </div>
         </div>
 
         {/* Template 2: Participant Directory */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 shadow-sm flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#CBD0D6] dark:hover:border-[#4A515A] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_20px_rgba(0,0,0,0.35)] motion-reduce:transition-none motion-reduce:transform-none">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F7F8]  text-[#25292F] ">
-                <Users className="h-5 w-5" />
-              </div>
-              <div className="flex gap-1.5">
-                <span className="rounded-full bg-[#EAECEF]  px-2.5 py-0.5 text-[10px] font-semibold text-[#858B93] ">
-                  CSV
-                </span>
-                <span className="rounded-full bg-[#EAECEF]  px-2.5 py-0.5 text-[10px] font-semibold text-[#858B93] ">
-                  JSON
-                </span>
-              </div>
+        <div className="relative overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_3px_rgba(23,32,51,0.04)] flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none">
+          <MemphisCornerAccent variant="coral" />
+          <div className="relative z-10 flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#1E40AF]">
+              <Users className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-bold text-[#34383D] ">
-              Registered Participants Directory
-            </h3>
-            <p className="text-xs text-[#858B93]  mt-1.5 leading-relaxed">
-              Full student registration archive with names, university email addresses, departments, academic years, and team affiliations.
-            </p>
+            <div className="flex-1 min-w-0 pr-8">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#172033]">
+                  Registered Participants Directory
+                </h3>
+                <div className="flex gap-1.5">
+                  <span className="rounded-full bg-[#F1ECE0] px-2.5 py-0.5 text-[10px] font-bold text-[#172033]">
+                    CSV
+                  </span>
+                  <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[10px] font-bold text-[#5B21B6]">
+                    JSON
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-[#5B6475] mt-1 leading-relaxed">
+                Full student registration archive with names, university email addresses, departments, academic years, and team affiliations.
+              </p>
+            </div>
           </div>
 
-          <div className="border-t border-[#F4F5F6]  pt-3 flex items-center justify-between">
-            <span className="text-[11px] text-[#858B93] ">
-              <span className="font-mono tabular-nums font-semibold">{participants.length}</span> total records
+          <div className="border-t border-[#F1ECE0] pt-3.5 flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5B6475]">
+              <span className="font-mono tabular-nums font-bold text-[#172033]">{participants.length}</span> total records
             </span>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-full border-[#E5E7E9]  text-xs font-semibold gap-1"
+                className="rounded-xl h-9 px-3.5 border-[#E6DEC8] bg-white text-[#172033] hover:bg-[#FAF5E8] text-xs font-bold gap-1"
                 onClick={() => exportParticipants("json")}
               >
                 <FileCode className="h-3.5 w-3.5" />
                 <span>JSON</span>
               </Button>
               <Button
-                variant="charcoal"
+                variant="default"
                 size="sm"
-                className="rounded-full text-xs font-semibold gap-1"
+                className="rounded-xl h-9 px-4 bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-1"
                 onClick={() => exportParticipants("csv")}
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5 text-white" />
                 <span>CSV</span>
               </Button>
             </div>
@@ -514,105 +520,113 @@ export default function ExportsClient({
         </div>
 
         {/* Template 3: Teams & Rosters */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 shadow-sm flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#CBD0D6] dark:hover:border-[#4A515A] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_20px_rgba(0,0,0,0.35)] motion-reduce:transition-none motion-reduce:transform-none">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F7F8]  text-[#25292F] ">
-                <FileSpreadsheet className="h-5 w-5" />
-              </div>
-              <span className="rounded-full bg-[#EAECEF]  px-2.5 py-0.5 text-[10px] font-semibold text-[#858B93] ">
-                CSV
-              </span>
+        <div className="relative overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_3px_rgba(23,32,51,0.04)] flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none">
+          <MemphisCornerAccent variant="cobalt" />
+          <div className="relative z-10 flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#5B21B6]">
+              <FileSpreadsheet className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-bold text-[#34383D] ">
-              Teams & Roster Registry
-            </h3>
-            <p className="text-xs text-[#858B93]  mt-1.5 leading-relaxed">
-              Hackathon and design sprint team rosters, captain contacts, slot capacity, and roster completeness indicators.
-            </p>
+            <div className="flex-1 min-w-0 pr-8">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#172033]">
+                  Teams &amp; Roster Registry
+                </h3>
+                <span className="rounded-full bg-[#F1ECE0] px-2.5 py-0.5 text-[10px] font-bold text-[#172033]">
+                  CSV
+                </span>
+              </div>
+              <p className="text-xs text-[#5B6475] mt-1 leading-relaxed">
+                Hackathon and design sprint team rosters, captain contacts, slot capacity, and roster completeness indicators.
+              </p>
+            </div>
           </div>
 
-          <div className="border-t border-[#F4F5F6]  pt-3 flex items-center justify-between">
-            <span className="text-[11px] text-[#858B93] ">
-              <span className="font-mono tabular-nums font-semibold">{teams.length}</span> team records
+          <div className="border-t border-[#F1ECE0] pt-3.5 flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5B6475]">
+              <span className="font-mono tabular-nums font-bold text-[#172033]">{teams.length}</span> team records
             </span>
             <Button
-              variant="charcoal"
+              variant="default"
               size="sm"
-              className="rounded-full text-xs font-semibold gap-1.5"
+              className="rounded-xl h-9 px-4 bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-1.5"
               onClick={exportTeams}
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 text-white" />
               <span>Download CSV</span>
             </Button>
           </div>
         </div>
 
         {/* Template 4: Certificates Ledger */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 shadow-sm flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#CBD0D6] dark:hover:border-[#4A515A] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_20px_rgba(0,0,0,0.35)] motion-reduce:transition-none motion-reduce:transform-none">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F7F8]  text-[#25292F] ">
-                <Award className="h-5 w-5" />
-              </div>
-              <span className="rounded-full bg-[#EAECEF]  px-2.5 py-0.5 text-[10px] font-semibold text-[#858B93] ">
-                CSV
-              </span>
+        <div className="relative overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_3px_rgba(23,32,51,0.04)] flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none">
+          <MemphisCornerAccent variant="sunburst" />
+          <div className="relative z-10 flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+              <Award className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-bold text-[#34383D] ">
-              Certificate Issuance & Verification Log
-            </h3>
-            <p className="text-xs text-[#858B93]  mt-1.5 leading-relaxed">
-              Issued credentials serials, recipient names, event titles, and issuance dates for verified participants.
-            </p>
+            <div className="flex-1 min-w-0 pr-8">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#172033]">
+                  Certificate Issuance &amp; Verification Log
+                </h3>
+                <span className="rounded-full bg-[#F1ECE0] px-2.5 py-0.5 text-[10px] font-bold text-[#172033]">
+                  CSV
+                </span>
+              </div>
+              <p className="text-xs text-[#5B6475] mt-1 leading-relaxed">
+                Issued credentials serials, recipient names, event titles, and issuance dates for verified participants.
+              </p>
+            </div>
           </div>
 
-          <div className="border-t border-[#F4F5F6]  pt-3 flex items-center justify-between">
-            <span className="text-[11px] text-[#858B93] ">
-              {certificates.length} issued credentials
+          <div className="border-t border-[#F1ECE0] pt-3.5 flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5B6475]">
+              <span className="font-mono tabular-nums font-bold text-[#172033]">{certificates.length}</span> issued credentials
             </span>
             <Button
-              variant="charcoal"
+              variant="default"
               size="sm"
-              className="rounded-full text-xs font-semibold gap-1.5"
+              className="rounded-xl h-9 px-4 bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-1.5"
               onClick={exportCertificates}
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 text-white" />
               <span>Download CSV</span>
             </Button>
           </div>
         </div>
 
         {/* Template 5: System Audit Trail */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 shadow-sm flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#CBD0D6] dark:hover:border-[#4A515A] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_20px_rgba(0,0,0,0.35)] motion-reduce:transition-none motion-reduce:transform-none md:col-span-2">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F7F8]  text-[#25292F] ">
-                <Clock className="h-5 w-5" />
-              </div>
-              <span className="rounded-full bg-[#EAECEF]  px-2.5 py-0.5 text-[10px] font-semibold text-[#858B93] ">
-                JSON
-              </span>
+        <div className="relative overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-5 shadow-[0_1px_3px_rgba(23,32,51,0.04)] flex flex-col justify-between space-y-4 transition-all duration-200 ease-out hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none md:col-span-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#B91C1C]">
+              <Clock className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-bold text-[#34383D] ">
-              Administrative Audit Log Archive
-            </h3>
-            <p className="text-xs text-[#858B93]  mt-1.5 leading-relaxed">
-              Complete JSON log containing actor identities, action descriptors, target entities, and payloads for security and compliance reviews.
-            </p>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#172033]">
+                  Administrative Audit Log Archive
+                </h3>
+                <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[10px] font-bold text-[#5B21B6]">
+                  JSON
+                </span>
+              </div>
+              <p className="text-xs text-[#5B6475] mt-1 leading-relaxed">
+                Complete JSON log containing actor identities, action descriptors, target entities, and payloads for security and compliance reviews.
+              </p>
+            </div>
           </div>
 
-          <div className="border-t border-[#F4F5F6]  pt-3 flex items-center justify-between">
-            <span className="text-[11px] text-[#858B93] ">
-              {auditLogs.length} recent activity events
+          <div className="border-t border-[#F1ECE0] pt-3.5 flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5B6475]">
+              <span className="font-mono tabular-nums font-bold text-[#172033]">{auditLogs.length}</span> recent activity events
             </span>
             <Button
-              variant="charcoal"
+              variant="default"
               size="sm"
-              className="rounded-full text-xs font-semibold gap-1.5"
+              className="rounded-xl h-9 px-4 bg-[#172033] text-white hover:bg-[#24304A] text-xs font-bold gap-1.5"
               onClick={exportAuditTrail}
             >
-              <FileCode className="h-3.5 w-3.5" />
+              <FileCode className="h-3.5 w-3.5 text-white" />
               <span>Export Audit JSON</span>
             </Button>
           </div>

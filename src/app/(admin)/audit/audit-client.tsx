@@ -186,7 +186,24 @@ export default function AuditClient({ initialLogs, isPreview }: AuditClientProps
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log) => (
+                filteredLogs.map((log, idx) => {
+                  const avatarTones = [
+                    "bg-[#FEF08A] text-[#854D0E]",
+                    "bg-[#DBEAFE] text-[#1E40AF]",
+                    "bg-[#FEE2E2] text-[#B91C1C]",
+                    "bg-[#EDE9FE] text-[#5B21B6]",
+                  ];
+                  const act = (log.action || "").toUpperCase();
+                  const actionPill =
+                    act.includes("CHECK_IN")
+                      ? "bg-[#DCFCE7] text-[#166534]"
+                      : act.includes("CERT") || act.includes("WINNER")
+                      ? "bg-[#FEF08A] text-[#854D0E]"
+                      : act.includes("REVOKE") || act.includes("CANCEL") || act.includes("DELETE")
+                      ? "bg-[#EDE9FE] text-[#5B21B6]"
+                      : "bg-[#DBEAFE] text-[#1E40AF]";
+
+                  return (
                   <tr
                     key={log.id}
                     tabIndex={0}
@@ -198,34 +215,33 @@ export default function AuditClient({ initialLogs, isPreview }: AuditClientProps
                         setSelectedLog(log);
                       }
                     }}
-                    className="hover:bg-[#F6F7F8] dark:hover:bg-[#E3E5E8] text-[#34383D] transition-colors duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:bg-[#F6F7F8] dark:focus-visible:bg-[#E3E5E8] text-[#34383D] focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#25292F] dark:focus-visible:ring-[#E8EAED]"
+                    className="hover:bg-[#FFF9EF] text-[#172033] transition-colors duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:bg-[#FFF9EF]"
                   >
-                    <td className="py-3.5 pl-6 pr-4 text-[#858B93]  font-mono text-[11px] tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 pl-6 pr-4 text-[#5B6475] font-mono text-[11px] tabular-nums whitespace-nowrap">
                       {log.timestamp}
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-6 w-6 border border-[#E5E7E9]  bg-[#E3E5E8] text-[#34383D] text-white">
-                          <AvatarFallback className="bg-[#E3E5E8] text-[#34383D] dark:bg-[#30353A] text-white text-[9px] font-bold">
-                            {log.actorName.slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="font-semibold text-[13.5px] text-[#34383D] ">{log.actorName}</span>
+                      <div className="flex items-center gap-2.5">
+                        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${avatarTones[idx % avatarTones.length]}`}>
+                          {log.actorName.slice(0, 2).toUpperCase()}
+                        </div>
+                        <span className="font-bold text-[13px] text-[#172033]">{log.actorName}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="rounded-full bg-[#EAECEF]  px-2.5 py-0.5 text-[11px] font-semibold text-[#25292F] ">
+                      <span className={`inline-flex items-center rounded-full px-3 py-1 text-[10.5px] font-extrabold tracking-wide ${actionPill}`}>
                         {log.action}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-[13px] font-medium text-[#34383D] ">
+                    <td className="px-4 py-3.5 text-[12.5px] font-bold text-[#172033]">
                       {log.target}
                     </td>
-                    <td className="px-4 py-3.5 pr-6 text-[12.5px] text-[#858B93]  max-w-sm truncate" title={log.details}>
+                    <td className="px-4 py-3.5 pr-6 text-[12px] font-mono text-[#5B6475] max-w-sm truncate" title={log.details}>
                       {log.details}
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

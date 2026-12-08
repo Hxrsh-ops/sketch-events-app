@@ -454,8 +454,24 @@ export default function ParticipantsClient({
                   </td>
                 </tr>
               ) : (
-                filteredParticipants.map((p) => {
+                filteredParticipants.map((p, idx) => {
                   const isCheckedIn = p.attendanceStatus === "checked_in";
+                  const rowAccentColors = [
+                    "bg-[#1769E8]",
+                    "bg-[#8B5CF6]",
+                    "bg-[#F04438]",
+                    "bg-[#43A66B]",
+                    "bg-[#FFD600]",
+                  ];
+                  const avatarTones = [
+                    "bg-[#DBEAFE] text-[#1E40AF]",
+                    "bg-[#EDE9FE] text-[#5B21B6]",
+                    "bg-[#FEE2E2] text-[#B91C1C]",
+                    "bg-[#DCFCE7] text-[#166534]",
+                    "bg-[#FEF08A] text-[#854D0E]",
+                  ];
+                  const rowBar = rowAccentColors[idx % rowAccentColors.length];
+                  const avatarTone = avatarTones[idx % avatarTones.length];
 
                   return (
                     <tr
@@ -469,43 +485,44 @@ export default function ParticipantsClient({
                           handleSelectParticipant(p);
                         }
                       }}
-                      className="group cursor-pointer transition-colors duration-150 hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:bg-[#F8F9FA] focus-visible:ring-1 focus-visible:ring-[#858B93]"
+                      className="group cursor-pointer transition-colors duration-150 hover:bg-[#FFF9EF] focus-visible:outline-none focus-visible:bg-[#FFF9EF]"
                     >
-                      <td className="py-3 pl-6 pr-4">
+                      <td className="py-3.5 pl-4 pr-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAECEF] border border-[#E5E7E9] text-[#17191C] font-bold text-[10px]">
+                          <span className={`h-8 w-1 rounded-full shrink-0 ${rowBar}`} aria-hidden="true" />
+                          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold text-xs ${avatarTone}`}>
                             {p.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="flex flex-col min-w-0">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-[13px] font-semibold text-[#17191C] group-hover:underline truncate">
+                              <span className="text-[13px] font-bold text-[#172033] group-hover:underline truncate">
                                 {p.name}
                               </span>
                               {p.awardLabel && (
-                                <span className="inline-flex items-center gap-1 shrink-0 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold">
-                                  <Trophy className="h-2.5 w-2.5 text-amber-600 dark:text-amber-400" />
+                                <span className="inline-flex items-center gap-1 shrink-0 rounded-full bg-[#FEF08A] text-[#854D0E] border border-[#E5C200]/50 px-2 py-0.5 text-[10px] font-bold">
+                                  <Trophy className="h-2.5 w-2.5 text-[#854D0E]" />
                                   {p.awardLabel}
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-[#858B93] truncate max-w-[220px]" title={p.email}>
+                            <span className="text-[11px] text-[#5B6475] truncate max-w-[220px]" title={p.email}>
                               {p.email}
                             </span>
                           </div>
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 font-mono text-[11px] tabular-nums tracking-tight text-[#777E86] whitespace-nowrap font-medium">
+                      <td className="px-4 py-3.5 font-mono text-[11px] tabular-nums tracking-tight text-[#334155] whitespace-nowrap font-semibold">
                         <div className="flex items-center gap-1.5">
                           <span className="select-all">{p.registrationId}</span>
                           <button
                             type="button"
                             onClick={(e) => handleCopyId(p.registrationId, e)}
-                            className="text-[#858B93] hover:text-[#17191C] p-1 rounded hover:bg-[#EAECEF] transition-colors"
+                            className="text-[#5B6475] hover:text-[#172033] p-1 rounded-md hover:bg-[#F5EFE0] transition-colors"
                             aria-label={`Copy ${p.registrationId}`}
                           >
                             {copiedId === p.registrationId ? (
-                              <Check className="h-3 w-3 text-[#17191C]" />
+                              <Check className="h-3 w-3 text-[#43A66B]" />
                             ) : (
                               <Copy className="h-3 w-3" />
                             )}
@@ -513,60 +530,67 @@ export default function ParticipantsClient({
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 text-[12px] font-medium text-[#17191C] max-w-[180px] truncate">
-                        {p.eventTitle}
+                      <td className="px-4 py-3.5 text-[12px] font-bold text-[#172033] max-w-[200px]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`h-4 w-1 rounded-full shrink-0 ${p.status === "cancelled" ? "bg-[#F04438]" : "bg-[#1769E8]"}`} aria-hidden="true" />
+                          <span className="truncate">{p.eventTitle}</span>
+                        </div>
                       </td>
 
-                      <td className="px-4 py-3 text-[12px] text-[#858B93]">
+                      <td className="px-4 py-3.5 text-[12px] font-medium text-[#5B6475]">
                         {p.department || "General"}
                       </td>
 
-                      <td className="px-4 py-3 text-[#858B93]">
+                      <td className="px-4 py-3.5">
                         {p.teamName ? (
-                          <span className="rounded-md bg-[#F6F7F8] border border-[#E5E7E9] px-2 py-0.5 text-[11px] font-medium text-[#17191C]">
+                          <span className="inline-flex items-center rounded-full bg-white border border-[#E6DEC8] px-3 py-1 text-[11px] font-bold text-[#172033] shadow-[0_1px_1px_rgba(23,32,51,0.03)]">
                             {p.teamName}
                           </span>
                         ) : (
-                          <span className="text-[#A4A9AF] italic text-xs">Individual</span>
+                          <span className="text-[#7A8394] text-xs font-medium">—</span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3.5">
                         {p.status === "cancelled" ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-800 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-md">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B91C1C] bg-[#FEE2E2] px-3 py-1 rounded-full">
                             Cancelled
                           </span>
                         ) : isCheckedIn ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
-                            <CheckCircle2 className="h-3 w-3 text-emerald-700" />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#166534] bg-[#DCFCE7] px-3 py-1 rounded-full">
+                            <CheckCircle2 className="h-3 w-3 text-[#166534]" />
                             Checked In
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#777E86] bg-[#F6F7F8] border border-[#E5E7E9] px-2 py-0.5 rounded-md">
-                            <Clock className="h-3 w-3 text-[#A4A9AF]" />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#854D0E] bg-[#FEF08A] px-3 py-1 rounded-full">
+                            <Clock className="h-3 w-3 text-[#854D0E]" />
                             Pending
                           </span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-right pr-6">
-                        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-4 py-3.5 text-right pr-6">
+                        <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleSelectParticipant(p)}
-                            className="h-7 w-7 p-0 rounded-lg text-[#858B93] hover:text-[#34383D] hover:bg-[#F6F7F8]"
+                            className="h-8 w-8 p-0 rounded-full text-[#5B6475] hover:text-[#172033] hover:bg-[#F5EFE0]"
                             aria-label="Inspect pass"
                           >
-                            <Eye className="h-3.5 w-3.5" />
+                            <Eye className="h-4 w-4" />
                           </Button>
                           {p.status !== "cancelled" && (
                             <Button
-                              variant={isCheckedIn ? "outline" : "charcoal"}
+                              variant={isCheckedIn ? "outline" : "default"}
                               size="sm"
                               disabled={isUpdatingAttendance}
                               onClick={(e) => handleToggleCheckIn(p, e)}
-                              className="h-7 rounded-lg text-[11px] px-2.5 font-medium bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] hover:bg-[#D9DCE0]"
+                              className={
+                                isCheckedIn
+                                  ? "h-8 rounded-full text-xs px-3.5 font-bold bg-white text-[#172033] border border-[#E6DEC8] hover:bg-[#FAF5E8]"
+                                  : "h-8 rounded-full text-xs px-4 font-bold bg-[#172033] text-white hover:bg-[#24304A]"
+                              }
                             >
                               {isCheckedIn ? "Undo" : "Check In"}
                             </Button>

@@ -1002,14 +1002,14 @@ export default function StudioClient({
       )}
 
       {/* Studio Navigation & Mode Selector */}
-      <div className="flex items-center justify-between border-b border-[#E5E7E9]  pb-3 flex-wrap gap-3">
-        <div className="flex items-center gap-1.5 p-1 bg-[#F6F7F8]  rounded-xl border border-[#E5E7E9] ">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setEditorMode("customizer")}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
+            className={`px-4 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 ${
               editorMode === "customizer"
-                ? "bg-white  text-[#34383D]  shadow-sm"
-                : "text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3]"
+                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
+                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
             }`}
           >
             <Sliders className="h-3.5 w-3.5" />
@@ -1018,10 +1018,10 @@ export default function StudioClient({
 
           <button
             onClick={() => setEditorMode("visual")}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
+            className={`px-4 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 ${
               editorMode === "visual"
-                ? "bg-white  text-[#34383D]  shadow-sm"
-                : "text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3]"
+                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
+                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
             }`}
           >
             <Move className="h-3.5 w-3.5" />
@@ -1030,10 +1030,10 @@ export default function StudioClient({
 
           <button
             onClick={() => setEditorMode("preview")}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
+            className={`px-4 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 ${
               editorMode === "preview"
-                ? "bg-white  text-[#34383D]  shadow-sm"
-                : "text-[#858B93]  hover:text-[#34383D] dark:hover:text-[#F1F2F3]"
+                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
+                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033] hover:border-[#D4C9AC]"
             }`}
           >
             <Eye className="h-3.5 w-3.5" />
@@ -1045,14 +1045,14 @@ export default function StudioClient({
         <div className="flex flex-wrap items-center gap-2">
           {initialEvents.length > 0 && (
             <div className="flex items-center gap-1.5">
-              <span className="text-xs text-[#656B73] dark:text-[#9CA3AF] font-medium hidden sm:inline">
+              <span className="text-xs text-[#5B6475] font-semibold hidden sm:inline">
                 Event Preview:
               </span>
               <select
                 aria-label="Preview with live event data"
                 value={contextEventId}
                 onChange={(e) => handleSelectContextEvent(e.target.value)}
-                className="text-xs font-semibold bg-white dark:bg-[#1B1E21] border border-[#E5E7E9] dark:border-[#30353A] rounded-xl px-2.5 py-1.5 text-[#17191C] dark:text-[#F1F2F3] max-w-[180px]"
+                className="text-xs font-bold bg-white border border-[#E6DEC8] rounded-full px-3.5 py-2 text-[#172033] max-w-[180px] focus:outline-none focus:border-[#1769E8]"
               >
                 {initialEvents.map((ev) => (
                   <option key={ev.id} value={ev.id}>
@@ -1064,17 +1064,17 @@ export default function StudioClient({
                 type="button"
                 disabled={isMatchingPalette}
                 onClick={handleMatchEventPosterPalette}
-                className="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border border-[#E5E7E9] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] text-[#17191C] dark:text-[#F1F2F3] hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] transition-colors flex items-center gap-1 disabled:opacity-50"
+                className="text-xs font-bold px-3.5 py-2 rounded-full border border-[#E6DEC8] bg-white text-[#172033] hover:bg-[#FFF9EF] transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 title="Extract palette from selected event poster"
               >
-                <Sparkles className="h-3 w-3 text-amber-500" />
+                <Sparkles className="h-3.5 w-3.5 text-[#FFD600]" />
                 <span>{isMatchingPalette ? "Matching..." : "Match Poster"}</span>
               </button>
             </div>
           )}
 
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-[#656B73] dark:text-[#9CA3AF] font-medium hidden sm:inline">
+            <span className="text-xs text-[#5B6475] font-semibold hidden sm:inline">
               Preset:
             </span>
             <select

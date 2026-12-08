@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Copy,
   Check,
+  ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,23 @@ interface EventsDirectoryClientProps {
   initialEvents: EventItem[];
   initialError?: string | null;
   isPreview: boolean;
+}
+
+const REFERENCE_EVENT_THUMBNAILS: Record<string, string> = {
+  "demo event": "/images/events/event-demo-1.jpg",
+  "demo 2": "/images/events/event-demo-2.jpg",
+  "sketch": "/images/events/event-sketch.jpg",
+  "qa solo ui workshop 2026": "/images/events/event-qa-solo-ui.jpg",
+  "launch qa solo 2026": "/images/events/event-launch-qa-solo.jpg",
+  "launch qa team hack 2026": "/images/events/event-launch-qa-team.jpg",
+};
+
+function resolveEventCardThumbnail(event: EventItem): string {
+  const key = (event.title || "").trim().toLowerCase();
+  if (REFERENCE_EVENT_THUMBNAILS[key]) {
+    return REFERENCE_EVENT_THUMBNAILS[key];
+  }
+  return event.directoryImage || event.posterUrl || event.heroImage || "/images/events/event-demo-1.jpg";
 }
 
 const CATEGORIES = [
@@ -312,14 +330,13 @@ export default function EventsDirectoryClient({
                   className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)] transition-all duration-150 hover:border-[#D4C9AC] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,32,51,0.07)] motion-reduce:transition-none motion-reduce:transform-none"
                 >
                   {/* Poster / Artwork Header */}
-                  <div className="relative h-44 w-full overflow-hidden bg-[#FAF5E8]">
+                  <div className="relative h-44 w-full overflow-hidden bg-[#FFF9EF]">
                     <img
-                      src={event.directoryImage || event.posterUrl || event.heroImage || "/sketch-logo.png"}
+                      src={resolveEventCardThumbnail(event)}
                       alt={event.title}
                       style={{ objectPosition: event.directoryImageFocalPoint || event.focalPoint || "center center" }}
                       className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#172033]/55 via-transparent to-transparent" />
 
                     <div className="absolute top-3 left-3 flex gap-2">
                       <span className="rounded-full bg-[#172033] px-3 py-1 text-[10.5px] font-bold text-white shadow-xs">
@@ -417,11 +434,12 @@ export default function EventsDirectoryClient({
 
                     <Link href={`/events/${event.id}`}>
                       <Button
-                        variant="outline"
+                        variant="default"
                         size="sm"
-                        className="h-7 rounded-lg border-[#E5E7E9] px-3 text-xs font-semibold text-[#34383D] bg-white hover:bg-[#EAECEF]"
+                        className="h-8 rounded-xl bg-[#172033] text-white hover:bg-[#24304A] px-3.5 text-xs font-bold gap-1 shadow-xs"
                       >
-                        Manage
+                        <span>Manage</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </Button>
                     </Link>
                   </div>

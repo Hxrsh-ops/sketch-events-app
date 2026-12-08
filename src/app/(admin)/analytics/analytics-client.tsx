@@ -180,33 +180,34 @@ export default function AnalyticsClient({
       </div>
 
       {/* Department Engagement Breakdown */}
-      <div className="rounded-xl border border-[#E5E7E9] bg-white p-6 shadow-xs">
-        <div className="flex items-center justify-between border-b border-[#E5E7E9] pb-3 mb-4">
+      <div className="rounded-2xl border border-[#E6DEC8] bg-white p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
+        <div className="flex items-center justify-between border-b border-[#F1ECE0] pb-3.5 mb-5">
           <div>
-            <h3 className="text-sm font-semibold text-[#34383D] flex items-center gap-2">
-              <PieChart className="h-4 w-4 text-[#777E86]" />
+            <h3 className="text-base font-extrabold text-[#172033] flex items-center gap-2">
+              <PieChart className="h-4 w-4 text-[#172033]" />
               Department &amp; Academic Affiliation Breakdown
             </h3>
-            <p className="text-xs text-[#858B93]">
+            <p className="text-xs text-[#5B6475] mt-0.5">
               Participant representation across academic departments.
             </p>
           </div>
-          <span className="text-xs text-[#858B93] font-mono">
+          <span className="rounded-full border border-[#E6DEC8] bg-[#FFF9EF] px-3 py-1 text-xs font-bold text-[#172033]">
             {Object.keys(deptCounts).length} departments
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {Object.entries(deptCounts).map(([dept, count]) => {
+          {Object.entries(deptCounts).map(([dept, count], idx) => {
             const pct = Math.round((count / totalRegistered) * 100) || 0;
+            const barColors = ["bg-[#F04438]", "bg-[#FFD600]", "bg-[#1769E8]", "bg-[#43A66B]"];
             return (
-              <div key={dept} className="rounded-lg border border-[#E5E7E9] bg-[#F6F7F8] p-3.5 space-y-2">
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-[#34383D] truncate">{dept}</span>
-                  <span className="font-mono text-[#858B93]">{count} ({pct}%)</span>
+              <div key={dept} className="rounded-xl border border-[#E6DEC8] bg-[#FFFDF8] p-4 space-y-2.5">
+                <div className="flex justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#172033] truncate">{dept}</span>
+                  <span className="font-bold text-[#172033] tabular-nums shrink-0">{count} ({pct}%)</span>
                 </div>
-                <div className="h-1.5 w-full bg-[#EAECEF] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#34383D] rounded-full" style={{ width: `${pct}%` }} />
+                <div className="h-2.5 w-full bg-[#F1ECE0] rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full ${barColors[idx % barColors.length]}`} style={{ width: `${Math.max(pct, 5)}%` }} />
                 </div>
               </div>
             );

@@ -311,57 +311,76 @@ export default function TeamsClient({
                       </div>
                       <span className="text-xs text-[#858B93] ">{team.eventTitle}</span>
                     </div>
-                    <Badge
-                      variant={isFull ? "default" : "secondary"}
-                      className="text-[10px] font-bold uppercase"
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
+                        isFull
+                          ? "bg-[#BBF7D0] text-[#166534]"
+                          : team.memberCount >= 2
+                          ? "bg-[#FEF08A] text-[#854D0E]"
+                          : "bg-[#EDE9FE] text-[#5B21B6]"
+                      }`}
                     >
                       {isFull ? "Full Roster" : `${team.memberCount}/${team.maxMembers} Slots`}
-                    </Badge>
+                    </span>
                   </div>
 
                   {/* Roster Capacity Progress Bar */}
-                  <div className="mt-3">
-                    <div className="flex justify-between text-[11px] text-[#858B93]  mb-1">
+                  <div className="mt-4">
+                    <div className="flex justify-between text-xs font-medium text-[#5B6475] mb-1.5">
                       <span>Roster Capacity</span>
-                      <span>{team.memberCount} of {team.maxMembers}</span>
+                      <span className="font-bold text-[#172033] tabular-nums">{team.memberCount} of {team.maxMembers}</span>
                     </div>
-                    <div className="h-1.5 w-full bg-[#EAECEF]  rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-[#F1ECE0] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#25292F] dark:bg-[#E8EAED] rounded-full"
+                        className={`h-full rounded-full transition-all ${
+                          isFull
+                            ? "bg-[#1769E8]"
+                            : team.memberCount >= 2
+                            ? "bg-[#FFD600]"
+                            : "bg-[#1769E8]"
+                        }`}
                         style={{ width: `${Math.min(100, (team.memberCount / Math.max(1, team.maxMembers)) * 100)}%` }}
                       />
                     </div>
                   </div>
 
-                  <div className="mt-4 space-y-2 border-t border-[#F4F5F6]  pt-3 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#858B93]  flex items-center gap-1.5">
+                  <div className="mt-4 space-y-2 border-t border-[#F1ECE0] pt-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#5B6475] font-medium flex items-center gap-1.5">
                         <Shield className="h-3.5 w-3.5" /> Captain
                       </span>
-                      <span className="font-semibold text-[#34383D] ">{team.captainName}</span>
+                      <span className="font-bold text-[#172033] truncate">{team.captainName}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#858B93]  flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#5B6475] font-medium flex items-center gap-1.5">
                         <Mail className="h-3.5 w-3.5" /> Email
                       </span>
-                      <span className="text-[#858B93]  truncate max-w-[170px]">{team.captainEmail}</span>
+                      <span className="text-[#334155] font-medium truncate max-w-[180px]">{team.captainEmail}</span>
                     </div>
                   </div>
 
-                  {/* Member Avatars preview */}
-                  <div className="mt-4 pt-3 border-t border-[#F4F5F6]  flex items-center justify-between">
-                    <div className="flex -space-x-1.5 overflow-hidden">
-                      {members.map((m, idx) => (
-                        <div
-                          key={`${m.email}-${idx}`}
-                          title={m.name}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#25292F] dark:bg-[#30353A] text-[9px] font-bold text-white  ring-2 ring-white dark:ring-[#1B1E21]"
-                        >
-                          {m.name.charAt(0)}
-                        </div>
-                      ))}
+                  {/* Member Avatars preview & Inspect Roster Pill */}
+                  <div className="mt-4 pt-3.5 border-t border-[#F1ECE0] flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 overflow-hidden">
+                      {members.slice(0, 4).map((m, idx) => {
+                        const tones = [
+                          "bg-[#DBEAFE] text-[#1E40AF]",
+                          "bg-[#EDE9FE] text-[#5B21B6]",
+                          "bg-[#FEE2E2] text-[#B91C1C]",
+                          "bg-[#FEF08A] text-[#854D0E]",
+                        ];
+                        return (
+                          <div
+                            key={`${m.email}-${idx}`}
+                            title={m.name}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${tones[idx % tones.length]}`}
+                          >
+                            {m.name.charAt(0).toUpperCase()}
+                          </div>
+                        );
+                      })}
                     </div>
-                    <span className="text-[11px] text-[#858B93]  flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#E6DEC8] bg-white px-3.5 py-1.5 text-xs font-bold text-[#172033] group-hover:bg-[#172033] group-hover:text-white group-hover:border-[#172033] transition-colors">
                       Inspect Roster
                       <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </span>

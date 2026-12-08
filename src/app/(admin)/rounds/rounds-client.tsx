@@ -407,23 +407,69 @@ export default function RoundsClient({
         </div>
       ) : (
         /* Multi-Stage Progression Pipeline */
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#E5E7E9]  pb-4">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#858B93] ">
-                Active Competition Pipeline
+        <div className="space-y-5">
+          {/* Active Competition Pipeline Timeline Card */}
+          <div className="rounded-2xl border border-[#E6DEC8] bg-white p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#5B6475]">
+                  Active Competition Pipeline
+                </span>
+                <div className="flex items-center gap-2.5 mt-1">
+                  <h2 className="text-lg font-extrabold text-[#172033]">
+                    {selectedEvent?.title} — {eventRounds.length}-Stage Progression
+                  </h2>
+                  <span className="h-1 w-7 rounded-full bg-[#F04438]" aria-hidden="true" />
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] text-[#166534] border border-[#43A66B]/30 px-3.5 py-1 text-xs font-bold">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#166534]" />
+                {eventRounds.filter((r) => r.status === "completed").length} of {eventRounds.length} Completed
               </span>
-              <h2 className="text-base font-bold text-[#34383D] ">
-                {selectedEvent?.title} — {eventRounds.length}-Stage Progression
-              </h2>
             </div>
-            <Badge variant="secondary" className="text-xs">
-              {eventRounds.filter((r) => r.status === "completed").length} of {eventRounds.length} Completed
-            </Badge>
+
+            {/* Visual Horizontal Progression Track */}
+            <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2">
+              {eventRounds.map((rnd) => {
+                const done = rnd.status === "completed";
+                const live = rnd.status === "in_progress";
+                return (
+                  <div key={`track-${rnd.id}`} className="flex items-center flex-1 min-w-[140px]">
+                    <div className="flex flex-col items-center shrink-0">
+                      <div
+                        className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold border-2 ${
+                          done
+                            ? "bg-[#172033] text-white border-[#43A66B]"
+                            : live
+                            ? "bg-[#FFD600] text-[#172033] border-[#E5C200]"
+                            : "bg-[#FFF9EF] text-[#5B6475] border-[#E6DEC8]"
+                        }`}
+                      >
+                        {done ? <CheckCircle2 className="h-4 w-4 text-[#43A66B]" /> : rnd.order}
+                      </div>
+                      <span className={`mt-1.5 text-[11px] font-bold truncate max-w-[130px] ${done ? "text-[#166534]" : "text-[#172033]"}`}>
+                        {rnd.name}
+                      </span>
+                    </div>
+                    <div
+                      className={`h-2 flex-1 mx-2 rounded-full ${
+                        done ? "bg-[#43A66B]" : live ? "bg-[#FFD600]" : "bg-[#EFE8D8]"
+                      }`}
+                    />
+                  </div>
+                );
+              })}
+              <div className="flex flex-col items-center shrink-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#43A66B] bg-[#DCFCE7] text-[#166534] text-xs font-extrabold">
+                  ★
+                </div>
+                <span className="mt-1.5 text-[11px] font-bold text-[#5B6475]">Final</span>
+              </div>
+            </div>
           </div>
 
-          {/* Cards Grid */}
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {/* Stage Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {eventRounds.map((round, index) => {
               const isCompleted = round.status === "completed";
               const isActive = round.status === "in_progress";
@@ -431,16 +477,24 @@ export default function RoundsClient({
               return (
                 <div
                   key={round.id}
-                  className={`rounded-xl border p-5 flex flex-col justify-between transition-all duration-200 ${
+                  className={`relative overflow-hidden rounded-2xl border p-5 flex flex-col justify-between transition-all duration-200 ${
                     isActive
-                      ? "border-[#25292F] dark:border-[#E8EAED] bg-[#F9FAFB]  ring-1 ring-[#25292F] dark:ring-[#E8EAED]"
-                      : "border-[#E5E7E9]  bg-white"
+                      ? "border-[#1769E8] bg-white ring-1 ring-[#1769E8]/20 shadow-sm"
+                      : "border-[#E6DEC8] bg-white shadow-[0_1px_3px_rgba(23,32,51,0.04)]"
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25292F] dark:bg-[#30353A] text-white  text-xs font-bold">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold ${
+                            isCompleted
+                              ? "bg-[#43A66B] text-white"
+                              : isActive
+                              ? "bg-[#FFD600] text-[#172033]"
+                              : "bg-[#172033] text-white"
+                          }`}
+                        >
                           {round.order}
                         </span>
                         {/* Reordering Controls */}
@@ -450,7 +504,7 @@ export default function RoundsClient({
                             disabled={index === 0 || isSubmitting}
                             onClick={() => handleMoveStage(round, "up")}
                             title="Move up"
-                            className="p-1 rounded text-[#858B93] hover:text-[#34383D] dark:hover:text-white disabled:opacity-30"
+                            className="p-1 rounded text-[#5B6475] hover:text-[#172033] disabled:opacity-30"
                           >
                             <ArrowUp className="h-3 w-3" />
                           </button>
@@ -459,24 +513,27 @@ export default function RoundsClient({
                             disabled={index === eventRounds.length - 1 || isSubmitting}
                             onClick={() => handleMoveStage(round, "down")}
                             title="Move down"
-                            className="p-1 rounded text-[#858B93] hover:text-[#34383D] dark:hover:text-white disabled:opacity-30"
+                            className="p-1 rounded text-[#5B6475] hover:text-[#172033] disabled:opacity-30"
                           >
                             <ArrowDown className="h-3 w-3" />
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant={isCompleted ? "secondary" : isActive ? "default" : "outline"}
-                          className="text-[9px] uppercase font-bold"
-                        >
-                          {round.status.replace("_", " ")}
-                        </Badge>
-                      </div>
+                      <span
+                        className={`rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider border ${
+                          isCompleted
+                            ? "bg-[#DCFCE7] text-[#166534] border-[#43A66B]/40"
+                            : isActive
+                            ? "bg-[#FEF08A] text-[#854D0E] border-[#E5C200]"
+                            : "bg-[#F5EFE0] text-[#5B6475] border-[#E6DEC8]"
+                        }`}
+                      >
+                        {round.status.replace("_", " ")}
+                      </span>
                     </div>
 
-                    <h3 className="mt-3 text-sm font-bold text-[#34383D] ">
+                    <h3 className="mt-3.5 text-base font-extrabold text-[#172033]">
                       {round.name}
                     </h3>
 

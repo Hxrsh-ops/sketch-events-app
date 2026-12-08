@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import { ModuleHeroBanner, KpiMetricCard } from "@/components/theme/memphis-ui";
 import { SlideOver } from "@/components/ui/slide-over";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
 import { ParticipantQrCode } from "@/components/ticket/participant-qr-code";
@@ -824,93 +824,52 @@ export default function AttendanceClient({
       )}
 
       {/* Operational Attendance Metrics Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        {/* Metric 1: Total Expected */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#858B93] ">Total Expected</span>
-            <Users className="h-4 w-4 text-[#858B93] " />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#34383D] ">
-              {totalEligible}
-            </span>
-            <span className="text-xs text-[#858B93] ">Registered</span>
-          </div>
-          {selectedEvent ? (
-            <p className="mt-1 text-[11px] text-[#858B93]  truncate">{selectedEvent.title}</p>
-          ) : (
-            <p className="mt-1 text-[11px] text-[#858B93]  italic">No event selected</p>
-          )}
-        </div>
-
-        {/* Metric 2: Checked In */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#858B93] ">Checked In</span>
-            <UserCheck className="h-4 w-4 text-[#34383D] " />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#34383D] ">
-              {checkedInCount}
-            </span>
-            <span className="text-xs font-medium text-[#858B93] ">passes</span>
-          </div>
-          <p className="mt-1 text-[11px] text-[#858B93] ">
-            Verified at terminal
-          </p>
-        </div>
-
-        {/* Metric 3: Remaining */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#858B93] ">Pending Arrival</span>
-            <Clock className="h-4 w-4 text-[#858B93] " />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#34383D] ">
-              {remainingCount}
-            </span>
-            <span className="text-xs text-[#858B93] ">remaining</span>
-          </div>
-          <p className="mt-1 text-[11px] text-[#858B93] ">Awaiting scan / lookup</p>
-        </div>
-
-        {/* Metric 4: Turnout Rate */}
-        <div className="rounded-xl border border-[#E5E7E9]  bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#858B93] ">Attendance Rate</span>
-            <ShieldCheck className="h-4 w-4 text-[#34383D] " />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#34383D] ">
-              {attendanceRate}%
-            </span>
-            <span className="text-xs text-[#858B93] ">turnout</span>
-          </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#EAECEF] ">
-            <div
-              className="h-full bg-[#25292F] dark:bg-[#E8EAED] transition-all duration-500 rounded-full"
-              style={{ width: `${attendanceRate}%` }}
-            />
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiMetricCard
+          label="Total Expected"
+          value={totalEligible}
+          subtitle={selectedEvent ? `Registered · ${selectedEvent.title}` : "No event selected"}
+          icon={Users}
+          tone="lavender"
+        />
+        <KpiMetricCard
+          label="Checked In"
+          value={checkedInCount}
+          subtitle="passes · Verified at terminal"
+          icon={UserCheck}
+          tone="mint"
+        />
+        <KpiMetricCard
+          label="Pending Arrival"
+          value={remainingCount}
+          subtitle="remaining · Waiting for check-in"
+          icon={Clock}
+          tone="coral"
+        />
+        <KpiMetricCard
+          label="Attendance Rate"
+          value={`${attendanceRate}%`}
+          subtitle="turnout"
+          icon={ShieldCheck}
+          tone="sunburst"
+          progressPercent={attendanceRate}
+        />
       </div>
 
       {/* Main Split Interface */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Camera Scanner & Verification Outcome (7 cols) */}
+        {/* Left Column: Camera Scanner & Verification Outcome */}
         <div className="lg:col-span-6 flex flex-col space-y-6">
           {/* Scanner Card */}
-          <div className="rounded-xl border border-[#E5E7E9]  bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E5E7E9] ">
+          <div className="rounded-2xl border border-[#E6DEC8] bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)] flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#F1ECE0]">
               <div>
-                <h2 className="text-base font-bold text-[#34383D]  flex items-center gap-2">
-                  <Camera className="h-4 w-4" />
+                <h2 className="text-base font-extrabold text-[#172033] flex items-center gap-2">
+                  <Camera className="h-4 w-4 text-[#172033]" />
                   Camera QR Scanner
                 </h2>
-                <p className="text-xs text-[#858B93] ">
-                  Point device camera at participant mobile pass or printed QR badge.
+                <p className="text-xs text-[#5B6475] mt-0.5">
+                  Run a live camera scan to check in participant passes or printed QR badges.
                 </p>
               </div>
 

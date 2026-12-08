@@ -115,19 +115,19 @@ export function RegistrationAnalytics({
   const totalInSeries = activeSeries.reduce((acc, curr) => acc + curr.count, 0);
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-[#E5E7E9] bg-white p-5 shadow-xs">
+    <div className="flex h-full flex-col justify-between rounded-2xl border border-[#E6DEC8] bg-white p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
       {/* Header with Title and Mode Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-[#34383D]">
+            <h3 className="text-base font-extrabold text-[#172033]">
               Registration Trends
             </h3>
-            <span className="rounded-md bg-[#F6F7F8] border border-[#E5E7E9] px-2 py-0.5 text-[10px] font-medium text-[#858B93]">
+            <span className="rounded-full bg-[#FEF08A] px-2.5 py-0.5 text-[10px] font-bold text-[#854D0E]">
               {isPreview ? "Preview Data" : "Live Trajectory"}
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-[#858B93]">
+          <p className="mt-0.5 text-xs text-[#5B6475] font-medium">
             {totalInSeries.toLocaleString()} total{" "}
             {activeTab === "registrations" ? "registrations" : "check-ins"}{" "}
             across 7 days
@@ -135,37 +135,37 @@ export function RegistrationAnalytics({
         </div>
 
         {/* Compact Tab Switcher */}
-        <div className="flex items-center rounded-lg bg-[#F6F7F8] p-0.5 border border-[#E5E7E9] self-start sm:self-auto select-none">
+        <div className="flex items-center gap-1.5 self-start sm:self-auto select-none">
           <button
             type="button"
             onClick={() => setActiveTab("registrations")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#858B93] ${
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
               activeTab === "registrations"
-                ? "bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] shadow-xs"
-                : "text-[#858B93] hover:text-[#34383D]"
+                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
+                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033]"
             }`}
           >
-            <Users className="h-3 w-3" />
+            <Users className="h-3.5 w-3.5" />
             <span>Registrations</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("checkins")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#858B93] ${
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
               activeTab === "checkins"
-                ? "bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] shadow-xs"
-                : "text-[#858B93] hover:text-[#34383D]"
+                ? "bg-[#FFD600] text-[#172033] border border-[#E5C200] shadow-xs"
+                : "bg-white border border-[#E6DEC8] text-[#5B6475] hover:text-[#172033]"
             }`}
           >
-            <QrCode className="h-3 w-3" />
+            <QrCode className="h-3.5 w-3.5" />
             <span>Check-ins</span>
           </button>
         </div>
       </div>
 
-      {/* Proportional Monochrome Pill Bar Chart */}
-      <div className="mt-5">
-        <div className="relative flex h-32 items-end justify-between gap-2 border-b border-[#E5E7E9] pb-2 px-2 sm:px-4">
+      {/* Cobalt Bar Chart */}
+      <div className="mt-6">
+        <div className="relative flex h-44 items-end justify-between gap-3 border-b border-[#EAE2D3] pb-2 px-2 sm:px-4">
           {activeSeries.map((bar, idx) => (
             <div
               key={`${activeTab}-${bar.day}`}
@@ -178,26 +178,26 @@ export function RegistrationAnalytics({
               onMouseLeave={() => setHoveredIdx(null)}
               onFocus={() => setHoveredIdx(idx)}
               onBlur={() => setHoveredIdx(null)}
-              className="group relative flex flex-1 flex-col items-center justify-end h-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#858B93] rounded-t-md"
+              className="group relative flex flex-1 flex-col items-center justify-end h-full focus-visible:outline-none rounded-t-md"
             >
               {/* Tooltip on hover/focus */}
               {hoveredIdx === idx && (
-                <div className="absolute -top-8 z-20 whitespace-nowrap rounded-md bg-[#34383D] px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-xs pointer-events-none select-none">
+                <div className="absolute -top-8 z-20 whitespace-nowrap rounded-full bg-[#172033] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm pointer-events-none select-none">
                   {bar.count}{" "}
                   {activeTab === "registrations" ? "registered" : "checked in"}
                 </div>
               )}
 
-              {/* Pill Shaped Bar */}
+              {/* Cobalt Rounded Bar */}
               <div
                 style={{ height: `${bar.heightPercent}%` }}
-                className={`w-full max-w-[24px] rounded-t-md transition-all duration-200 cursor-pointer ${
+                className={`w-full max-w-[34px] rounded-t-lg transition-all duration-200 cursor-pointer ${
                   bar.isPeak
-                    ? "bg-[#34383D]"
-                    : "bg-[#E5E7E9] hover:bg-[#858B93]"
+                    ? "bg-[#1769E8]"
+                    : "bg-[#1769E8]/85 hover:bg-[#1769E8]"
                 } ${
                   hoveredIdx === idx
-                    ? "ring-2 ring-[#34383D]/20"
+                    ? "ring-2 ring-[#1769E8]/30"
                     : ""
                 }`}
               />
@@ -206,14 +206,14 @@ export function RegistrationAnalytics({
         </div>
 
         {/* Day Labels below the baseline */}
-        <div className="flex items-center justify-between gap-2 px-2 sm:px-4 pt-2">
+        <div className="flex items-center justify-between gap-3 px-2 sm:px-4 pt-2.5">
           {activeSeries.map((bar, idx) => (
             <div key={`label-${bar.day}`} className="flex-1 text-center">
               <span
-                className={`text-[11px] font-medium transition-colors ${
+                className={`text-xs font-bold transition-colors ${
                   hoveredIdx === idx
-                    ? "text-[#34383D] font-semibold"
-                    : "text-[#858B93]"
+                    ? "text-[#172033]"
+                    : "text-[#5B6475]"
                 }`}
               >
                 {bar.day}

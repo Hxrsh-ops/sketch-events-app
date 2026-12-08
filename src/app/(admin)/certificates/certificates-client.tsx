@@ -441,44 +441,58 @@ export default function CertificatesClient({
                   </td>
                 </tr>
               ) : (
-                filteredCerts.map((cert) => (
+                filteredCerts.map((cert, idx) => {
+                  const avatarTones = [
+                    "bg-[#FEE2E2] text-[#B91C1C]",
+                    "bg-[#DBEAFE] text-[#1E40AF]",
+                    "bg-[#FEF08A] text-[#854D0E]",
+                    "bg-[#EDE9FE] text-[#5B21B6]",
+                    "bg-[#DCFCE7] text-[#166534]",
+                  ];
+                  const tone = avatarTones[idx % avatarTones.length];
+                  return (
                   <tr
                     key={cert.id}
                     onClick={() => setSelectedCert(cert)}
-                    className="group cursor-pointer hover:bg-[#F8F9FA] transition-colors"
+                    className="group cursor-pointer hover:bg-[#FFF9EF] transition-colors"
                   >
                     <td className="py-3.5 pl-6 pr-4">
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-[#34383D] group-hover:underline">
-                          {cert.recipientName}
-                        </span>
-                        <span className="text-[11px] text-[#858B93]">{cert.recipientEmail}</span>
+                      <div className="flex items-center gap-3">
+                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${tone}`}>
+                          {cert.recipientName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-[#172033] group-hover:underline">
+                            {cert.recipientName}
+                          </span>
+                          <span className="text-[11px] text-[#5B6475]">{cert.recipientEmail}</span>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-[11px] text-[#858B93]">
+                    <td className="px-4 py-3.5 font-mono text-[11px] font-semibold text-[#334155]">
                       {cert.certificateNumber}
                     </td>
-                    <td className="px-4 py-3.5 font-medium text-[#34383D]">
+                    <td className="px-4 py-3.5 font-bold text-[#172033]">
                       {cert.eventTitle}
                     </td>
-                    <td className="px-4 py-3.5 text-[#858B93]">
+                    <td className="px-4 py-3.5 text-[#5B6475] font-medium">
                       {formatDate(cert.issuedAt)}
                     </td>
                     <td className="px-4 py-3.5">
                       {cert.certificateType === "winner" ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md">
-                          <Trophy className="h-3 w-3 text-amber-600" />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#854D0E] bg-[#FEF08A] px-3 py-1 rounded-full">
+                          <Trophy className="h-3 w-3 text-[#854D0E]" />
                           {cert.awardTitle || "Winner"}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#34383D] bg-[#E3E5E8] border border-[#E5E7E9] px-2.5 py-0.5 rounded-md">
-                          <CheckCircle2 className="h-3 w-3 text-[#777E86]" />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5B21B6] bg-[#EDE9FE] px-3 py-1 rounded-full">
+                          <Users className="h-3 w-3 text-[#5B21B6]" />
                           Participation
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-right pr-6">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-2">
                         <Button
                           variant="outline"
                           size="sm"
@@ -486,9 +500,9 @@ export default function CertificatesClient({
                             e.stopPropagation();
                             setSelectedCert(cert);
                           }}
-                          className="h-7 rounded-lg border-[#E5E7E9] px-2.5 text-[11px] font-medium text-[#34383D] hover:bg-[#F6F7F8] gap-1"
+                          className="h-8 rounded-full border-[#E6DEC8] bg-white px-3 text-xs font-bold text-[#172033] hover:bg-[#FAF5E8] gap-1"
                         >
-                          <Eye className="h-3 w-3 text-[#777E86]" />
+                          <Eye className="h-3.5 w-3.5 text-[#5B6475]" />
                           <span>Preview</span>
                         </Button>
                         <Button
@@ -499,15 +513,16 @@ export default function CertificatesClient({
                             handleDownloadCertSvg(cert);
                           }}
                           title="Download personalized SVG vector matching template design"
-                          className="h-7 rounded-lg border-[#E5E7E9] px-2 text-[11px] font-medium text-[#34383D] hover:bg-[#F6F7F8] gap-1"
+                          className="h-8 rounded-full border-[#E6DEC8] bg-white px-3 text-xs font-bold text-[#172033] hover:bg-[#FAF5E8] gap-1"
                         >
-                          <Download className="h-3 w-3 text-[#777E86]" />
+                          <Download className="h-3.5 w-3.5 text-[#5B6475]" />
                           <span>SVG</span>
                         </Button>
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
