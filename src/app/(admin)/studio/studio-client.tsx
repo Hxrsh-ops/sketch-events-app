@@ -654,7 +654,11 @@ export default function StudioClient({
       }
 
       if (!versionToAssign) {
-        versionToAssign = "88888888-8888-8888-8888-888888880001";
+        setFeedback({
+          type: "error",
+          text: pubRes.message || "Unable to publish or resolve a template version to assign.",
+        });
+        return;
       }
 
       const res = await assignEventTemplateAction({
@@ -709,7 +713,14 @@ export default function StudioClient({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ticket-template-test.svg`;
+      const currentTemplate = templates.find((t) => t.id === selectedTemplateId);
+      const rawName = currentTemplate?.slug || currentTemplate?.name || "ticket-template";
+      const safeSlug =
+        rawName
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "ticket-template";
+      a.download = `${safeSlug}.svg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

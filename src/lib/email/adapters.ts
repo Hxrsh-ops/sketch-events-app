@@ -42,7 +42,7 @@ export class ResendEmailAdapter implements EmailProviderAdapter {
       const toField = sanitizedToName ? `${sanitizedToName} <${options.to}>` : options.to;
 
       let htmlContent = options.html;
-      const attachments: Array<{ filename: string; content: string }> = [];
+      const attachments: Array<{ filename: string; content: string; content_id?: string }> = [];
 
       if (options.attachments && options.attachments.length > 0) {
         for (const att of options.attachments) {
@@ -64,6 +64,7 @@ export class ResendEmailAdapter implements EmailProviderAdapter {
         attachments.push({
           filename: fileName,
           content: dataUrlMatch[3],
+          content_id: fileName,
         });
         htmlContent = htmlContent.replace(dataUrlMatch[1], `cid:${fileName}`);
       }

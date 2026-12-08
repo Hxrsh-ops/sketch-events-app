@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import QRCode from "qrcode";
 import { QrCode, Award, ShieldCheck } from "lucide-react";
 import { CertificateDesignData, CertificateElement } from "@/types/certificate-template";
+import { getAppEnv } from "@/lib/env";
 
 export interface UnifiedCertificateCardProps {
   design: CertificateDesignData;
@@ -38,7 +39,7 @@ export function UnifiedCertificateCard({
     const baseUrl =
       typeof window !== "undefined" && window.location.origin
         ? window.location.origin
-        : process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+        : getAppEnv().appUrl;
     const verifyUrl = `${baseUrl}/certificates/verify/${encodeURIComponent(certNumber)}`;
 
     let isMounted = true;
