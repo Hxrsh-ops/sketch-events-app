@@ -686,6 +686,29 @@ export class SketchRepository {
           return { success: true, message: "Registration is already cancelled." };
         }
         cancelledReg = rpcData;
+
+        // Ensure event registration_state flips from 'full' back to 'open' when a seat opens up
+        if (cancelledReg?.event_id) {
+          try {
+            const { data: evState } = await supabase
+              .from("events")
+              .select("registered_count, capacity, registration_state")
+              .eq("id", cancelledReg.event_id)
+              .maybeSingle();
+            if (
+              evState &&
+              evState.registration_state === "full" &&
+              (evState.registered_count || 0) < (evState.capacity || 0)
+            ) {
+              await supabase
+                .from("events")
+                .update({ registration_state: "open", updated_at: new Date().toISOString() })
+                .eq("id", cancelledReg.event_id);
+            }
+          } catch {
+            // Non-critical
+          }
+        }
       } else {
         useFallback = true;
       }
@@ -1540,6 +1563,16 @@ export class SketchRepository {
     const supabase: any = createAdminClient() || (await createClient());
     if (!supabase) {
       throw new Error("Database client is unavailable in production mode.");
+    }
+
+    // Unlink any protected outbox records first (safe when migration 00012 ON DELETE SET NULL is applied)
+    try {
+      await supabase
+        .from("communications_outbox")
+        .update({ event_id: null })
+        .eq("event_id", id);
+    } catch {
+      // Ignore if column is still NOT NULL before migration 00012
     }
 
     const { error } = await supabase

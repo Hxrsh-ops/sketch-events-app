@@ -244,7 +244,7 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
             <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
             <div className="leading-relaxed text-[11px]">
               <strong className="text-white block mb-0.5">Verified Official Admission Pass</strong>
-              Your admission QR code is linked to registration ID <strong className="text-amber-400 font-mono">{ticket.ticketNumber}</strong>. Present this screen or a printed copy directly at the admission desk for express check-in.
+              Your admission QR code is linked to pass ID <strong className="text-amber-400 font-mono">{ticket.ticketNumber}</strong>. Present this screen or a printed copy directly at the admission desk for express check-in.
             </div>
           </div>
         )}

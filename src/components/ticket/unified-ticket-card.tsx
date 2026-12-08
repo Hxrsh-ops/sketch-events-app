@@ -56,6 +56,7 @@ export function UnifiedTicketCard({
   const [imageFailed, setImageFailed] = useState(false);
   const outerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
 
   const canvasW = design.canvas.width || 800;
   const canvasH = design.canvas.height || 380;
@@ -63,6 +64,7 @@ export function UnifiedTicketCard({
   useEffect(() => {
     if (!outerRef.current) return;
     const updateScale = () => {
+      setIsDesktopViewport(window.innerWidth >= 768);
       const el = outerRef.current;
       if (!el) return;
       const availableW = el.clientWidth;
@@ -73,10 +75,16 @@ export function UnifiedTicketCard({
       }
     };
     updateScale();
-    if (typeof ResizeObserver === "undefined") return;
+    window.addEventListener("resize", updateScale);
+    if (typeof ResizeObserver === "undefined") {
+      return () => window.removeEventListener("resize", updateScale);
+    }
     const observer = new ResizeObserver(updateScale);
     observer.observe(outerRef.current);
-    return () => observer.disconnect();
+    return () => {
+      window.removeEventListener("resize", updateScale);
+      observer.disconnect();
+    };
   }, [canvasW]);
 
   // Position mapping to CSS background-position
@@ -172,7 +180,7 @@ export function UnifiedTicketCard({
     }
   };
 
-  const isScaledDesktop = (!responsive || (typeof window !== "undefined" && window.innerWidth >= 768)) && scale < 1;
+  const isScaledDesktop = (!responsive || isDesktopViewport) && scale < 1;
 
   return (
     <div

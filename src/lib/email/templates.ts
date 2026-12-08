@@ -45,8 +45,13 @@ export function renderTicketPassEmail(
         ? buildSignedQrUrl(canonicalQrPayload)
         : payload.qr_code_data_url || "";
 
-  const ticketFileName = `${payload.ticket_number || payload.registration_id}_pass.png`;
+  const ticketFileName = `${payload.ticket_number || payload.registration_id}_pass.pdf`;
   const passTypeLabel = payload.team_name ? `Team: ${payload.team_name}` : "Individual Entry";
+  const whatsappLink =
+    typeof (rawPayload as any)?.whatsapp_link === "string" &&
+    /^https?:\/\//i.test((rawPayload as any).whatsapp_link.trim())
+      ? (rawPayload as any).whatsapp_link.trim()
+      : "";
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -143,6 +148,18 @@ export function renderTicketPassEmail(
                   : ""
               }
 
+              ${
+                whatsappLink
+                  ? `<div style="margin-top:16px;padding:14px 16px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;text-align:center;">
+                      <div style="font-size:11px;font-weight:700;color:#166534;letter-spacing:0.04em;text-transform:uppercase;">Participants-Only WhatsApp Group</div>
+                      <p style="margin:4px 0 10px 0;font-size:12px;color:#15803D;line-height:1.4;">Join the official event WhatsApp group for live updates, room announcements, and coordination.</p>
+                      <a href="${escapeHtml(whatsappLink)}" style="display:inline-block;padding:8px 18px;background:#16A34A;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:600;border-radius:8px;">
+                        Join WhatsApp Group &rarr;
+                      </a>
+                    </div>`
+                  : ""
+              }
+
               <p style="margin:16px 0 0 0;font-size:11px;color:#6B7280;line-height:1.5;">
                 Your printable pass (${escapeHtml(ticketFileName)}) is attached to this email.
               </p>
@@ -168,7 +185,7 @@ ${payload.team_name ? `Team: ${payload.team_name}\n` : ""}Date & Time: ${formatt
 Venue: ${payload.venue}
 Registration ID: ${payload.registration_id}
 Credential ID: ${payload.qr_credential_id}
-${payload.live_ticket_url ? `Live Admission Pass: ${payload.live_ticket_url}\n` : ""}
+${payload.live_ticket_url ? `Live Admission Pass: ${payload.live_ticket_url}\n` : ""}${whatsappLink ? `Participants-Only WhatsApp Group: ${whatsappLink}\n` : ""}
 Present your QR code or Registration ID at the venue check-in desk.
 `;
 

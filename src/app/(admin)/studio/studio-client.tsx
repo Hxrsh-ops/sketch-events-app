@@ -384,31 +384,31 @@ export default function StudioClient({
 
   // Helper to get current text of an element (handles dynamic vs custom text)
   const getElementCurrentText = (el: CanvasElement): string => {
+    if (el.bindingKey && el.bindingKey !== "custom") {
+      switch (el.bindingKey) {
+        case "event_title":
+          return sampleData.eventTitle || el.sampleValue || el.text || "";
+        case "attendee_name":
+          return sampleData.attendeeName || el.sampleValue || el.text || "";
+        case "ticket_number":
+          return sampleData.ticketNumber || el.sampleValue || el.text || "";
+        case "venue":
+          return sampleData.venue || el.sampleValue || el.text || "";
+        case "team_name":
+          return sampleData.teamName || el.sampleValue || el.text || "";
+        case "category":
+          return sampleData.category || el.sampleValue || el.text || "";
+        case "status":
+          return sampleData.status || el.sampleValue || el.text || "";
+        default:
+          break;
+      }
+    }
     if (typeof el.sampleValue === "string") {
       return el.sampleValue;
     }
     if (typeof el.text === "string") {
       return el.text;
-    }
-    if (el.bindingKey && el.bindingKey !== "custom") {
-      switch (el.bindingKey) {
-        case "event_title":
-          return sampleData.eventTitle;
-        case "attendee_name":
-          return sampleData.attendeeName;
-        case "ticket_number":
-          return sampleData.ticketNumber;
-        case "venue":
-          return sampleData.venue;
-        case "team_name":
-          return sampleData.teamName || "";
-        case "category":
-          return sampleData.category;
-        case "status":
-          return sampleData.status;
-        default:
-          return "";
-      }
     }
     return "";
   };
@@ -1091,9 +1091,23 @@ export default function StudioClient({
               onChange={(e) => {
                 const v2Preset = TICKET_STUDIO_PRESETS.find((p) => p.id === e.target.value);
                 if (v2Preset) {
+                  const isLightPreset =
+                    evaluateContrast("#111315", v2Preset.design.theme.background).ratio >= 7;
                   updateDesign((prev) => ({
                     ...v2Preset.design,
-                    backgroundImage: prev.backgroundImage,
+                    backgroundImage: prev.backgroundImage
+                      ? isLightPreset
+                        ? {
+                            ...prev.backgroundImage,
+                            overlayColor: "#FFFFFF",
+                            overlayOpacity: Math.max(prev.backgroundImage.overlayOpacity ?? 0.65, 0.78),
+                          }
+                        : {
+                            ...prev.backgroundImage,
+                            overlayColor: "#000000",
+                            overlayOpacity: Math.max(prev.backgroundImage.overlayOpacity ?? 0.4, 0.45),
+                          }
+                      : undefined,
                     elements: v2Preset.design.elements.length > 0 ? v2Preset.design.elements : prev.elements,
                   }));
                   return;

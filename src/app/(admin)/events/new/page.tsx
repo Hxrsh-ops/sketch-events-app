@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { CustomSelect, SelectOption } from "@/components/ui/custom-select";
 import { CustomCheckbox } from "@/components/ui/custom-checkbox";
@@ -169,7 +170,10 @@ export default function NewEventPage() {
       bgColor: "#FFFDF7",
       bgImageUrl: "",
       showMascot: true,
+      sponsors: [],
+      perks: [],
     } as HeroCardConfig,
+    communityLink: "",
     capacity: 150,
     registrationDeadline: "",
     participationMode: "individual",
@@ -468,6 +472,7 @@ export default function NewEventPage() {
       maxTeamSize: formData.participationMode === "team" ? Number(formData.maxTeamSize) : null,
       hasRounds: formData.hasRounds,
       featured: false,
+      communityLink: formData.communityLink.trim() || undefined,
       heroCardConfig: formData.heroCardConfig as unknown as Record<string, unknown>,
       registrationForm: formData.registrationForm as unknown as Record<string, unknown>,
     };
@@ -1490,6 +1495,197 @@ export default function NewEventPage() {
                     </div>
                   </div>
                 </div>
+
+                {/* Optional: Private Participants-Only WhatsApp Group Link */}
+                <div className="rounded-xl border border-[#E5E7E9] dark:border-[#2C313A] bg-[#FAFAFB] dark:bg-[#15181D] p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-bold text-[#17191C] dark:text-[#F1F2F3] uppercase tracking-wider">
+                        Participants-Only WhatsApp Group Link
+                      </h3>
+                      <p className="text-[11px] text-[#656B73] dark:text-[#9CA3AF] mt-0.5">
+                        Optional &amp; Private — never displayed on the public event page. Sent exclusively to registered participants on their pass confirmation and email.
+                      </p>
+                    </div>
+                    <Badge variant="outline" className="text-[10px] shrink-0">Optional</Badge>
+                  </div>
+                  <Input
+                    type="url"
+                    placeholder="https://chat.whatsapp.com/..."
+                    value={formData.communityLink}
+                    onChange={(e) => setFormData({ ...formData, communityLink: e.target.value })}
+                  />
+                </div>
+
+                {/* Optional: Sponsors & Participant Perks Showcase */}
+                <div className="rounded-xl border border-[#E5E7E9] dark:border-[#2C313A] bg-[#FAFAFB] dark:bg-[#15181D] p-5 space-y-5">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#E5E7E9] dark:border-[#262B33] pb-3">
+                    <div>
+                      <h3 className="text-xs font-bold text-[#17191C] dark:text-[#F1F2F3] uppercase tracking-wider">
+                        Sponsors &amp; Participant Perks Showcase
+                      </h3>
+                      <p className="text-[11px] text-[#656B73] dark:text-[#9CA3AF] mt-0.5">
+                        Optional — leave empty if this event has no sponsors or perks. When added, they render as rich showcase cards on the public event page.
+                      </p>
+                    </div>
+                    <Badge variant="outline" className="text-[10px] shrink-0">Optional</Badge>
+                  </div>
+
+                  {/* Perks Builder */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3]">
+                        Participant Perks &amp; Swag ({(formData.heroCardConfig.perks || []).length})
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-[11px] rounded-lg"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            heroCardConfig: {
+                              ...formData.heroCardConfig,
+                              perks: [...(formData.heroCardConfig.perks || []), { title: "", description: "" }],
+                            },
+                          })
+                        }
+                      >
+                        + Add Perk
+                      </Button>
+                    </div>
+                    {(formData.heroCardConfig.perks || []).map((perk, idx) => (
+                      <div key={`perk-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white dark:bg-[#1B1E24] p-2.5 rounded-lg border border-[#E5E7E9] dark:border-[#2C313A]">
+                        <div className="sm:col-span-5">
+                          <Input
+                            placeholder="Perk title (e.g., Free Swag Kit & Stickers)"
+                            value={perk.title}
+                            onChange={(e) => {
+                              const next = [...(formData.heroCardConfig.perks || [])];
+                              next[idx] = { ...next[idx], title: e.target.value };
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, perks: next } });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-6">
+                          <Input
+                            placeholder="Short detail (e.g., Exclusive hoodie, stickers & certificate)"
+                            value={perk.description || ""}
+                            onChange={(e) => {
+                              const next = [...(formData.heroCardConfig.perks || [])];
+                              next[idx] = { ...next[idx], description: e.target.value };
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, perks: next } });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = (formData.heroCardConfig.perks || []).filter((_, i) => i !== idx);
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, perks: next } });
+                            }}
+                            className="text-xs text-rose-500 hover:text-rose-600 font-semibold px-2 py-1"
+                            aria-label="Remove perk"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Sponsors Builder */}
+                  <div className="space-y-2.5 pt-2 border-t border-[#E5E7E9] dark:border-[#262B33]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3]">
+                        Sponsors &amp; Partners ({(formData.heroCardConfig.sponsors || []).length})
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-[11px] rounded-lg"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            heroCardConfig: {
+                              ...formData.heroCardConfig,
+                              sponsors: [
+                                ...(formData.heroCardConfig.sponsors || []),
+                                { name: "", tier: "Partner", logoUrl: "", website: "" },
+                              ],
+                            },
+                          })
+                        }
+                      >
+                        + Add Sponsor
+                      </Button>
+                    </div>
+                    {(formData.heroCardConfig.sponsors || []).map((sp, idx) => (
+                      <div key={`sp-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white dark:bg-[#1B1E24] p-2.5 rounded-lg border border-[#E5E7E9] dark:border-[#2C313A]">
+                        <div className="sm:col-span-3">
+                          <Input
+                            placeholder="Sponsor Name"
+                            value={sp.name}
+                            onChange={(e) => {
+                              const next = [...(formData.heroCardConfig.sponsors || [])];
+                              next[idx] = { ...next[idx], name: e.target.value };
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, sponsors: next } });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-3">
+                          <Input
+                            placeholder="Tier (e.g., Title Sponsor)"
+                            value={sp.tier || ""}
+                            onChange={(e) => {
+                              const next = [...(formData.heroCardConfig.sponsors || [])];
+                              next[idx] = { ...next[idx], tier: e.target.value };
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, sponsors: next } });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-3">
+                          <Input
+                            placeholder="Logo URL (optional)"
+                            value={sp.logoUrl || ""}
+                            onChange={(e) => {
+                              const next = [...(formData.heroCardConfig.sponsors || [])];
+                              next[idx] = { ...next[idx], logoUrl: e.target.value };
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, sponsors: next } });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <Input
+                            placeholder="Website URL"
+                            value={sp.website || ""}
+                            onChange={(e) => {
+                              const next = [...(formData.heroCardConfig.sponsors || [])];
+                              next[idx] = { ...next[idx], website: e.target.value };
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, sponsors: next } });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = (formData.heroCardConfig.sponsors || []).filter((_, i) => i !== idx);
+                              setFormData({ ...formData, heroCardConfig: { ...formData.heroCardConfig, sponsors: next } });
+                            }}
+                            className="text-xs text-rose-500 hover:text-rose-600 font-semibold px-2 py-1"
+                            aria-label="Remove sponsor"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </motion.div>
           )}
@@ -1592,9 +1788,20 @@ export default function NewEventPage() {
 
                   <RegistrationFormBuilder
                     schema={formData.registrationForm}
-                    onChange={(nextSchema) =>
-                      setFormData({ ...formData, registrationForm: nextSchema })
-                    }
+                    onChange={(nextSchema) => {
+                      const hasExplicitTeamPresetFields = nextSchema.sections.some((sec) =>
+                        sec.fields.some((f) => f.id === "team_name")
+                      ) && nextSchema.sections.some((sec) =>
+                        sec.fields.some((f) => f.id === "member_1_name")
+                      );
+                      setFormData((prev) => ({
+                        ...prev,
+                        registrationForm: nextSchema,
+                        ...(hasExplicitTeamPresetFields && prev.participationMode !== "team"
+                          ? { participationMode: "team" }
+                          : {}),
+                      }));
+                    }}
                     participationMode={formData.participationMode}
                   />
                 </div>
@@ -1916,7 +2123,7 @@ export default function NewEventPage() {
 
       {/* Published Preview Modal */}
       {isPublishedPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 !mt-0 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
           <div className="w-full max-w-md rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-2xl space-y-4 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315]">
               <Check className="h-8 w-8 stroke-[3]" />

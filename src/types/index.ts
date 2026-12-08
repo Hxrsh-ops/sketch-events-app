@@ -80,6 +80,19 @@ export interface RegistrationFormSchema {
   teamConfig?: TeamConfig;
 }
 
+export interface EventSponsorItem {
+  name: string;
+  tier?: string;
+  logoUrl?: string;
+  website?: string;
+}
+
+export interface EventPerkItem {
+  title: string;
+  description?: string;
+  badge?: string;
+}
+
 export interface HeroCardConfig {
   kicker?: string;
   bubbleText?: string;
@@ -91,6 +104,8 @@ export interface HeroCardConfig {
   bgImageUrl?: string;
   showMascot?: boolean;
   customBadges?: string[];
+  sponsors?: EventSponsorItem[];
+  perks?: EventPerkItem[];
 }
 
 export interface EventItem {

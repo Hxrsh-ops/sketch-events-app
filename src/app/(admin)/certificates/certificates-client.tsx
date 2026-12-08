@@ -73,12 +73,15 @@ export default function CertificatesClient({
     return unsubscribe;
   }, []);
 
-  // Eligible participants for batch issuance (checked in attendees without certificates)
-  const issuedRecipientEmails = new Set(certificates.map((c) => c.recipientEmail.toLowerCase()));
+  // Eligible participants for batch issuance (checked in attendees without certificates, scoped to selected event)
+  const issuedRecipientKeys = new Set(
+    certificates.map((c) => `${c.eventId}::${c.recipientEmail.toLowerCase()}`)
+  );
   const eligibleAttendees = participants.filter(
     (p) =>
+      (selectedEventId === "all" || p.eventId === selectedEventId) &&
       p.attendanceStatus === "checked_in" &&
-      !issuedRecipientEmails.has(p.email.toLowerCase())
+      !issuedRecipientKeys.has(`${p.eventId}::${p.email.toLowerCase()}`)
   );
 
   // Batch issue action via authoritative Server Action
@@ -506,12 +509,20 @@ export default function CertificatesClient({
               Issuance Preview
             </span>
             <div className="flex justify-between font-medium">
+              <span className="text-[#858B93]">Target Scope:</span>
+              <span className="text-[#34383D] font-semibold">
+                {selectedEventId === "all"
+                  ? "All Events Combined"
+                  : events.find((e) => e.id === selectedEventId)?.title || "Selected Event"}
+              </span>
+            </div>
+            <div className="flex justify-between font-medium">
               <span className="text-[#858B93]">Eligible Checked-In Attendees:</span>
               <strong className="text-[#34383D]">{eligibleAttendees.length}</strong>
             </div>
             <div className="flex justify-between font-medium">
-              <span className="text-[#858B93]">Template:</span>
-              <span className="text-[#858B93]">SKETCH Standard Monochrome SVG</span>
+              <span className="text-[#858B93]">Delivery Format:</span>
+              <span className="text-[#858B93]">Official PDF Attachment + Verification QR</span>
             </div>
           </div>
 

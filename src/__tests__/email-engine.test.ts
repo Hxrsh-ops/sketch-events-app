@@ -27,7 +27,7 @@ describe("Email Engine: Templates and Validation", () => {
     expect(rendered.html).toContain("Alice Designer");
     expect(rendered.text).toContain("Registration ID: REG-2026-10001-A1B2C3");
     expect(rendered.html).toContain("/api/qr?d=SKETCH-TKT-9DA76B0A6D06");
-    expect(rendered.html).toContain("REG-2026-10001-A1B2C3_pass.png");
+    expect(rendered.html).toContain("REG-2026-10001-A1B2C3_pass.pdf");
   });
 
   it("successfully renders ticket pass with custom TicketDesignData badge and metadata", () => {

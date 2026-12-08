@@ -22,6 +22,9 @@ import {
   AlertCircle,
   Ticket,
   Sparkles,
+  Gift,
+  Award,
+  ExternalLink,
 } from "lucide-react";
 import { MOCK_ROUNDS } from "@/lib/mock-data";
 import { formatDate } from "@/lib/utils";
@@ -823,15 +826,10 @@ export default function PublicEventClient({
               )}
 
               {event.communityLink && (
-                <a
-                  href={event.communityLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] px-5 py-2.5 text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3] hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] transition-colors"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>Community</span>
-                </a>
+                <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>Private WhatsApp Group Unlocked After Registration</span>
+                </span>
               )}
             </div>
           </div>
@@ -897,6 +895,143 @@ export default function PublicEventClient({
             </div>
           </div>
         </section>
+
+        {/* OPTIONAL PARTICIPANT PERKS & SWAG SHOWCASE */}
+        {(() => {
+          const validPerks = (event.heroCardConfig?.perks || []).filter(
+            (p) => p && p.title && p.title.trim().length > 0
+          );
+          if (validPerks.length === 0) return null;
+          return (
+            <section className="rounded-[24px] border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-6 sm:p-8 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                    <Gift className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                      Included With Your Pass
+                    </span>
+                    <h2 className="text-lg font-bold text-[#17191C] dark:text-[#F1F2F3] tracking-tight">
+                      Participant Perks &amp; Benefits
+                    </h2>
+                  </div>
+                </div>
+                <span className="rounded-full bg-[#F4F5F6] dark:bg-[#25292F] border border-[#E5E7EA] dark:border-[#30353A] px-3 py-1 text-[11px] font-semibold text-[#34383D] dark:text-[#E5E7EA]">
+                  {validPerks.length} {validPerks.length === 1 ? "Perk" : "Perks"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {validPerks.map((perk, idx) => (
+                  <div
+                    key={`perk-${idx}`}
+                    className="group rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-gradient-to-br from-[#FBFBFD] to-[#F4F5F7] dark:from-[#16191D] dark:to-[#111316] p-4 space-y-2 transition-all hover:border-amber-500/40 hover:shadow-md"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                        <Sparkles className="h-2.5 w-2.5" />
+                        {perk.badge?.trim() || "PERK"}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-bold text-[#17191C] dark:text-[#F1F2F3] leading-snug">
+                      {perk.title}
+                    </h3>
+                    {perk.description && perk.description.trim() && (
+                      <p className="text-xs text-[#656B73] dark:text-[#9CA3AF] leading-relaxed">
+                        {perk.description}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* OPTIONAL OFFICIAL SPONSORS & PARTNERS SHOWCASE */}
+        {(() => {
+          const validSponsors = (event.heroCardConfig?.sponsors || []).filter(
+            (s) => s && s.name && s.name.trim().length > 0
+          );
+          if (validSponsors.length === 0) return null;
+          return (
+            <section className="rounded-[24px] border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-6 sm:p-8 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#17191C] dark:bg-[#F1F2F3] text-white dark:text-[#111315]">
+                    <Award className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#656B73] dark:text-[#9CA3AF]">
+                      Backed &amp; Powered By
+                    </span>
+                    <h2 className="text-lg font-bold text-[#17191C] dark:text-[#F1F2F3] tracking-tight">
+                      Official Sponsors &amp; Partners
+                    </h2>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {validSponsors.map((sp, idx) => {
+                  const initials = sp.name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0]?.toUpperCase() || "")
+                    .join("");
+                  const hasWebsite = Boolean(sp.website && /^https?:\/\//i.test(sp.website.trim()));
+                  const cardInner = (
+                    <div className="flex items-center gap-3.5 rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#151719] p-4 transition-all hover:border-[#17191C]/40 dark:hover:border-white/30 hover:shadow-md h-full">
+                      {sp.logoUrl && sp.logoUrl.trim() ? (
+                        <div className="h-12 w-12 rounded-xl bg-white border border-[#E5E7EA] p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                          <img
+                            src={sp.logoUrl.trim()}
+                            alt={sp.name}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-12 w-12 rounded-xl bg-[#17191C] dark:bg-[#25292F] text-white font-extrabold text-sm flex items-center justify-center shrink-0 tracking-wider">
+                          {initials || "SP"}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        {sp.tier && sp.tier.trim() && (
+                          <span className="inline-block text-[9.5px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                            {sp.tier}
+                          </span>
+                        )}
+                        <div className="text-sm font-bold text-[#17191C] dark:text-[#F1F2F3] truncate flex items-center gap-1.5">
+                          <span className="truncate">{sp.name}</span>
+                          {hasWebsite && (
+                            <ExternalLink className="h-3 w-3 text-[#656B73] shrink-0" />
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+
+                  return hasWebsite ? (
+                    <a
+                      key={`sp-${idx}`}
+                      href={sp.website!.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      {cardInner}
+                    </a>
+                  ) : (
+                    <div key={`sp-${idx}`}>{cardInner}</div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })()}
 
         {/* EXPERIENCE DETAILS & CRITERIA */}
         <section className="rounded-[24px] border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-6 sm:p-8 shadow-sm space-y-6">
@@ -1255,6 +1390,34 @@ export default function PublicEventClient({
                 </div>
               )}
 
+              {/* Participants-Only WhatsApp Group (Revealed ONLY after confirmed registration) */}
+              {event.communityLink && (
+                <div className="max-w-md mx-auto rounded-2xl border border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-950/30 p-5 text-center space-y-3">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 text-white px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                    <MessageCircle className="h-3 w-3" />
+                    <span>Participants-Only Group</span>
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold text-emerald-950 dark:text-emerald-100">
+                      Join the Official Event WhatsApp Group
+                    </h3>
+                    <p className="text-xs text-emerald-800/80 dark:text-emerald-200/80 leading-relaxed">
+                      Receive live schedule announcements, room updates, and organizer alerts exclusively for confirmed attendees.
+                    </p>
+                  </div>
+                  <a
+                    href={event.communityLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 text-xs font-bold transition-colors shadow-sm"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Join WhatsApp Group</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              )}
+
               {/* Register Another Student (only when shared email is enabled for this event) */}
               {Boolean(event.allowSharedEmail || (event.registrationForm as any)?.allowSharedEmail) && (
               <div className="max-w-md mx-auto rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#151719] p-5 text-center space-y-2.5">
@@ -1313,18 +1476,22 @@ export default function PublicEventClient({
                     <Download className="h-4 w-4" />
                     <span>Download SVG</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setJourneyStep("form");
-                      setFormValues({});
-                      setErrors({});
-                      setRegistrationResult(null);
-                    }}
-                    className="flex-1 min-h-[44px] py-2.5 rounded-full border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] text-[#17191C] dark:text-[#F1F2F3] font-semibold text-xs hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] transition-colors"
-                  >
-                    Register Another
-                  </button>
+                  {!isRegistrationFull && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearRegistrationDraft(event.id, event.slug);
+                        setJourneyStep("form");
+                        setFormValues({});
+                        setErrors({});
+                        setExtraMemberCount(minExtraMembers);
+                        setRegistrationResult(null);
+                      }}
+                      className="flex-1 min-h-[44px] py-2.5 rounded-full border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#151719] text-[#17191C] dark:text-[#F1F2F3] font-semibold text-xs hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] transition-colors"
+                    >
+                      Register Another
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1404,6 +1571,43 @@ export default function PublicEventClient({
                     </div>
                   );
                 })}
+
+                {/* Dynamic Team Members Roster Summary in Review Step */}
+                {needsDynamicTeamRoster && (() => {
+                  const enteredMembers = Array.from({ length: extraMemberCount }, (_, idx) => {
+                    const i = idx + 1;
+                    return {
+                      index: i + 1,
+                      name: String(formValues[`member_${i}_name`] || "").trim(),
+                      email: String(formValues[`member_${i}_email`] || "").trim(),
+                    };
+                  }).filter((m) => m.name || m.email);
+
+                  if (enteredMembers.length === 0) return null;
+
+                  return (
+                    <div className="rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#151719] p-5 space-y-3 text-xs">
+                      <h3 className="font-bold text-[#17191C] dark:text-[#F1F2F3] border-b border-[#E5E7EA] dark:border-[#262A2E] pb-2 text-[13px]">
+                        Team Members Roster ({enteredMembers.length})
+                      </h3>
+                      <div className="space-y-2">
+                        {enteredMembers.map((m) => (
+                          <div
+                            key={`rev-member-${m.index}`}
+                            className="flex flex-col sm:flex-row sm:justify-between py-1 border-b border-[#E5E7EA]/60 dark:border-[#262A2E]/60 gap-1"
+                          >
+                            <span className="text-[#656B73] dark:text-[#9CA3AF] shrink-0 font-medium">
+                              Team Member #{m.index}:
+                            </span>
+                            <span className="text-[#17191C] dark:text-[#F1F2F3] font-semibold sm:text-right break-words">
+                              {m.name || "—"} {m.email ? `(${m.email})` : ""}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {duplicateRecord ? (

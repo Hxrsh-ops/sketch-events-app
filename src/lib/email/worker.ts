@@ -5,7 +5,9 @@ import { ResendEmailAdapter, BrevoEmailAdapter, TestEmailAdapter, MailpitEmailAd
 import { dispatchAdminAlert } from "@/lib/alerts/admin-alerts";
 import { renderTicketPassEmail, renderCertificateEmail, renderAnnouncementEmail } from "./templates";
 import { getStoredCommunications, updateStoredCommunication } from "@/lib/registration-store";
-import { generateUnifiedTicketSvg, DEFAULT_UNIFIED_TICKET_DESIGN } from "@/lib/ticket/ticket-renderer";
+import { DEFAULT_UNIFIED_TICKET_DESIGN } from "@/lib/ticket/ticket-renderer";
+import { generateTicketPassPdf, generateCertificatePdf } from "@/lib/pdf/pass-and-cert-pdf";
+import { getAppEnv } from "@/lib/env";
 import { TicketDesignData } from "@/lib/validations/ticket-schemas";
 
 export interface ProcessBatchResult {
@@ -134,68 +136,90 @@ export class EmailOutboxWorker {
           }
         }
 
-        rendered = renderTicketPassEmail(job.payload, job.recipientName, design);
+        // Also look up optional private WhatsApp/community link for this event so ONLY registered attendees receive it
+        const enrichedPayload: Record<string, unknown> = { ...(job.payload || {}) };
+        if (job.eventId && supabase && !enrichedPayload.whatsapp_link) {
+          try {
+            const { data: evtMeta } = await (supabase as any)
+              .from("events")
+              .select("community_link")
+              .eq("id", job.eventId)
+              .maybeSingle();
+            if (evtMeta?.community_link) {
+              enrichedPayload.whatsapp_link = evtMeta.community_link;
+            }
+          } catch {
+            // Non-critical
+          }
+        }
 
-        // Generate matching vector ticket pass SVG attachment using canonical ticket renderer
+        rendered = renderTicketPassEmail(enrichedPayload, job.recipientName, design);
+
+        // Generate crisp, font-embedded vector PDF pass (avoids missing Linux/Lambda fonts that cause tofu boxes in sharp/SVG)
         try {
           const ticketNum =
-            (job.payload as any)?.ticket_number || (job.payload as any)?.registration_id || "ticket";
+            (enrichedPayload as any)?.ticket_number ||
+            (enrichedPayload as any)?.registration_id ||
+            "ticket";
           const qrPayload =
-            (job.payload as any)?.qr_credential_id ||
-            (job.payload as any)?.live_ticket_url ||
+            (enrichedPayload as any)?.qr_credential_id ||
+            (enrichedPayload as any)?.registration_id ||
             ticketNum;
 
-          const ticketSvg = await generateUnifiedTicketSvg({
-            design,
-            event: {
-              title: (job.payload as any)?.event_title || job.subject,
-              venue: (job.payload as any)?.venue || "Campus Venue",
-              startDate: (job.payload as any)?.start_date,
-              organizerName: "SKETCH",
-            },
-            attendee: {
-              name: job.recipientName,
-              ticketNumber: ticketNum,
-              teamName: (job.payload as any)?.team_name || null,
-            },
+          const pdfBuffer = await generateTicketPassPdf({
+            eventTitle: (enrichedPayload as any)?.event_title || job.subject,
+            venue: (enrichedPayload as any)?.venue || "Campus Venue",
+            startDate: (enrichedPayload as any)?.start_date,
+            attendeeName: job.recipientName,
+            registrationId: (enrichedPayload as any)?.registration_id || ticketNum,
+            ticketNumber: ticketNum,
+            qrCredentialId: (enrichedPayload as any)?.qr_credential_id,
+            teamName: (enrichedPayload as any)?.team_name || null,
+            badgeText: design?.stub?.badgeText || "OFFICIAL ADMISSION PASS",
             qrPayload,
           });
 
-          const svgAttachmentName = `${ticketNum}_pass.svg`;
-          const baseAttachments: EmailAttachment[] = [
+          const pdfAttachmentName = `${ticketNum}_pass.pdf`;
+          attachments = [
             {
-              filename: svgAttachmentName,
-              name: svgAttachmentName,
-              content: Buffer.from(ticketSvg, "utf-8").toString("base64"),
-              contentType: "image/svg+xml",
+              filename: pdfAttachmentName,
+              name: pdfAttachmentName,
+              content: pdfBuffer.toString("base64"),
+              contentType: "application/pdf",
             },
           ];
-
-          // Generate matching high-resolution PNG pass using sharp for universal client support
-          // (Brevo API strictly rejects .svg attachments, and Gmail natively previews .png attachments)
-          try {
-            const sharpModule = await import("sharp");
-            const sharp = sharpModule.default || sharpModule;
-            const pngBuffer = await sharp(Buffer.from(ticketSvg, "utf-8"), { density: 300 })
-              .png()
-              .toBuffer();
-            const pngAttachmentName = `${ticketNum}_pass.png`;
-            baseAttachments.unshift({
-              filename: pngAttachmentName,
-              name: pngAttachmentName,
-              content: pngBuffer.toString("base64"),
-              contentType: "image/png",
-            });
-          } catch {
-            // Non-critical fallback: continue with vector SVG if rasterizer unavailable
-          }
-
-          attachments = baseAttachments;
-        } catch (svgErr) {
-          console.error("[EmailOutboxWorker] Could not generate ticket pass attachment:", svgErr);
+        } catch (pdfErr) {
+          console.error("[EmailOutboxWorker] Could not generate ticket pass PDF attachment:", pdfErr);
         }
       } else if (job.templateType === "certificate") {
         rendered = renderCertificateEmail(job.payload, job.recipientName, job.subject);
+
+        // Attach official vector Certificate PDF directly to the participant's email
+        try {
+          const certNum = String((job.payload as any)?.certificateNumber || "SKETCH-CERT");
+          const eventTitle = String((job.payload as any)?.eventTitle || "SketchHUB Event");
+          const issuedAt = String((job.payload as any)?.issuedAt || new Date().toISOString());
+          const appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
+          const verifyUrl = `${appUrl}/certificates/verify/${encodeURIComponent(certNum)}`;
+          const certPdfBuffer = await generateCertificatePdf({
+            recipientName: job.recipientName,
+            eventTitle,
+            certificateNumber: certNum,
+            issuedAt,
+            verifyUrl,
+          });
+          const certPdfName = `${certNum}.pdf`;
+          attachments = [
+            {
+              filename: certPdfName,
+              name: certPdfName,
+              content: certPdfBuffer.toString("base64"),
+              contentType: "application/pdf",
+            },
+          ];
+        } catch (certPdfErr) {
+          console.error("[EmailOutboxWorker] Could not generate certificate PDF attachment:", certPdfErr);
+        }
       } else if (job.templateType === "announcement" || job.templateType === "reminder") {
         rendered = renderAnnouncementEmail(job.payload, job.recipientName, job.subject);
       } else {
