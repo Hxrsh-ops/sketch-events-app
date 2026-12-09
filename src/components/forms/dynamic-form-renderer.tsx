@@ -107,8 +107,12 @@ export function DynamicFormRenderer({
           isFieldVisible(field, values)
         );
 
+        const hasSectionDescription = Boolean(
+          section.description && section.description.trim().length > 0
+        );
+
         // If no fields are visible in this section, hide the section
-        if (visibleFields.length === 0 && !section.description) {
+        if (visibleFields.length === 0 && !hasSectionDescription) {
           return null;
         }
 
@@ -117,16 +121,16 @@ export function DynamicFormRenderer({
             key={section.id || `sec-${sIdx}`}
             className={
               isRetro
-                ? "rounded-3xl border-2 border-ink bg-cream-plus p-6 sm:p-8 shadow-brutal-card space-y-6"
-                : "rounded-2xl border border-[#E4E7EC] dark:border-[#2A2F36] bg-[#F8F9FB] dark:bg-[#16191D] p-5 sm:p-6 space-y-5"
+                ? "rounded-3xl border-2 border-[#121212] bg-[#FFFDF7] p-5 sm:p-8 shadow-[4px_4px_0_0_#121212] space-y-5 sm:space-y-6 min-w-0"
+                : "rounded-2xl border border-[#E4E7EC] dark:border-[#2A2F36] bg-[#F8F9FB] dark:bg-[#16191D] p-4 sm:p-6 space-y-5 min-w-0"
             }
           >
             {/* Section Header */}
-            {(section.title || section.description) && (
+            {(section.title || hasSectionDescription) && (
               <div
                 className={
                   isRetro
-                    ? "border-b-2 border-ink/15 pb-4"
+                    ? "border-b-2 border-[#121212]/15 pb-3.5"
                     : "border-b border-[#E4E7EC] dark:border-[#262B31] pb-3.5"
                 }
               >
@@ -134,18 +138,18 @@ export function DynamicFormRenderer({
                   <h3
                     className={
                       isRetro
-                        ? "font-peachy font-black text-2xl text-ink tracking-tight"
+                        ? "font-peachy font-black text-xl sm:text-2xl text-[#121212] tracking-tight"
                         : "text-[15px] font-bold text-[#101828] dark:text-[#F3F4F6] tracking-tight"
                     }
                   >
                     {section.title}
                   </h3>
                 )}
-                {section.description && (
+                {hasSectionDescription && (
                   <p
                     className={
                       isRetro
-                        ? "mt-1.5 text-xs font-quicksand font-bold text-ink/70 whitespace-pre-line leading-relaxed"
+                        ? "mt-1.5 text-xs font-quicksand font-bold text-[#121212]/70 whitespace-pre-line leading-relaxed"
                         : "mt-1 text-xs text-[#667085] dark:text-[#9CA3AF] whitespace-pre-line leading-relaxed"
                     }
                   >
@@ -243,7 +247,7 @@ export function DynamicFormRenderer({
                         </div>
 
                         {/* Helper Description */}
-                        {field.description && (
+                        {field.description && field.description.trim().length > 0 && (
                           <p
                             className={
                               isRetro

@@ -25,6 +25,9 @@ import {
   RotateCcw,
   ClipboardList,
   Loader2,
+  Search,
+  X,
+  GraduationCap,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -39,11 +42,12 @@ import {
   DIET_CODE_TEMPLATE,
   STANDARD_INDIVIDUAL_TEMPLATE,
   HACKATHON_TEAM_TEMPLATE,
+  SRMIST_RAMAPURAM_DEPARTMENTS,
   cloneFormSchema,
 } from "@/lib/form-templates";
 import { saveEvent } from "@/lib/registration-store";
 import { createEventAction } from "@/app/actions/event-actions";
-import { EventItem, RegistrationFormSchema, HeroCardConfig } from "@/types";
+import { EventItem, RegistrationFormSchema, HeroCardConfig, FormFieldOption } from "@/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { AccessDenied } from "@/components/auth/access-denied";
 import { SmilingSun, RetroRainbowPill } from "@/components/public/retro-elements";
@@ -136,6 +140,9 @@ export default function NewEventPage() {
   const [directoryArtworkMode, setDirectoryArtworkMode] = useState<"preset" | "upload">("preset");
   const [heroArtworkMode, setHeroArtworkMode] = useState<"preset" | "upload">("preset");
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deptSearch, setDeptSearch] = useState("");
+  const [customDeptName, setCustomDeptName] = useState("");
+  const [customDeptGroup, setCustomDeptGroup] = useState("");
 
   // Single unified form state with separate artwork assets and dynamic registration schema
   const [formData, setFormData] = useState({
@@ -312,6 +319,97 @@ export default function NewEventPage() {
     }
     setUploadError(null);
   };
+
+  const isDepartmentSelectField = (f: { type: string; id: string; label: string }) =>
+    f.type === "select" &&
+    (f.id.toLowerCase().includes("dept") ||
+      f.id.toLowerCase().includes("department") ||
+      f.label.toLowerCase().includes("department"));
+
+  const firstDeptField =
+    formData.registrationForm.sections
+      .flatMap((sec) => sec.fields)
+      .find(isDepartmentSelectField) ||
+    formData.registrationForm.teamConfig?.memberFields?.find(isDepartmentSelectField);
+
+  const hasDepartmentField = Boolean(firstDeptField);
+  const activeDepartmentOptions: FormFieldOption[] =
+    firstDeptField?.options && firstDeptField.options.length > 0
+      ? firstDeptField.options
+      : SRMIST_RAMAPURAM_DEPARTMENTS;
+
+  const updateDepartmentOptions = (nextOptions: FormFieldOption[]) => {
+    setFormData((prev) => ({
+      ...prev,
+      registrationForm: {
+        ...prev.registrationForm,
+        sections: prev.registrationForm.sections.map((sec) => ({
+          ...sec,
+          fields: sec.fields.map((f) =>
+            isDepartmentSelectField(f) ? { ...f, options: nextOptions } : f
+          ),
+        })),
+        ...(prev.registrationForm.teamConfig?.memberFields
+          ? {
+              teamConfig: {
+                ...prev.registrationForm.teamConfig,
+                memberFields: prev.registrationForm.teamConfig.memberFields.map((f) =>
+                  isDepartmentSelectField(f) ? { ...f, options: nextOptions } : f
+                ),
+              },
+            }
+          : {}),
+      },
+    }));
+  };
+
+  const handleRemoveDepartmentOption = (valueToRemove: string) => {
+    const next = activeDepartmentOptions.filter((opt) => opt.value !== valueToRemove);
+    updateDepartmentOptions(next);
+  };
+
+  const handleSelectAllDepartments = () => {
+    const existingValues = new Set(SRMIST_RAMAPURAM_DEPARTMENTS.map((d) => d.value));
+    const customAdditions = activeDepartmentOptions.filter((d) => !existingValues.has(d.value));
+    updateDepartmentOptions([...SRMIST_RAMAPURAM_DEPARTMENTS, ...customAdditions]);
+  };
+
+  const handleResetDefaultDepartments = () => {
+    updateDepartmentOptions([...SRMIST_RAMAPURAM_DEPARTMENTS]);
+    setDeptSearch("");
+  };
+
+  const handleAddCustomDepartment = () => {
+    const name = customDeptName.trim();
+    if (!name) return;
+    const group = customDeptGroup.trim() || "Custom Departments";
+    const exists = activeDepartmentOptions.some(
+      (opt) => opt.value.toLowerCase() === name.toLowerCase() || opt.label.toLowerCase() === name.toLowerCase()
+    );
+    if (exists) {
+      setCustomDeptName("");
+      return;
+    }
+    const nextOption: FormFieldOption = {
+      label: name,
+      value: name,
+      group,
+    };
+    updateDepartmentOptions([...activeDepartmentOptions, nextOption]);
+    setCustomDeptName("");
+    setCustomDeptGroup("");
+  };
+
+  const filteredDepartmentOptions = deptSearch.trim()
+    ? activeDepartmentOptions.filter(
+        (opt) =>
+          opt.label.toLowerCase().includes(deptSearch.toLowerCase()) ||
+          (opt.group && opt.group.toLowerCase().includes(deptSearch.toLowerCase()))
+      )
+    : activeDepartmentOptions;
+
+  const isRetroThemeSelected = formData.heroCardConfig.themeVariant === "retro_flowfest";
+  const isMemphisThemeSelected = formData.heroCardConfig.themeVariant === "petal_pop_memphis";
 
   // Validation logic per step
   const validateStep = (step: number): boolean => {
@@ -507,9 +605,9 @@ export default function NewEventPage() {
   };
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-5xl mx-auto text-[#17191C]">
+    <div className="flex flex-col space-y-6 pb-12 max-w-5xl mx-auto text-[#17191C] min-w-0 overflow-x-hidden">
       {/* Top Breadcrumb & Step Info */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/events"
           className="inline-flex items-center gap-2 text-xs font-semibold text-[#858B93] hover:text-[#17191C] transition-colors"
@@ -581,7 +679,7 @@ export default function NewEventPage() {
       </div>
 
       {/* Main Wizard Form Card */}
-      <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 sm:p-8 shadow-none">
+      <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-8 shadow-none min-w-0">
         <AnimatePresence mode="wait">
           {/* STEP 1: Basic Information */}
           {currentStep === 1 && (
@@ -688,16 +786,13 @@ export default function NewEventPage() {
                 </div>
 
                 {/* Public Page Theme Selector (3-Card Visual Picker) */}
-                <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-5 space-y-4">
+                <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E1D1] pb-3">
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-xs font-extrabold text-[#172033] uppercase tracking-wider">
                           Public Page Theme
                         </h3>
-                        <span className="rounded-full bg-[#FFD600] px-2 py-0.5 text-[9.5px] font-extrabold text-[#172033]">
-                          New: Petal Pop × Memphis
-                        </span>
                       </div>
                       <p className="text-[11px] font-medium text-[#5C6475] mt-0.5">
                         Choose the visual aesthetic for your public registration page (/e/slug).
@@ -721,7 +816,7 @@ export default function NewEventPage() {
                       },
                       {
                         id: "petal_pop_memphis" as const,
-                        name: "Petal Pop × Memphis",
+                        name: "Memphis",
                         desc: "Sunburst yellow hero, warm ivory cards & geometric accents",
                         swatches: ["#FFD600", "#1769E8", "#F04438"],
                       },
@@ -732,15 +827,18 @@ export default function NewEventPage() {
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
                             setFormData({
                               ...formData,
                               heroCardConfig: {
                                 ...formData.heroCardConfig,
                                 themeVariant: opt.id,
                               },
-                            })
-                          }
+                            });
+                            if (opt.id !== "retro_flowfest" && activeArtworkTab === "herobox") {
+                              setActiveArtworkTab("directory");
+                            }
+                          }}
                           className={`relative flex flex-col text-left rounded-2xl p-3.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 ${
                             isSelected
                               ? "bg-[#FFFBE6] border-[1.5px] border-[#FFD600]"
@@ -774,12 +872,12 @@ export default function NewEventPage() {
                     })}
                   </div>
 
-                  {/* Live Mini-Preview when Petal Pop × Memphis is selected */}
+                  {/* Live Mini-Preview when Memphis is selected */}
                   {formData.heroCardConfig.themeVariant === "petal_pop_memphis" && (
                     <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-3.5 space-y-2.5">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6475]">
-                          Live Mini-Preview — Petal Pop × Memphis Public Page
+                          Live Mini-Preview — Memphis Public Page
                         </span>
                         <span className="rounded-full bg-[#DCFCE7] text-[#166534] px-2 py-0.5 text-[9.5px] font-extrabold">
                           ACTIVE THEME
@@ -837,8 +935,8 @@ export default function NewEventPage() {
                       </p>
                     </div>
 
-                    {/* Role Tab Selector (Directory vs Hero vs HeroBox) */}
-                    <div className="inline-flex rounded-full border border-[#E5E7E9] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-0.5 text-xs font-semibold shrink-0">
+                    {/* Role Tab Selector (Directory vs Hero vs Retro Hero Box when Retro FlowFest is active) */}
+                    <div className="inline-flex flex-wrap rounded-2xl sm:rounded-full border border-[#E5E7E9] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-0.5 text-xs font-semibold shrink-0 gap-0.5">
                       <button
                         type="button"
                         onClick={() => setActiveArtworkTab("directory")}
@@ -867,18 +965,20 @@ export default function NewEventPage() {
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                         )}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveArtworkTab("herobox")}
-                        className={`px-3 py-1 rounded-full transition-all flex items-center gap-1.5 ${
-                          activeArtworkTab === "herobox"
-                            ? "bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315] shadow-xs"
-                            : "text-[#858B93] hover:text-[#34383D] dark:hover:text-[#F1F2F3]"
-                        }`}
-                      >
-                        <Sparkles className="h-3 w-3 text-amber-500" />
-                        <span>Retro Hero Box</span>
-                      </button>
+                      {isRetroThemeSelected && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveArtworkTab("herobox")}
+                          className={`px-3 py-1 rounded-full transition-all flex items-center gap-1.5 ${
+                            activeArtworkTab === "herobox"
+                              ? "bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315] shadow-xs"
+                              : "text-[#858B93] hover:text-[#34383D] dark:hover:text-[#F1F2F3]"
+                          }`}
+                        >
+                          <Sparkles className="h-3 w-3 text-amber-500" />
+                          <span>Retro Hero Box</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1173,7 +1273,7 @@ export default function NewEventPage() {
                   )}
 
                   {/* ===================== RETRO HERO BOX & POLAROID TAB ===================== */}
-                  {activeArtworkTab === "herobox" && (
+                  {activeArtworkTab === "herobox" && isRetroThemeSelected && (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[#858B93]">
@@ -1494,12 +1594,18 @@ export default function NewEventPage() {
                     </div>
                   )}
 
-                  {/* Triple Independent Live Previews */}
+                  {/* Independent Live Previews (Theme-Aware) */}
                   <div className="border-t border-[#F0F1F2] dark:border-[#25292F] pt-3">
                     <span className="text-[10px] font-bold text-[#858B93] uppercase tracking-wider block mb-2">
                       Live Layout Previews (Click to Edit Any Asset)
                     </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div
+                      className={`grid grid-cols-1 gap-3 ${
+                        isRetroThemeSelected || isMemphisThemeSelected
+                          ? "sm:grid-cols-3"
+                          : "sm:grid-cols-2"
+                      }`}
+                    >
                       {/* 1. Directory Card Presentation (Renders directoryImage) */}
                       <div
                         onClick={() => setActiveArtworkTab("directory")}
@@ -1569,64 +1675,107 @@ export default function NewEventPage() {
                         </div>
                       </div>
 
-                      {/* 3. Retro Hero Box Presentation (Renders heroCardConfig) */}
-                      <div
-                        onClick={() => setActiveArtworkTab("herobox")}
-                        className={`cursor-pointer rounded-xl border p-2 space-y-1.5 transition-all ${
-                          activeArtworkTab === "herobox"
-                            ? "border-[#25292F] dark:border-[#E8EAED] bg-white dark:bg-[#1B1E21] shadow-xs"
-                            : "border-[#E5E7E9] dark:border-[#30353A] bg-white/60 dark:bg-[#1B1E21]/60 opacity-80 hover:opacity-100"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-[#858B93] uppercase tracking-wider flex items-center gap-1">
-                            <Sparkles className="h-2.5 w-2.5 text-amber-500" />
-                            <span>3. Retro Hero Box</span>
-                          </span>
-                          {activeArtworkTab === "herobox" && (
-                            <span className="text-[9.5px] font-semibold text-[#34383D] dark:text-[#E8EAED] underline">
-                              Editing
-                            </span>
-                          )}
-                        </div>
+                      {/* 3. Theme-Specific Hero Preview (Retro Hero Box for Retro FlowFest, Memphis Hero Preview for Memphis) */}
+                      {isRetroThemeSelected && (
                         <div
-                          className="relative aspect-video sm:h-[95px] w-full rounded-lg border border-black/30 p-2 flex items-center justify-between overflow-hidden shadow-xs"
-                          style={{
-                            backgroundColor: formData.heroCardConfig.bgColor || "#FFFDF7",
-                            backgroundImage: formData.heroCardConfig.bgImageUrl ? `url(${formData.heroCardConfig.bgImageUrl})` : undefined,
-                            backgroundSize: "cover",
-                          }}
+                          onClick={() => setActiveArtworkTab("herobox")}
+                          className={`cursor-pointer rounded-xl border p-2 space-y-1.5 transition-all ${
+                            activeArtworkTab === "herobox"
+                              ? "border-[#25292F] dark:border-[#E8EAED] bg-white dark:bg-[#1B1E21] shadow-xs"
+                              : "border-[#E5E7E9] dark:border-[#30353A] bg-white/60 dark:bg-[#1B1E21]/60 opacity-80 hover:opacity-100"
+                          }`}
                         >
-                          <div className="space-y-1 z-10 max-w-[65%]">
-                            <div className="flex items-center gap-1">
-                              {formData.heroCardConfig.showMascot !== false && (
-                                <SmilingSun className="w-4 h-4 shrink-0" spin={false} interactive={false} />
-                              )}
-                              <span className="text-[8px] font-bold px-1.5 py-0.5 rounded bg-retro-orange text-white border border-black truncate">
-                                {formData.heroCardConfig.bubbleText || "Date • Venue"}
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-[#858B93] uppercase tracking-wider flex items-center gap-1">
+                              <Sparkles className="h-2.5 w-2.5 text-amber-500" />
+                              <span>3. Retro Hero Box</span>
+                            </span>
+                            {activeArtworkTab === "herobox" && (
+                              <span className="text-[9.5px] font-semibold text-[#34383D] dark:text-[#E8EAED] underline">
+                                Editing
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            className="relative aspect-video sm:h-[95px] w-full rounded-lg border border-black/30 p-2 flex items-center justify-between overflow-hidden shadow-xs"
+                            style={{
+                              backgroundColor: formData.heroCardConfig.bgColor || "#FFFDF7",
+                              backgroundImage: formData.heroCardConfig.bgImageUrl ? `url(${formData.heroCardConfig.bgImageUrl})` : undefined,
+                              backgroundSize: "cover",
+                            }}
+                          >
+                            <div className="space-y-1 z-10 max-w-[65%]">
+                              <div className="flex items-center gap-1">
+                                {formData.heroCardConfig.showMascot !== false && (
+                                  <SmilingSun className="w-4 h-4 shrink-0" spin={false} interactive={false} />
+                                )}
+                                <span className="text-[8px] font-bold px-1.5 py-0.5 rounded bg-retro-orange text-white border border-black truncate">
+                                  {formData.heroCardConfig.bubbleText || "Date • Venue"}
+                                </span>
+                              </div>
+                              <p className="font-peachy font-black text-xs text-black truncate leading-tight">
+                                {formData.title || "Sketch Event"}
+                              </p>
+                              <span className="inline-block text-[8px] font-bold px-2 py-0.5 rounded-full bg-retro-orange text-white border border-black">
+                                {formData.heroCardConfig.buttonText || "Get Pass"}
                               </span>
                             </div>
-                            <p className="font-peachy font-black text-xs text-black truncate leading-tight">
-                              {formData.title || "Sketch Event"}
-                            </p>
-                            <span className="inline-block text-[8px] font-bold px-2 py-0.5 rounded-full bg-retro-orange text-white border border-black">
-                              {formData.heroCardConfig.buttonText || "Get Pass"}
-                            </span>
-                          </div>
-                          <div className="w-14 h-16 rounded border border-black bg-white p-0.5 rotate-2 shrink-0 shadow-xs">
-                            <div className="relative h-10 w-full overflow-hidden rounded-sm bg-retro-yellow/30">
-                              <img
-                                src={formData.heroCardConfig.polaroidUrl || formData.directoryImage || formData.heroImage || CURATED_POSTERS[0].url}
-                                alt="Polaroid"
-                                className="h-full w-full object-cover"
-                              />
-                            </div>
-                            <div className="text-[6px] font-bold text-center text-black/70 pt-0.5 truncate">
-                              {formData.heroCardConfig.photoCaption || "SKETCH"}
+                            <div className="w-14 h-16 rounded border border-black bg-white p-0.5 rotate-2 shrink-0 shadow-xs">
+                              <div className="relative h-10 w-full overflow-hidden rounded-sm bg-retro-yellow/30">
+                                <img
+                                  src={formData.heroCardConfig.polaroidUrl || formData.directoryImage || formData.heroImage || CURATED_POSTERS[0].url}
+                                  alt="Polaroid"
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                              <div className="text-[6px] font-bold text-center text-black/70 pt-0.5 truncate">
+                                {formData.heroCardConfig.photoCaption || "SKETCH"}
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
+                      )}
+
+                      {isMemphisThemeSelected && (
+                        <div className="rounded-xl border border-[#E5C200] bg-[#FFFDF7] p-2 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-[#172033] uppercase tracking-wider flex items-center gap-1">
+                              <MemphisBrandStarburst size={11} />
+                              <span>3. Memphis Hero Preview</span>
+                            </span>
+                            <span className="text-[9px] font-extrabold text-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 rounded-full">
+                              Active
+                            </span>
+                          </div>
+                          <div className="relative aspect-video sm:h-[95px] w-full rounded-lg bg-[#FFD600] border border-[#E5C200] p-2.5 flex items-center justify-between overflow-hidden">
+                            {/* Mini Memphis geometric accents */}
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 120 80"
+                              fill="none"
+                              className="pointer-events-none absolute right-0 top-0 h-full w-24 opacity-85"
+                            >
+                              <path d="M 30 0 A 30 30 0 0 0 60 30 L 60 0 Z" fill="#1769E8" />
+                              <path d="M 80 0 A 32 32 0 0 1 80 64 Z" fill="#F04438" />
+                              <circle cx="98" cy="64" r="2.2" fill="#172033" />
+                              <circle cx="106" cy="64" r="2.2" fill="#172033" />
+                              <circle cx="98" cy="72" r="2.2" fill="#172033" />
+                              <circle cx="106" cy="72" r="2.2" fill="#172033" />
+                            </svg>
+                            <div className="space-y-1 z-10 max-w-[68%] min-w-0">
+                              <span className="inline-block text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#FFFDF7] text-[#172033] border border-[#172033]/15">
+                                {formData.category}
+                              </span>
+                              <p className="font-black text-xs text-[#172033] truncate leading-tight">
+                                {formData.title || "Your Event Title"}
+                              </p>
+                              <span className="inline-block text-[8px] font-bold px-2 py-0.5 rounded-full bg-[#172033] text-[#FFFDF7]">
+                                {formData.heroCardConfig.buttonText || "Get Pass Now"} →
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1939,6 +2088,144 @@ export default function NewEventPage() {
                     }}
                     participationMode={formData.participationMode}
                   />
+
+                  {/* Department Options Customizer Panel */}
+                  {hasDepartmentField && (
+                    <div className="mt-5 rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-4 sm:p-5 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[#E8E1D1] pb-3">
+                        <div className="flex items-start gap-2.5">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFD600] text-[#172033]">
+                            <GraduationCap className="h-4 w-4" />
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#172033]">
+                                Department of Study — Options Customizer
+                              </h4>
+                              <span className="rounded-full bg-[#FFFDF7] border border-[#DDD6C5] px-2 py-0.5 text-[10px] font-bold text-[#172033] tabular-nums">
+                                {activeDepartmentOptions.length} active
+                              </span>
+                            </div>
+                            <p className="text-[11px] font-medium text-[#5C6475] mt-0.5">
+                              Remove unwanted departments with 1 click or add custom programs specifically for this event.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleSelectAllDepartments}
+                            className="h-7 rounded-full border-[#DDD6C5] bg-[#FFFDF7] hover:bg-[#FAF4E6] text-[11px] font-bold text-[#172033] px-3"
+                          >
+                            Select All
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleResetDefaultDepartments}
+                            className="h-7 rounded-full border-[#DDD6C5] bg-[#FFFDF7] hover:bg-[#FAF4E6] text-[11px] font-bold text-[#5C6475] px-3 gap-1"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Reset Defaults</span>
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Search Filter */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5C6475]" />
+                        <input
+                          type="text"
+                          value={deptSearch}
+                          onChange={(e) => setDeptSearch(e.target.value)}
+                          placeholder="Filter departments or faculty groups..."
+                          className="h-9 w-full rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] pl-9 pr-8 text-xs font-medium text-[#172033] placeholder:text-[#7A8394] focus:outline-none focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/15"
+                        />
+                        {deptSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setDeptSearch("")}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[#5C6475] hover:text-[#172033]"
+                            aria-label="Clear department search"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Compact Removable Pills */}
+                      <div className="max-h-48 overflow-y-auto rounded-xl border border-[#E8E1D1] bg-[#FFFDF7] p-3">
+                        {filteredDepartmentOptions.length === 0 ? (
+                          <p className="text-xs text-center text-[#5C6475] py-3">
+                            No active departments match &ldquo;{deptSearch}&rdquo;.
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {filteredDepartmentOptions.map((opt) => (
+                              <span
+                                key={opt.value}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#DDD6C5] bg-[#FFF9EF] pl-2.5 pr-1.5 py-1 text-[11px] font-semibold text-[#172033] max-w-full"
+                                title={opt.group ? `${opt.label} (${opt.group})` : opt.label}
+                              >
+                                <span className="truncate max-w-[220px] sm:max-w-[260px]">{opt.label}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveDepartmentOption(opt.value)}
+                                  className="ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[#5C6475] hover:bg-[#FEE2E2] hover:text-[#B91C1C] transition-colors"
+                                  aria-label={`Remove ${opt.label}`}
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Inline + Add Custom Department */}
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                        <Input
+                          value={customDeptName}
+                          onChange={(e) => setCustomDeptName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddCustomDepartment();
+                            }
+                          }}
+                          placeholder="Department name (e.g., Robotics & Automation)"
+                          className="h-9 text-xs bg-[#FFFDF7] border-[#DDD6C5] flex-1"
+                        />
+                        <Input
+                          value={customDeptGroup}
+                          onChange={(e) => setCustomDeptGroup(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddCustomDepartment();
+                            }
+                          }}
+                          placeholder="Faculty group (optional)"
+                          className="h-9 text-xs bg-[#FFFDF7] border-[#DDD6C5] sm:w-52"
+                        />
+                        <Button
+                          type="button"
+                          variant="charcoal"
+                          size="sm"
+                          onClick={handleAddCustomDepartment}
+                          disabled={!customDeptName.trim()}
+                          className="h-9 rounded-xl px-4 text-xs font-bold gap-1 shrink-0"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Add Custom Department</span>
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -2104,7 +2391,7 @@ export default function NewEventPage() {
                       Edit Step 1
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[#858B93] ">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#858B93] ">
                     <div>Title: <strong className="text-[#34383D] ">{formData.title}</strong></div>
                     <div>Category: <strong className="text-[#34383D] ">{formData.category}</strong></div>
                     <div>Mode: <strong className="text-[#34383D]  capitalize">{formData.venueMode}</strong></div>
@@ -2125,7 +2412,7 @@ export default function NewEventPage() {
                       Edit Step 2
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[#858B93] ">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#858B93] ">
                     <div>Capacity: <strong className="text-[#34383D] ">{formData.capacity} Seats</strong></div>
                     <div>Participation: <strong className="text-[#34383D]  capitalize">{formData.participationMode}</strong></div>
                     {formData.participationMode === "team" && (
@@ -2193,7 +2480,7 @@ export default function NewEventPage() {
         </AnimatePresence>
 
         {/* Wizard Footer Controls */}
-        <div className="mt-8 flex items-center justify-between border-t border-[#F4F5F6]  pt-5">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#F4F5F6] pt-5">
           <Button
             type="button"
             variant="outline"

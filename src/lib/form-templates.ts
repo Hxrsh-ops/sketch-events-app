@@ -391,7 +391,6 @@ export const DIET_CODE_TEMPLATE: RegistrationFormSchema = {
     {
       id: "sec_member_1",
       title: "Team Member 1",
-      description: "Required when Team Size is 2 or 3.",
       fields: [
         {
           id: "member_1_name",
@@ -434,7 +433,6 @@ export const DIET_CODE_TEMPLATE: RegistrationFormSchema = {
     {
       id: "sec_member_2",
       title: "Team Member 2",
-      description: "Required when Team Size is 3.",
       fields: [
         {
           id: "member_2_name",
@@ -545,10 +543,10 @@ export const STANDARD_INDIVIDUAL_TEMPLATE: RegistrationFormSchema = {
           label: "Academic Year",
           required: false,
           options: [
-            { label: "1st Year (Freshman)", value: "1st Year" },
-            { label: "2nd Year (Sophomore)", value: "2nd Year" },
-            { label: "3rd Year (Junior)", value: "3rd Year" },
-            { label: "4th Year (Senior)", value: "4th Year" },
+            { label: "1st Year", value: "1st Year" },
+            { label: "2nd Year", value: "2nd Year" },
+            { label: "3rd Year", value: "3rd Year" },
+            { label: "4th Year", value: "4th Year" },
             { label: "Postgraduate / Alumni", value: "Postgraduate / Alumni" },
           ],
         },

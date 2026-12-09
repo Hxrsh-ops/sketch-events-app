@@ -180,7 +180,7 @@ export default function EventsDirectoryClient({
   }, [events, activeTab, selectedCategory, searchQuery]);
 
   return (
-    <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033] min-w-0 overflow-x-hidden">
       {/* Sunburst Memphis Hero Banner */}
       <MemphisHeroBanner
         title="Events"
@@ -269,7 +269,7 @@ export default function EventsDirectoryClient({
         </div>
 
         {/* Category Pill Filters */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 text-xs">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs max-w-full">
           <span className="text-[#172033] text-xs font-bold pr-1 shrink-0">Category:</span>
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
@@ -470,7 +470,7 @@ export default function EventsDirectoryClient({
                   </div>
 
                   {/* Footer Actions */}
-                  <div className="flex items-center justify-between border-t border-[#E8E1D1] bg-[#FFFDF7] px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E1D1] bg-[#FFFDF7] px-4 py-3">
                     {event.lifecycle === "published" || event.lifecycle === "live" || event.lifecycle === "completed" ? (
                       <div className="flex items-center gap-2 min-w-0">
                         <button

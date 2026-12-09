@@ -27,6 +27,10 @@ import {
   Check,
   Share2,
   Trash2,
+  Plus,
+  RotateCcw,
+  GraduationCap,
+  Sparkles,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -38,7 +42,14 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { SlideOver } from "@/components/ui/slide-over";
 import { formatDate } from "@/lib/utils";
-import { Participant, EventItem, AdminRole, Round, HeroCardConfig } from "@/types";
+import { Participant, EventItem, AdminRole, Round, HeroCardConfig, FormFieldOption, RegistrationFormSchema } from "@/types";
+import {
+  SRMIST_RAMAPURAM_DEPARTMENTS,
+  STANDARD_INDIVIDUAL_TEMPLATE,
+  HACKATHON_TEAM_TEMPLATE,
+  cloneFormSchema,
+} from "@/lib/form-templates";
+import { MemphisBrandStarburst } from "@/components/theme/memphis-ui";
 import { updateEventAction, setEventLifecycleAction, deleteEventAction } from "@/app/actions/event-actions";
 import { toggleAttendanceAction } from "@/app/actions/participant-actions";
 import { batchRedispatchPassesAction, enqueueDispatchAction } from "@/app/actions/communication-actions";
@@ -77,10 +88,20 @@ export default function EventDetailClient({
   const [attendees, setAttendees] = useState<Participant[]>(initialAttendees);
   const [selectedParticipant, setSelectedParticipant] = useState<Participant | null>(null);
 
+  const buildInitialRegistrationForm = (evt: EventItem): RegistrationFormSchema => {
+    if (evt.registrationForm && evt.registrationForm.sections?.length > 0) {
+      return cloneFormSchema(evt.registrationForm);
+    }
+    return cloneFormSchema(evt.hasTeams ? HACKATHON_TEAM_TEMPLATE : STANDARD_INDIVIDUAL_TEMPLATE);
+  };
+
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editActionError, setEditActionError] = useState<string | null>(null);
+  const [editDeptSearch, setEditDeptSearch] = useState("");
+  const [editCustomDeptName, setEditCustomDeptName] = useState("");
+  const [editCustomDeptGroup, setEditCustomDeptGroup] = useState("");
   const [editFormData, setEditFormData] = useState({
     title: event.title,
     category: event.category,
@@ -100,7 +121,96 @@ export default function EventDetailClient({
     minTeamSize: event.minTeamSize || 2,
     maxTeamSize: event.maxTeamSize || 4,
     themeVariant: (event.heroCardConfig?.themeVariant || "editorial") as NonNullable<HeroCardConfig["themeVariant"]>,
+    retroKicker: event.heroCardConfig?.kicker || "",
+    retroBubbleText: event.heroCardConfig?.bubbleText || "",
+    retroButtonText: event.heroCardConfig?.buttonText || "Get Pass Now",
+    retroPhotoBadge: event.heroCardConfig?.photoBadge || "",
+    retroPhotoCaption: event.heroCardConfig?.photoCaption || "",
+    retroPolaroidUrl: event.heroCardConfig?.polaroidUrl || "",
+    registrationForm: buildInitialRegistrationForm(event),
   });
+
+  const isEditDeptField = (f: { type: string; id: string; label: string }) =>
+    f.type === "select" &&
+    (f.id.toLowerCase().includes("dept") ||
+      f.id.toLowerCase().includes("department") ||
+      f.label.toLowerCase().includes("department"));
+
+  const editFirstDeptField =
+    editFormData.registrationForm.sections
+      .flatMap((sec) => sec.fields)
+      .find(isEditDeptField) ||
+    editFormData.registrationForm.teamConfig?.memberFields?.find(isEditDeptField);
+
+  const editHasDeptField = Boolean(editFirstDeptField);
+  const editDeptOptions: FormFieldOption[] =
+    editFirstDeptField?.options && editFirstDeptField.options.length > 0
+      ? editFirstDeptField.options
+      : SRMIST_RAMAPURAM_DEPARTMENTS;
+
+  const updateEditDepartmentOptions = (nextOptions: FormFieldOption[]) => {
+    setEditFormData((prev) => ({
+      ...prev,
+      registrationForm: {
+        ...prev.registrationForm,
+        sections: prev.registrationForm.sections.map((sec) => ({
+          ...sec,
+          fields: sec.fields.map((f) =>
+            isEditDeptField(f) ? { ...f, options: nextOptions } : f
+          ),
+        })),
+        ...(prev.registrationForm.teamConfig?.memberFields
+          ? {
+              teamConfig: {
+                ...prev.registrationForm.teamConfig,
+                memberFields: prev.registrationForm.teamConfig.memberFields.map((f) =>
+                  isEditDeptField(f) ? { ...f, options: nextOptions } : f
+                ),
+              },
+            }
+          : {}),
+      },
+    }));
+  };
+
+  const handleEditRemoveDept = (valueToRemove: string) => {
+    updateEditDepartmentOptions(editDeptOptions.filter((opt) => opt.value !== valueToRemove));
+  };
+
+  const handleEditSelectAllDepts = () => {
+    const defaultVals = new Set(SRMIST_RAMAPURAM_DEPARTMENTS.map((d) => d.value));
+    const customAdditions = editDeptOptions.filter((d) => !defaultVals.has(d.value));
+    updateEditDepartmentOptions([...SRMIST_RAMAPURAM_DEPARTMENTS, ...customAdditions]);
+  };
+
+  const handleEditResetDefaultDepts = () => {
+    updateEditDepartmentOptions([...SRMIST_RAMAPURAM_DEPARTMENTS]);
+    setEditDeptSearch("");
+  };
+
+  const handleEditAddCustomDept = () => {
+    const name = editCustomDeptName.trim();
+    if (!name) return;
+    const group = editCustomDeptGroup.trim() || "Custom Departments";
+    const exists = editDeptOptions.some(
+      (opt) => opt.value.toLowerCase() === name.toLowerCase() || opt.label.toLowerCase() === name.toLowerCase()
+    );
+    if (exists) {
+      setEditCustomDeptName("");
+      return;
+    }
+    updateEditDepartmentOptions([...editDeptOptions, { label: name, value: name, group }]);
+    setEditCustomDeptName("");
+    setEditCustomDeptGroup("");
+  };
+
+  const filteredEditDeptOptions = editDeptSearch.trim()
+    ? editDeptOptions.filter(
+        (opt) =>
+          opt.label.toLowerCase().includes(editDeptSearch.toLowerCase()) ||
+          (opt.group && opt.group.toLowerCase().includes(editDeptSearch.toLowerCase()))
+      )
+    : editDeptOptions;
 
   // Capacity adjustment state
   const [tempCapacity, setTempCapacity] = useState(event.capacity);
@@ -356,7 +466,18 @@ export default function EventDetailClient({
         heroCardConfig: {
           ...(event.heroCardConfig || {}),
           themeVariant: editFormData.themeVariant,
+          ...(editFormData.themeVariant === "retro_flowfest"
+            ? {
+                kicker: editFormData.retroKicker,
+                bubbleText: editFormData.retroBubbleText,
+                buttonText: editFormData.retroButtonText,
+                photoBadge: editFormData.retroPhotoBadge,
+                photoCaption: editFormData.retroPhotoCaption,
+                polaroidUrl: editFormData.retroPolaroidUrl,
+              }
+            : {}),
         },
+        registrationForm: editFormData.registrationForm as unknown as Record<string, unknown>,
       });
 
       if (!res.success) {
@@ -449,7 +570,7 @@ export default function EventDetailClient({
   });
 
   return (
-    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto min-w-0">
+    <div className="flex flex-col space-y-6 pb-12 max-w-[1400px] mx-auto min-w-0 overflow-x-hidden">
       {/* Top Breadcrumb & Action Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <Link
@@ -538,7 +659,17 @@ export default function EventDetailClient({
                 minTeamSize: event.minTeamSize || 2,
                 maxTeamSize: event.maxTeamSize || 4,
                 themeVariant: (event.heroCardConfig?.themeVariant || "editorial") as NonNullable<HeroCardConfig["themeVariant"]>,
+                retroKicker: event.heroCardConfig?.kicker || "",
+                retroBubbleText: event.heroCardConfig?.bubbleText || "",
+                retroButtonText: event.heroCardConfig?.buttonText || "Get Pass Now",
+                retroPhotoBadge: event.heroCardConfig?.photoBadge || "",
+                retroPhotoCaption: event.heroCardConfig?.photoCaption || "",
+                retroPolaroidUrl: event.heroCardConfig?.polaroidUrl || "",
+                registrationForm: buildInitialRegistrationForm(event),
               });
+              setEditDeptSearch("");
+              setEditCustomDeptName("");
+              setEditCustomDeptGroup("");
               setEditActionError(null);
               setIsEditModalOpen(true);
             }}
@@ -829,7 +960,7 @@ export default function EventDetailClient({
           >
             {/* Search & Filter Strip */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-[#E5E7E9]  bg-white p-3.5 shadow-sm">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setRegistrationStatusFilter("all")}
@@ -996,13 +1127,13 @@ export default function EventDetailClient({
                 <label className="text-xs font-semibold text-[#34383D]  block">
                   Total Seat Limit
                 </label>
-                <div className="flex gap-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <Input
                     type="number"
                     min={1}
                     value={tempCapacity}
                     onChange={(e) => setTempCapacity(Number(e.target.value))}
-                    className="max-w-xs"
+                    className="sm:max-w-xs"
                   />
                   <Button
                     variant="charcoal"
@@ -1171,7 +1302,7 @@ export default function EventDetailClient({
               )}
 
               <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between p-3.5 rounded-xl border border-[#E5E7E9]  bg-[#F9FAFB] ">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E5E7E9]  bg-[#F9FAFB] ">
                   <div>
                     <h4 className="text-xs font-bold text-[#34383D] ">Batch QR Pass Re-dispatch</h4>
                     <p className="text-[11px] text-[#858B93] ">Re-send signed passes to all {event.registeredCount} confirmed attendees.</p>
@@ -1180,7 +1311,7 @@ export default function EventDetailClient({
                     variant="outline"
                     size="sm"
                     disabled={isResendingPasses}
-                    className="rounded-full border-[#E5E7E9] text-xs font-semibold"
+                    className="rounded-full border-[#E5E7E9] text-xs font-semibold shrink-0 self-start sm:self-auto"
                     onClick={handleBatchRedispatch}
                   >
                     {isResendingPasses ? (
@@ -1194,7 +1325,7 @@ export default function EventDetailClient({
                   </Button>
                 </div>
 
-                <div className="flex items-center justify-between p-3.5 rounded-xl border border-[#E5E7E9]  bg-[#F9FAFB] ">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E5E7E9]  bg-[#F9FAFB] ">
                   <div>
                     <h4 className="text-xs font-bold text-[#34383D] ">Operational Announcement</h4>
                     <p className="text-[11px] text-[#858B93] ">Send venue directions or schedule reminder.</p>
@@ -1202,7 +1333,7 @@ export default function EventDetailClient({
                   <Button
                     variant="charcoal"
                     size="sm"
-                    className="rounded-full text-xs font-semibold shadow-sm"
+                    className="rounded-full text-xs font-semibold shadow-sm shrink-0 self-start sm:self-auto"
                     onClick={() => setIsDispatchModalOpen(true)}
                   >
                     Compose Update
@@ -1294,8 +1425,8 @@ export default function EventDetailClient({
 
       {/* Edit Event Information Dialog / Modal */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-2xl space-y-4 text-[#172033]">
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-2xl space-y-4 text-[#172033]">
             <div className="flex items-center justify-between border-b border-[#E8E1D1] pb-3">
               <h3 className="text-base font-black text-[#172033]">Edit Event Configuration</h3>
               <button
@@ -1322,7 +1453,7 @@ export default function EventDetailClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <CustomSelect
                   label="Category"
                   options={[
@@ -1421,7 +1552,7 @@ export default function EventDetailClient({
                     },
                     {
                       id: "petal_pop_memphis" as const,
-                      name: "Petal Pop × Memphis",
+                      name: "Memphis",
                       swatches: ["#FFD600", "#1769E8", "#F04438"],
                     },
                   ]).map((opt) => {
@@ -1462,7 +1593,220 @@ export default function EventDetailClient({
                     );
                   })}
                 </div>
+
+                {/* Memphis Hero Preview when Memphis is selected */}
+                {editFormData.themeVariant === "petal_pop_memphis" && (
+                  <div className="rounded-xl border border-[#E5C200] bg-[#FFD600] p-3 flex items-center justify-between gap-3 overflow-hidden relative">
+                    <div className="min-w-0 z-10 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <MemphisBrandStarburst size={13} />
+                        <span className="text-[9px] font-black uppercase tracking-wider text-[#172033]">
+                          Memphis Hero Preview • {editFormData.category}
+                        </span>
+                      </div>
+                      <p className="text-xs font-black text-[#172033] truncate">
+                        {editFormData.title || "Event Title"}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#172033] text-[#FFFDF7] px-2.5 py-1 text-[9.5px] font-bold shrink-0 z-10">
+                      Get Pass Now →
+                    </span>
+                  </div>
+                )}
+
+                {/* Retro Hero Box Controls ONLY when Retro FlowFest is selected */}
+                {editFormData.themeVariant === "retro_flowfest" && (
+                  <div className="rounded-xl border-2 border-[#121212] bg-[#FFF8EE] p-3.5 space-y-2.5 shadow-[3px_3px_0_0_#121212]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-black uppercase tracking-wider text-[#121212] flex items-center gap-1.5">
+                        <Sparkles className="h-3 w-3 text-[#FF6B35]" />
+                        <span>Retro Hero Box Settings</span>
+                      </span>
+                      <span className="rounded-full bg-[#FFD166] border border-[#121212] px-2 py-0.5 text-[9px] font-black text-[#121212]">
+                        Retro FlowFest Only
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[10.5px] font-bold text-[#121212] block mb-1">Header Kicker</label>
+                        <Input
+                          value={editFormData.retroKicker}
+                          onChange={(e) => setEditFormData({ ...editFormData, retroKicker: e.target.value })}
+                          placeholder="CAMPUS CREATORS EXPERIENCE"
+                          className="h-8 text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10.5px] font-bold text-[#121212] block mb-1">Speech Bubble Text</label>
+                        <Input
+                          value={editFormData.retroBubbleText}
+                          onChange={(e) => setEditFormData({ ...editFormData, retroBubbleText: e.target.value })}
+                          placeholder="Auto: Date • Venue"
+                          className="h-8 text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10.5px] font-bold text-[#121212] block mb-1">CTA Button Text</label>
+                        <Input
+                          value={editFormData.retroButtonText}
+                          onChange={(e) => setEditFormData({ ...editFormData, retroButtonText: e.target.value })}
+                          placeholder="Get Pass Now"
+                          className="h-8 text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10.5px] font-bold text-[#121212] block mb-1">Polaroid Badge</label>
+                        <Input
+                          value={editFormData.retroPhotoBadge}
+                          onChange={(e) => setEditFormData({ ...editFormData, retroPhotoBadge: e.target.value })}
+                          placeholder="Free Entry"
+                          className="h-8 text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10.5px] font-bold text-[#121212] block mb-1">Polaroid Caption</label>
+                        <Input
+                          value={editFormData.retroPhotoCaption}
+                          onChange={(e) => setEditFormData({ ...editFormData, retroPhotoCaption: e.target.value })}
+                          placeholder="SKETCH Official"
+                          className="h-8 text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10.5px] font-bold text-[#121212] block mb-1">Custom Polaroid URL</label>
+                        <Input
+                          value={editFormData.retroPolaroidUrl}
+                          onChange={(e) => setEditFormData({ ...editFormData, retroPolaroidUrl: e.target.value })}
+                          placeholder="https://..."
+                          className="h-8 text-xs bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Department of Study Options Customizer */}
+              {editHasDeptField && (
+                <div className="pt-2 border-t border-[#E8E1D1] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="h-4 w-4 text-[#172033]" />
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#172033]">
+                        Department Options ({editDeptOptions.length})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleEditSelectAllDepts}
+                        className="h-6 rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-[10px] font-bold px-2.5"
+                      >
+                        Select All
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleEditResetDefaultDepts}
+                        className="h-6 rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-[10px] font-bold px-2.5 gap-1"
+                      >
+                        <RotateCcw className="h-2.5 w-2.5" />
+                        <span>Reset Defaults</span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5C6475]" />
+                    <input
+                      type="text"
+                      value={editDeptSearch}
+                      onChange={(e) => setEditDeptSearch(e.target.value)}
+                      placeholder="Search departments to remove..."
+                      className="h-8 w-full rounded-xl border border-[#DDD6C5] bg-white pl-8 pr-7 text-xs text-[#172033] placeholder:text-[#7A8394] focus:outline-none focus:border-[#1769E8]"
+                    />
+                    {editDeptSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setEditDeptSearch("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#5C6475] hover:text-[#172033]"
+                        aria-label="Clear search"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-36 overflow-y-auto rounded-xl border border-[#E8E1D1] bg-[#FFF9EF] p-2.5">
+                    {filteredEditDeptOptions.length === 0 ? (
+                      <p className="text-[11px] text-center text-[#5C6475] py-2">
+                        No departments match &ldquo;{editDeptSearch}&rdquo;.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {filteredEditDeptOptions.map((opt) => (
+                          <span
+                            key={opt.value}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#DDD6C5] bg-[#FFFDF7] pl-2 pr-1 py-0.5 text-[10.5px] font-semibold text-[#172033] max-w-full"
+                            title={opt.group ? `${opt.label} (${opt.group})` : opt.label}
+                          >
+                            <span className="truncate max-w-[180px]">{opt.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleEditRemoveDept(opt.value)}
+                              className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[#5C6475] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                              aria-label={`Remove ${opt.label}`}
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Input
+                      value={editCustomDeptName}
+                      onChange={(e) => setEditCustomDeptName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleEditAddCustomDept();
+                        }
+                      }}
+                      placeholder="Custom department name..."
+                      className="h-8 text-xs bg-white flex-1"
+                    />
+                    <Input
+                      value={editCustomDeptGroup}
+                      onChange={(e) => setEditCustomDeptGroup(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleEditAddCustomDept();
+                        }
+                      }}
+                      placeholder="Faculty (optional)"
+                      className="h-8 text-xs bg-white sm:w-40"
+                    />
+                    <Button
+                      type="button"
+                      variant="charcoal"
+                      size="sm"
+                      onClick={handleEditAddCustomDept}
+                      disabled={!editCustomDeptName.trim()}
+                      className="h-8 rounded-xl px-3 text-[11px] font-bold gap-1 shrink-0"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Add</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {/* Independent Artwork Controls */}
               <div className="pt-2 border-t border-[#E8E1D1] space-y-3">

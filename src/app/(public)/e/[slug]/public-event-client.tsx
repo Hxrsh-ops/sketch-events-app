@@ -61,6 +61,10 @@ import {
   MemphisBrandStarburst,
   MemphisCornerAccent,
 } from "@/components/theme/memphis-ui";
+import {
+  SmilingSun,
+  RetroRainbowPill,
+} from "@/components/public/retro-elements";
 import styles from "./ambient-bg.module.css";
 
 interface PublicEventClientProps {
@@ -142,7 +146,8 @@ export default function PublicEventClient({
           ],
         };
 
-    // Ensure any department select field uses the official SRMIST Ramapuram structure
+    // Preserve organizer-customized department options; only fallback to defaults when empty.
+    // Also clean legacy academic year labels like "(Freshman)" if stored in older schemas.
     return {
       ...schemaWithTeam,
       sections: schemaWithTeam.sections.map((sec) => ({
@@ -154,12 +159,29 @@ export default function PublicEventClient({
               f.id.toLowerCase().includes("department") ||
               f.label.toLowerCase().includes("department"));
 
-          if (isDept) {
+          if (isDept && (!f.options || f.options.length === 0)) {
             return {
               ...f,
               options: SRMIST_RAMAPURAM_DEPARTMENTS,
             };
           }
+
+          if (
+            f.type === "select" &&
+            (f.id.toLowerCase().includes("year") ||
+              f.label.toLowerCase().includes("academic year")) &&
+            f.options &&
+            f.options.length > 0
+          ) {
+            return {
+              ...f,
+              options: f.options.map((opt) => ({
+                ...opt,
+                label: opt.label.replace(/\s*\((Freshman|Sophomore|Junior|Senior)\)\s*/gi, "").trim(),
+              })),
+            };
+          }
+
           return f;
         }),
       })),
@@ -701,6 +723,1126 @@ export default function PublicEventClient({
 
   const isPetalPopMemphis =
     event.heroCardConfig?.themeVariant === "petal_pop_memphis";
+  const isRetroFlowfest =
+    event.heroCardConfig?.themeVariant === "retro_flowfest";
+
+  if (isRetroFlowfest) {
+    const validPerks = (event.heroCardConfig?.perks || []).filter(
+      (p) => p && p.title && p.title.trim().length > 0
+    );
+    const validSponsors = (event.heroCardConfig?.sponsors || []).filter(
+      (s) => s && s.name && s.name.trim().length > 0
+    );
+    const showMascot = event.heroCardConfig?.showMascot !== false;
+
+    return (
+      <div className="min-h-screen bg-[#FFF8EE] text-[#121212] selection:bg-[#FFD166] selection:text-[#121212] overflow-x-hidden">
+        <ToastContainer />
+
+        {/* Retro FlowFest Top Strip & Hero Showcase */}
+        <header className="relative border-b-2 border-[#121212] bg-[#FFF8EE]">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+            {/* Retro Brand Navigation Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                {showMascot && (
+                  <SmilingSun className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" spin={true} interactive={true} />
+                )}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-peachy text-base sm:text-lg font-black tracking-tight text-[#121212] leading-none">
+                      SketchHUB
+                    </span>
+                    <RetroRainbowPill className="h-2.5 w-14" />
+                  </div>
+                  <span className="block font-quicksand text-[10px] font-black uppercase tracking-[0.14em] text-[#121212]/70 mt-1">
+                    {event.heroCardConfig?.kicker || "CAMPUS CREATORS & INNOVATORS EXPERIENCE"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#FFD166] border-2 border-[#121212] shadow-[2px_2px_0_0_#121212] px-3 py-1 font-quicksand text-[11px] font-black text-[#121212]">
+                  {event.category}
+                </span>
+                <span className="rounded-full bg-[#2EC4B6] border-2 border-[#121212] shadow-[2px_2px_0_0_#121212] px-3 py-1 font-quicksand text-[11px] font-black text-[#121212]">
+                  {event.hasTeams ? "Team Format" : "Individual"}
+                </span>
+                {registrationStatusBadge}
+              </div>
+            </div>
+
+            {/* Neo-Brutalist Retro Hero Box */}
+            <div
+              className="relative overflow-hidden rounded-3xl border-2 border-[#121212] p-5 sm:p-8 lg:p-10 shadow-[4px_4px_0_0_#121212]"
+              style={{
+                backgroundColor: event.heroCardConfig?.bgColor || "#FFFDF7",
+                backgroundImage: event.heroCardConfig?.bgImageUrl
+                  ? `url(${event.heroCardConfig.bgImageUrl})`
+                  : undefined,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              {event.heroCardConfig?.bgImageUrl && (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[#FFFDF7]/80 pointer-events-none"
+                />
+              )}
+
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+                <div className="lg:col-span-7 space-y-4">
+                  {/* Speech Bubble + Mascot Pill */}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-2xl bg-[#FF6B35] text-white border-2 border-[#121212] shadow-[3px_3px_0_0_#121212] px-3.5 py-1.5 font-quicksand text-xs font-black">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {event.heroCardConfig?.bubbleText ||
+                          `${formatDate(event.startDate)} • ${event.venue}`}
+                      </span>
+                    </span>
+                  </div>
+
+                  <h1 className="font-peachy text-3xl sm:text-5xl font-black tracking-tight text-[#121212] leading-[1.06]">
+                    {event.title}
+                  </h1>
+
+                  <p className="font-quicksand text-sm sm:text-base font-bold text-[#121212]/80 leading-relaxed max-w-2xl">
+                    {event.shortDescription || event.description}
+                  </p>
+
+                  {/* Primary CTA Row */}
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                    {isRegistrationOpen ? (
+                      <a
+                        href="#register"
+                        className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#FF6B35] hover:bg-[#E85A24] border-2 border-[#121212] shadow-[4px_4px_0_0_#121212] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none px-7 py-2.5 font-quicksand text-sm font-black text-white transition-all"
+                      >
+                        <span>{event.heroCardConfig?.buttonText || "Get Pass Now"}</span>
+                        <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                      </a>
+                    ) : (
+                      <span className="inline-flex min-h-[46px] items-center gap-2 rounded-full border-2 border-[#121212] bg-[#FFD166] shadow-[3px_3px_0_0_#121212] px-5 py-2.5 font-quicksand text-xs font-black text-[#121212]">
+                        <Lock className="h-3.5 w-3.5" />
+                        <span>
+                          {isRegistrationFull
+                            ? "Capacity Full"
+                            : isRegistrationClosed
+                            ? "Registration Closed"
+                            : "Opening Soon"}
+                        </span>
+                      </span>
+                    )}
+
+                    {event.communityLink && (
+                      <span className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border-2 border-[#121212] bg-[#2EC4B6]/25 px-4 py-1.5 font-quicksand text-[11px] font-black text-[#121212]">
+                        <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Private WhatsApp Group Unlocked After Registration</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Tilted Polaroid Showcase */}
+                <div className="lg:col-span-5 flex justify-center lg:justify-end">
+                  <div className="w-full max-w-[340px] rounded-2xl border-2 border-[#121212] bg-white p-2.5 shadow-[4px_4px_0_0_#121212] sm:rotate-2 transition-transform hover:rotate-0">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 border-[#121212] bg-[#FFD166]/35">
+                      {hasPosterImage && displayPosterUrl ? (
+                        <img
+                          src={displayPosterUrl}
+                          alt={event.title}
+                          onError={() => setPosterFailed(true)}
+                          style={{ objectPosition: focalPoint }}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center p-6 text-center bg-[#FFD166]">
+                          <span className="font-peachy text-xl font-black text-[#121212] tracking-tight">
+                            {event.title}
+                          </span>
+                        </div>
+                      )}
+                      {event.heroCardConfig?.photoBadge && (
+                        <span className="absolute bottom-2.5 right-2.5 rounded-full bg-[#FFD166] text-[#121212] border-2 border-[#121212] shadow-[2px_2px_0_0_#121212] px-3 py-0.5 font-quicksand text-[10.5px] font-black">
+                          {event.heroCardConfig.photoBadge}
+                        </span>
+                      )}
+                    </div>
+                    <div className="px-1.5 pt-2.5 pb-1 flex items-center justify-between gap-2">
+                      <span className="font-quicksand text-xs font-black text-[#121212] truncate">
+                        {event.heroCardConfig?.photoCaption || "SKETCH Official"}
+                      </span>
+                      <RetroRainbowPill className="h-2.5 w-14 shrink-0" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Retro FlowFest Main Content Stack */}
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16 space-y-6">
+          {/* 4 Neo-Brutalist Spec Cards */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-2xl border-2 border-[#121212] bg-[#FFFDF7] p-4 shadow-[4px_4px_0_0_#121212] flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#FFD166] border-2 border-[#121212] text-[#121212] flex items-center justify-center shrink-0">
+                <Calendar className="h-4.5 w-4.5 stroke-[2.25]" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/65">
+                  Date &amp; Timing
+                </div>
+                <div className="font-quicksand text-xs font-black text-[#121212] mt-0.5 break-words">
+                  {formatDate(event.startDate)}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border-2 border-[#121212] bg-[#FFFDF7] p-4 shadow-[4px_4px_0_0_#121212] flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#FF6B35] border-2 border-[#121212] text-white flex items-center justify-center shrink-0">
+                <MapPin className="h-4.5 w-4.5 stroke-[2.25]" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/65">
+                  Venue &amp; Mode
+                </div>
+                <div className="font-quicksand text-xs font-black text-[#121212] mt-0.5 break-words">
+                  {event.venue} ({event.venueMode})
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border-2 border-[#121212] bg-[#FFFDF7] p-4 shadow-[4px_4px_0_0_#121212] flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#2EC4B6] border-2 border-[#121212] text-[#121212] flex items-center justify-center shrink-0">
+                <Clock className="h-4.5 w-4.5 stroke-[2.25]" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/65">
+                  Registration Closes
+                </div>
+                <div className="font-quicksand text-xs font-black text-[#121212] mt-0.5 break-words">
+                  {formatDate(event.endDate || event.startDate)}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border-2 border-[#121212] bg-[#FFFDF7] p-4 shadow-[4px_4px_0_0_#121212] flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#FFD166] border-2 border-[#121212] text-[#121212] flex items-center justify-center shrink-0">
+                <Users className="h-4.5 w-4.5 stroke-[2.25]" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/65">
+                  Format &amp; Fee
+                </div>
+                <div className="font-quicksand text-xs font-black text-[#121212] mt-0.5 break-words">
+                  {event.hasTeams
+                    ? `Team (${event.minTeamSize || 2}-${event.maxTeamSize || 4}) • Free`
+                    : "Individual • Free"}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Optional Participant Perks Showcase */}
+          {validPerks.length > 0 && (
+            <section className="rounded-3xl border-2 border-[#121212] bg-[#FFFDF7] p-5 sm:p-7 shadow-[4px_4px_0_0_#121212] space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFD166] border-2 border-[#121212] text-[#121212]">
+                    <Gift className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="font-quicksand text-[10px] font-black uppercase tracking-widest text-[#FF6B35]">
+                      Included With Your Pass
+                    </span>
+                    <h2 className="font-peachy text-lg sm:text-xl font-black text-[#121212] tracking-tight">
+                      Participant Perks &amp; Benefits
+                    </h2>
+                  </div>
+                </div>
+                <span className="rounded-full bg-[#FFD166] border-2 border-[#121212] px-3 py-1 font-quicksand text-[11px] font-black text-[#121212]">
+                  {validPerks.length} {validPerks.length === 1 ? "Perk" : "Perks"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {validPerks.map((perk, idx) => (
+                  <div
+                    key={`rf-perk-${idx}`}
+                    className="rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-4 shadow-[3px_3px_0_0_#121212] space-y-2"
+                  >
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FFD166] border border-[#121212] text-[#121212] px-2.5 py-0.5 font-quicksand text-[10px] font-black uppercase tracking-wider">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      {perk.badge?.trim() || "PERK"}
+                    </span>
+                    <h3 className="font-quicksand text-sm font-black text-[#121212] leading-snug">
+                      {perk.title}
+                    </h3>
+                    {perk.description && perk.description.trim() && (
+                      <p className="font-quicksand text-xs font-bold text-[#121212]/70 leading-relaxed">
+                        {perk.description}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Optional Sponsors Showcase */}
+          {validSponsors.length > 0 && (
+            <section className="rounded-3xl border-2 border-[#121212] bg-[#FFFDF7] p-5 sm:p-7 shadow-[4px_4px_0_0_#121212] space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2EC4B6] border-2 border-[#121212] text-[#121212]">
+                  <Award className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="font-quicksand text-[10px] font-black uppercase tracking-widest text-[#121212]/65">
+                    Backed &amp; Powered By
+                  </span>
+                  <h2 className="font-peachy text-lg sm:text-xl font-black text-[#121212] tracking-tight">
+                    Official Sponsors &amp; Partners
+                  </h2>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {validSponsors.map((sp, idx) => {
+                  const initials = sp.name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0]?.toUpperCase() || "")
+                    .join("");
+                  const hasWebsite = Boolean(
+                    sp.website && /^https?:\/\//i.test(sp.website.trim())
+                  );
+                  const inner = (
+                    <div className="flex items-center gap-3.5 rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-4 shadow-[3px_3px_0_0_#121212] transition-transform hover:-translate-y-0.5 h-full">
+                      {sp.logoUrl && sp.logoUrl.trim() ? (
+                        <div className="h-12 w-12 rounded-xl bg-white border-2 border-[#121212] p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                          <img
+                            src={sp.logoUrl.trim()}
+                            alt={sp.name}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-12 w-12 rounded-xl bg-[#FF6B35] border-2 border-[#121212] text-white font-black text-sm flex items-center justify-center shrink-0 tracking-wider">
+                          {initials || "SP"}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        {sp.tier && sp.tier.trim() && (
+                          <span className="inline-block font-quicksand text-[9.5px] font-black uppercase tracking-widest text-[#FF6B35]">
+                            {sp.tier}
+                          </span>
+                        )}
+                        <div className="font-quicksand text-sm font-black text-[#121212] truncate flex items-center gap-1.5">
+                          <span className="truncate">{sp.name}</span>
+                          {hasWebsite && (
+                            <ExternalLink className="h-3 w-3 text-[#121212]/60 shrink-0" />
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+
+                  return hasWebsite ? (
+                    <a
+                      key={`rf-sp-${idx}`}
+                      href={sp.website!.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      {inner}
+                    </a>
+                  ) : (
+                    <div key={`rf-sp-${idx}`}>{inner}</div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Description, Rounds & Organizer Card */}
+          <section className="rounded-3xl border-2 border-[#121212] bg-[#FFFDF7] p-5 sm:p-8 shadow-[4px_4px_0_0_#121212] space-y-6">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-peachy text-lg sm:text-xl font-black text-[#121212] tracking-tight">
+                  About this Experience
+                </h2>
+                <RetroRainbowPill className="h-2.5 w-14 shrink-0" />
+              </div>
+              <p className="font-quicksand text-sm font-bold text-[#121212]/80 leading-relaxed whitespace-pre-line">
+                {event.description}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border-2 border-[#121212] bg-[#FFD166]/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/70">
+                  Eligibility &amp; Admission
+                </span>
+                <p className="font-quicksand text-xs font-black text-[#121212]">
+                  {event.hasTeams
+                    ? `Open to eligible campus teams of ${event.minTeamSize || 2} to ${event.maxTeamSize || 4} participants.`
+                    : "Open to all registered student creators, developers, and designers."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <span className="px-3 py-1 rounded-full bg-[#121212] text-white font-quicksand text-[11px] font-black">
+                  Free Admission
+                </span>
+                <span className="px-3 py-1 rounded-full border-2 border-[#121212] bg-[#FFFDF7] font-quicksand text-xs font-black text-[#121212]">
+                  Capacity: {event.capacity}
+                </span>
+              </div>
+            </div>
+
+            {eventRounds.length > 0 && (
+              <div className="border-t-2 border-[#121212]/15 pt-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <Layers className="h-4.5 w-4.5 text-[#121212]" />
+                  <h3 className="font-peachy text-base font-black text-[#121212]">
+                    Competition Stages &amp; Rounds
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {eventRounds.map((rnd) => (
+                    <div
+                      key={rnd.id}
+                      className="rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-4 shadow-[3px_3px_0_0_#121212] space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-quicksand text-[10px] font-black uppercase tracking-wider text-[#FF6B35]">
+                          Stage {rnd.order}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full border border-[#121212] bg-[#2EC4B6]/30 font-quicksand text-[10px] font-black text-[#121212] capitalize">
+                          {rnd.status.replace("_", " ")}
+                        </span>
+                      </div>
+                      <h4 className="font-quicksand text-sm font-black text-[#121212]">
+                        {rnd.name}
+                      </h4>
+                      <p className="font-quicksand text-xs font-bold text-[#121212]/70">
+                        Venue: {rnd.venue}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="border-t-2 border-[#121212]/15 pt-6 space-y-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4.5 w-4.5 text-[#121212]" />
+                <h3 className="font-peachy text-base font-black text-[#121212]">
+                  Organized by
+                </h3>
+              </div>
+              <div className="rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="font-quicksand text-sm font-black text-[#121212]">
+                    Sketch Campus Operations Team
+                  </p>
+                  <p className="font-quicksand text-xs font-bold text-[#121212]/70">
+                    Official Host &amp; Event Management Group
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {event.contactEmail && (
+                    <a
+                      href={`mailto:${event.contactEmail}`}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 px-3.5 py-2 rounded-full border-2 border-[#121212] bg-[#FFFDF7] shadow-[2px_2px_0_0_#121212] font-quicksand text-xs font-black text-[#121212] hover:bg-[#FFD166]/40 transition-colors"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>{event.contactEmail}</span>
+                    </a>
+                  )}
+                  {event.contactPhone && (
+                    <a
+                      href={`tel:${event.contactPhone}`}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 px-3.5 py-2 rounded-full border-2 border-[#121212] bg-[#FFFDF7] shadow-[2px_2px_0_0_#121212] font-quicksand text-xs font-black text-[#121212] hover:bg-[#FFD166]/40 transition-colors"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>{event.contactPhone}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* RETRO FLOWFEST REGISTRATION SECTION */}
+          <section
+            id="register"
+            className="rounded-3xl border-2 border-[#121212] bg-[#FFFDF7] p-5 sm:p-8 shadow-[4px_4px_0_0_#121212]"
+          >
+            {!(journeyStep === "confirmed" && registrationResult) && isRegistrationClosed ? (
+              <div className="py-8 text-center space-y-4 max-w-md mx-auto">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B35] border-2 border-[#121212] text-white shadow-[3px_3px_0_0_#121212]">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="font-peachy text-xl font-black text-[#121212]">
+                    Registration is Closed
+                  </h2>
+                  <p className="font-quicksand text-xs font-bold text-[#121212]/70 leading-relaxed">
+                    Registrations for this experience are now officially closed. If you already hold a confirmed ticket pass, present your QR code at the desk on event day.
+                  </p>
+                </div>
+                {event.contactEmail && (
+                  <a
+                    href={`mailto:${event.contactEmail}?subject=${encodeURIComponent(`Inquiry for ${event.title}`)}`}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#121212] bg-[#FFD166] shadow-[3px_3px_0_0_#121212] px-5 py-2.5 font-quicksand text-xs font-black text-[#121212] hover:bg-[#FF6B35] hover:text-white transition-colors"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    <span>Contact Organizing Team</span>
+                  </a>
+                )}
+              </div>
+            ) : !(journeyStep === "confirmed" && registrationResult) && isRegistrationFull ? (
+              <div className="py-8 text-center space-y-4 max-w-md mx-auto">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFD166] border-2 border-[#121212] text-[#121212] shadow-[3px_3px_0_0_#121212]">
+                  <Users className="h-5 w-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="font-peachy text-xl font-black text-[#121212]">
+                    Event Capacity Reached
+                  </h2>
+                  <p className="font-quicksand text-xs font-bold text-[#121212]/70 leading-relaxed">
+                    All {event.capacity} seats for {event.title} have been reserved. Registration is currently full.
+                  </p>
+                </div>
+                {event.contactEmail && (
+                  <a
+                    href={`mailto:${event.contactEmail}?subject=${encodeURIComponent(`Waitlist Request for ${event.title}`)}`}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#121212] bg-[#FFD166] shadow-[3px_3px_0_0_#121212] px-5 py-2.5 font-quicksand text-xs font-black text-[#121212] hover:bg-[#FF6B35] hover:text-white transition-colors"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    <span>Request Waitlist Admission</span>
+                  </a>
+                )}
+              </div>
+            ) : !(journeyStep === "confirmed" && registrationResult) && isRegistrationUpcoming ? (
+              <div className="py-8 text-center space-y-3 max-w-md mx-auto">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2EC4B6] border-2 border-[#121212] text-[#121212] shadow-[3px_3px_0_0_#121212]">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <h2 className="font-peachy text-xl font-black text-[#121212]">
+                  Registration Opening Soon
+                </h2>
+                <p className="font-quicksand text-xs font-bold text-[#121212]/70 leading-relaxed">
+                  Official registration for {event.title} is scheduled to open shortly. Check back soon for updates.
+                </p>
+              </div>
+            ) : journeyStep === "confirmed" && registrationResult ? (
+              /* Retro FlowFest Confirmation & Digital Pass Screen */
+              <div className="space-y-6">
+                <div className="text-center space-y-2.5">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2EC4B6] border-2 border-[#121212] shadow-[3px_3px_0_0_#121212] text-[#121212]">
+                    <Check className="h-7 w-7 stroke-[3]" />
+                  </div>
+                  <h2 className="font-peachy text-2xl sm:text-3xl font-black text-[#121212]">
+                    {Boolean(registrationResult.isMockPreview ?? isPreview)
+                      ? "Preview Registration Recorded"
+                      : "Registration Confirmed!"}
+                  </h2>
+                  <p className="font-quicksand text-xs font-bold text-[#121212]/75 max-w-md mx-auto leading-relaxed">
+                    {Boolean(registrationResult.isMockPreview ?? isPreview)
+                      ? "A simulated participant pass has been generated in Preview Mode for "
+                      : "Your official participant event pass has been generated for "}
+                    <strong className="text-[#121212]">{registrationResult.email}</strong>.
+                  </p>
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFD166] border-2 border-[#121212] font-quicksand text-[11px] font-black text-[#121212]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>
+                      {Boolean(registrationResult.isMockPreview ?? isPreview)
+                        ? "Client Preview Credential"
+                        : "Verified Admission Credential"}
+                    </span>
+                  </div>
+                </div>
+
+                {customTicketDesign ? (
+                  <div className="max-w-2xl mx-auto flex justify-center py-2 px-1 overflow-x-auto">
+                    <UnifiedTicketCard
+                      responsive={true}
+                      design={customTicketDesign}
+                      event={{
+                        title: event.title,
+                        category: event.category,
+                        venue: event.venue,
+                        venueMode: event.venueMode,
+                        startDate: event.startDate,
+                        endDate: event.endDate,
+                        organizerName: "SKETCH",
+                      }}
+                      attendee={{
+                        name: registrationResult.attendeeName,
+                        email: registrationResult.email,
+                        ticketNumber:
+                          registrationResult.ticketNumber ||
+                          registrationResult.registrationId,
+                        teamName: registrationResult.teamName || null,
+                        ticketStatus: "active",
+                        attendanceStatus: "not_checked_in",
+                      }}
+                      qr={{
+                        type: "static",
+                        qrDataUrl: confirmationQrDataUrl,
+                        isLoading: !confirmationQrDataUrl,
+                      }}
+                    />
+                  </div>
+                ) : (
+                  /* Neo-Brutalist Retro FlowFest Digital Pass */
+                  <div className="max-w-md mx-auto overflow-hidden rounded-3xl border-2 border-[#121212] bg-[#FFFDF7] shadow-[5px_5px_0_0_#121212] text-[#121212]">
+                    <div className="bg-[#FF6B35] p-5 border-b-2 border-[#121212] text-white">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <RetroRainbowPill className="h-2.5 w-12" />
+                          <span className="font-quicksand text-xs font-black tracking-[0.14em] uppercase">
+                            FLOWFEST PASS
+                          </span>
+                        </div>
+                        <span className="font-mono text-[11px] font-black text-[#121212] bg-[#FFD166] px-2.5 py-1 rounded-lg border-2 border-[#121212]">
+                          {registrationResult.ticketNumber ||
+                            registrationResult.registrationId}
+                        </span>
+                      </div>
+                      <h3 className="mt-4 font-peachy text-xl font-black tracking-tight leading-snug">
+                        {event.title}
+                      </h3>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-quicksand text-xs font-bold text-white/95">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5" />
+                          {formatDate(event.startDate)}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5" />
+                          {event.venue}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="px-6 py-6 flex flex-col items-center justify-center bg-[#FFF8EE] border-b-2 border-dashed border-[#121212]">
+                      <div className="p-3 rounded-2xl bg-white border-2 border-[#121212] shadow-[3px_3px_0_0_#121212]">
+                        {confirmationQrDataUrl ? (
+                          <img
+                            src={confirmationQrDataUrl}
+                            alt="Admission QR Code"
+                            className="w-40 h-40 object-contain"
+                          />
+                        ) : (
+                          <div className="w-40 h-40 flex items-center justify-center font-quicksand text-xs font-bold text-[#121212]/60">
+                            Generating QR...
+                          </div>
+                        )}
+                      </div>
+                      <p className="mt-3 font-mono text-[10px] font-black text-[#121212]/70 uppercase tracking-widest">
+                        Present at Check-in Desk
+                      </p>
+                    </div>
+
+                    <div className="p-5 flex items-center justify-between gap-4 bg-[#FFFDF7]">
+                      <div className="min-w-0">
+                        <span className="block font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/60">
+                          Holder
+                        </span>
+                        <span className="font-quicksand text-sm font-black text-[#121212] truncate block">
+                          {registrationResult.attendeeName}
+                        </span>
+                      </div>
+                      {registrationResult.teamName ? (
+                        <div className="text-right min-w-0">
+                          <span className="block font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/60">
+                            Team
+                          </span>
+                          <span className="font-quicksand text-xs font-black text-[#FF6B35] truncate block">
+                            {registrationResult.teamName}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="text-right">
+                          <span className="block font-quicksand text-[10px] font-black uppercase tracking-wider text-[#121212]/60">
+                            Status
+                          </span>
+                          <span className="font-quicksand text-xs font-black text-[#2EC4B6]">
+                            Confirmed
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {event.communityLink && (
+                  <div className="max-w-md mx-auto rounded-2xl border-2 border-[#121212] bg-[#2EC4B6]/25 p-5 shadow-[3px_3px_0_0_#121212] text-center space-y-3">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-[#121212] text-white px-3 py-0.5 font-quicksand text-[10px] font-black uppercase tracking-wider">
+                      <MessageCircle className="h-3 w-3" />
+                      <span>Participants-Only Group</span>
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="font-peachy text-base font-black text-[#121212]">
+                        Join the Official Event WhatsApp Group
+                      </h3>
+                      <p className="font-quicksand text-xs font-bold text-[#121212]/75 leading-relaxed">
+                        Receive live schedule announcements, room updates, and organizer alerts exclusively for confirmed attendees.
+                      </p>
+                    </div>
+                    <a
+                      href={event.communityLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#121212] hover:bg-[#2a2a2a] text-white px-6 py-2.5 font-quicksand text-xs font-black transition-colors"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>Join WhatsApp Group</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
+
+                {Boolean(
+                  event.allowSharedEmail ||
+                    (event.registrationForm as any)?.allowSharedEmail
+                ) && (
+                  <div className="max-w-md mx-auto rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-5 text-center space-y-2.5">
+                    <div className="flex items-center justify-center gap-2 font-quicksand text-xs font-black text-[#121212]">
+                      <Users className="h-4 w-4" />
+                      <span>Need to register another student under the same email?</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const retainedEmail = registrationResult.email;
+                        clearRegistrationDraft(event.id, event.slug);
+                        setFormValues({
+                          email: retainedEmail,
+                          leader_email: retainedEmail,
+                        });
+                        setErrors({});
+                        setRegistrationResult(null);
+                        setDuplicateRecord(null);
+                        setJourneyStep("form");
+                        window.scrollTo({ top: 350, behavior: "smooth" });
+                      }}
+                      className="inline-flex min-h-[42px] items-center justify-center rounded-full border-2 border-[#121212] bg-[#FFD166] shadow-[2px_2px_0_0_#121212] px-5 py-2 font-quicksand text-xs font-black text-[#121212] hover:bg-[#FF6B35] hover:text-white transition-colors"
+                    >
+                      Register Another Student
+                    </button>
+                  </div>
+                )}
+
+                <div className="max-w-md mx-auto space-y-3 pt-1">
+                  {registrationResult.liveTicketUrl && (
+                    <Link
+                      href={registrationResult.liveTicketUrl.replace(/^https?:\/\/[^/]+/, "")}
+                      className="w-full min-h-[46px] py-3 rounded-full bg-[#FF6B35] hover:bg-[#E85A24] border-2 border-[#121212] shadow-[3px_3px_0_0_#121212] text-white font-quicksand font-black text-sm transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Ticket className="h-4 w-4" />
+                      <span>View Verified Admission Pass</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="button"
+                      onClick={handleDownloadPassSvg}
+                      className="flex-1 min-h-[44px] py-2.5 rounded-full border-2 border-[#121212] bg-[#FFFDF7] shadow-[2px_2px_0_0_#121212] text-[#121212] font-quicksand font-black text-xs hover:bg-[#FFD166]/40 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>Download SVG</span>
+                    </button>
+                    {!isRegistrationFull && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearRegistrationDraft(event.id, event.slug);
+                          setJourneyStep("form");
+                          setFormValues({});
+                          setErrors({});
+                          setExtraMemberCount(minExtraMembers);
+                          setRegistrationResult(null);
+                        }}
+                        className="flex-1 min-h-[44px] py-2.5 rounded-full border-2 border-[#121212] bg-[#FFFDF7] shadow-[2px_2px_0_0_#121212] text-[#121212] font-quicksand font-black text-xs hover:bg-[#FFD166]/40 transition-colors"
+                      >
+                        Register Another
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : journeyStep === "review" ? (
+              /* Retro FlowFest Review Step */
+              <div className="space-y-6 max-w-2xl mx-auto">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[#FFD166] border-2 border-[#121212] text-[#121212] px-3 py-0.5 font-quicksand text-[10px] font-black uppercase tracking-wider">
+                      Step 2 of 2
+                    </span>
+                    <span className="font-quicksand text-xs font-black uppercase tracking-wider text-[#121212]/65">
+                      Admission Summary
+                    </span>
+                  </div>
+                  <h2 className="font-peachy text-2xl sm:text-3xl font-black text-[#121212]">
+                    Review Your Details
+                  </h2>
+                  <p className="font-quicksand text-xs font-bold text-[#121212]/70">
+                    Please verify your information before generating your official verified pass.
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-4 flex items-center justify-between gap-2 font-quicksand text-xs">
+                    <span className="text-[#121212]/70 font-bold">Selected Experience:</span>
+                    <strong className="text-[#121212] font-black text-right">{event.title}</strong>
+                  </div>
+
+                  {formSchema.sections.map((section) => {
+                    const visibleFields = section.fields.filter(
+                      (f) => f.type !== "info" && isFieldVisible(f, formValues)
+                    );
+                    if (visibleFields.length === 0) return null;
+
+                    return (
+                      <div
+                        key={section.id}
+                        className="rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-4 sm:p-5 space-y-3 font-quicksand text-xs"
+                      >
+                        <h3 className="font-black text-[#121212] border-b-2 border-[#121212]/15 pb-2 text-[13px]">
+                          {section.title}
+                        </h3>
+                        <div className="space-y-2">
+                          {visibleFields.map((field) => {
+                            const val = formValues[field.id];
+                            let displayVal = "—";
+                            if (val !== undefined && val !== null && val !== "") {
+                              if (Array.isArray(val)) {
+                                displayVal = val.join(", ");
+                              } else if (typeof val === "boolean") {
+                                displayVal = val ? "Yes" : "No";
+                              } else {
+                                displayVal = String(val);
+                              }
+                            }
+
+                            return (
+                              <div
+                                key={field.id}
+                                className="flex flex-col sm:flex-row sm:justify-between py-1 border-b border-[#121212]/15 gap-1"
+                              >
+                                <span className="text-[#121212]/70 shrink-0 font-bold sm:max-w-[45%]">
+                                  {field.label}:
+                                </span>
+                                <span className="text-[#121212] font-black sm:text-right break-words">
+                                  {displayVal}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {needsDynamicTeamRoster &&
+                    (() => {
+                      const enteredMembers = Array.from({ length: extraMemberCount }, (_, idx) => {
+                        const i = idx + 1;
+                        return {
+                          index: i + 1,
+                          name: String(formValues[`member_${i}_name`] || "").trim(),
+                          email: String(formValues[`member_${i}_email`] || "").trim(),
+                        };
+                      }).filter((m) => m.name || m.email);
+
+                      if (enteredMembers.length === 0) return null;
+
+                      return (
+                        <div className="rounded-2xl border-2 border-[#121212] bg-[#FFF8EE] p-4 sm:p-5 space-y-3 font-quicksand text-xs">
+                          <h3 className="font-black text-[#121212] border-b-2 border-[#121212]/15 pb-2 text-[13px]">
+                            Team Members Roster ({enteredMembers.length})
+                          </h3>
+                          <div className="space-y-2">
+                            {enteredMembers.map((m) => (
+                              <div
+                                key={`rf-rev-member-${m.index}`}
+                                className="flex flex-col sm:flex-row sm:justify-between py-1 border-b border-[#121212]/15 gap-1"
+                              >
+                                <span className="text-[#121212]/70 shrink-0 font-bold">
+                                  Team Member #{m.index}:
+                                </span>
+                                <span className="text-[#121212] font-black sm:text-right break-words">
+                                  {m.name || "—"} {m.email ? `(${m.email})` : ""}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                </div>
+
+                {duplicateRecord ? (
+                  <div className="rounded-2xl border-2 border-[#121212] bg-[#FFD166]/45 p-4 font-quicksand text-xs text-[#121212] space-y-3">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-[#FF6B35]" />
+                      <div className="space-y-1">
+                        <p className="font-black text-sm">Already Registered</p>
+                        <p className="font-bold leading-relaxed">
+                          An active registration already exists for <strong>{duplicateRecord.email}</strong>.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRegistrationResult({
+                          ...duplicateRecord,
+                          isExisting: true,
+                          isMockPreview: false,
+                        });
+                        setJourneyStep("confirmed");
+                        window.scrollTo({ top: 350, behavior: "smooth" });
+                      }}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#121212] text-white font-black text-xs px-5 py-2"
+                    >
+                      <Ticket className="h-4 w-4" />
+                      <span>View Existing Pass &rarr;</span>
+                    </button>
+                  </div>
+                ) : submissionError ? (
+                  <div
+                    role="alert"
+                    className="rounded-2xl border-2 border-[#121212] bg-red-100 p-4 font-quicksand text-xs text-red-900 flex items-start gap-3"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-black">Registration Issue</p>
+                      <p className="font-bold">{submissionError}</p>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmissionError(null);
+                      setDuplicateRecord(null);
+                      setJourneyStep("form");
+                    }}
+                    className="min-h-[46px] py-2.5 px-6 rounded-full border-2 border-[#121212] bg-[#FFFDF7] shadow-[3px_3px_0_0_#121212] text-[#121212] font-quicksand font-black text-xs hover:bg-[#FFD166]/40 transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Edit Information</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting || Boolean(duplicateRecord)}
+                    onClick={handleFinalSubmit}
+                    className="flex-1 min-h-[46px] py-3 px-6 rounded-full bg-[#FF6B35] hover:bg-[#E85A24] border-2 border-[#121212] shadow-[3px_3px_0_0_#121212] text-white font-quicksand font-black text-sm disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                  >
+                    {isSubmitting ? (
+                      <span>Issuing Official Pass...</span>
+                    ) : (
+                      <>
+                        <span>Confirm &amp; Claim Pass</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Retro FlowFest Main Form Screen */
+              <div className="space-y-6">
+                <div className="space-y-1.5 border-b-2 border-[#121212]/15 pb-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-[#FFD166] border-2 border-[#121212] text-[#121212] px-3 py-0.5 font-quicksand text-[10px] font-black uppercase tracking-wider">
+                        Step 1 of 2
+                      </span>
+                      <span className="font-quicksand text-xs font-black uppercase tracking-wider text-[#121212]/65">
+                        Official Entry
+                      </span>
+                    </div>
+                    <RetroRainbowPill className="h-2.5 w-14" />
+                  </div>
+                  <h2 className="font-peachy text-2xl sm:text-3xl font-black text-[#121212]">
+                    {event.hasTeams ? "Register Your Team" : "Claim Your Pass"}
+                  </h2>
+                  <p className="font-quicksand text-xs sm:text-sm font-bold text-[#121212]/70 leading-relaxed">
+                    Direct registration for student creators. Fill in the fields below to generate your official admission QR pass.
+                  </p>
+                </div>
+
+                {draftRestored && (
+                  <div className="rounded-2xl border-2 border-[#121212] bg-[#FFD166]/35 p-3.5 flex flex-wrap items-center justify-between gap-3 font-quicksand text-xs font-black text-[#121212]">
+                    <span>Draft restored from your previous session.</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearRegistrationDraft(event.id, event.slug);
+                        setFormValues({});
+                        setDraftRestored(false);
+                      }}
+                      className="min-h-[38px] px-4 py-1.5 rounded-full border-2 border-[#121212] bg-[#FFFDF7] text-xs font-black hover:bg-[#FFD166] transition-colors shrink-0"
+                    >
+                      Start Fresh
+                    </button>
+                  </div>
+                )}
+
+                <form onSubmit={handleProceedToReview} noValidate className="space-y-6">
+                  <DynamicFormRenderer
+                    schema={formSchema}
+                    values={formValues}
+                    onChange={handleFieldChange}
+                    errors={errors}
+                    variant="retro"
+                  />
+
+                  {needsDynamicTeamRoster && (
+                    <div className="rounded-3xl border-2 border-[#121212] bg-[#FFF8EE] p-5 shadow-[4px_4px_0_0_#121212] space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#121212]/15 pb-3">
+                        <div>
+                          <h3 className="font-peachy text-lg font-black text-[#121212]">
+                            Team Members Roster
+                          </h3>
+                          <p className="font-quicksand text-xs font-bold text-[#121212]/70">
+                            Add{" "}
+                            {minExtraMembers === maxExtraMembers
+                              ? `${minExtraMembers}`
+                              : `${minExtraMembers}–${maxExtraMembers}`}{" "}
+                            additional team {maxExtraMembers === 1 ? "member" : "members"} alongside the Team Captain.
+                          </p>
+                        </div>
+                        {extraMemberCount < maxExtraMembers && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExtraMemberCount((c) => Math.min(maxExtraMembers, c + 1))
+                            }
+                            className="min-h-[40px] px-4 py-2 rounded-full border-2 border-[#121212] bg-[#FFD166] shadow-[2px_2px_0_0_#121212] font-quicksand text-xs font-black text-[#121212] hover:bg-[#FF6B35] hover:text-white transition-colors shrink-0"
+                          >
+                            + Add Team Member
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-4">
+                        {Array.from({ length: extraMemberCount }, (_, idx) => {
+                          const i = idx + 1;
+                          const isRequired = i <= minExtraMembers;
+                          return (
+                            <div
+                              key={i}
+                              className="rounded-2xl border-2 border-[#121212] bg-[#FFFDF7] p-4 space-y-3"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-quicksand text-xs font-black uppercase tracking-wider text-[#121212]">
+                                  Team Member #{i + 1}{" "}
+                                  {isRequired ? <span className="text-[#FF6B35]">*</span> : "(Optional)"}
+                                </span>
+                                {!isRequired && i === extraMemberCount && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleFieldChange(`member_${i}_name`, "");
+                                      handleFieldChange(`member_${i}_email`, "");
+                                      handleFieldChange(`member_${i}_phone`, "");
+                                      handleFieldChange(`member_${i}_dept`, "");
+                                      setExtraMemberCount((c) => Math.max(minExtraMembers, c - 1));
+                                    }}
+                                    className="font-quicksand text-[11px] font-black text-red-600 hover:underline px-2 py-1"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`rf_member_${i}_name`}
+                                    className="block font-quicksand text-xs font-black uppercase tracking-wider text-[#121212]"
+                                  >
+                                    Full Name {isRequired && <span className="text-[#FF6B35]">*</span>}
+                                  </label>
+                                  <input
+                                    id={`rf_member_${i}_name`}
+                                    type="text"
+                                    value={String(formValues[`member_${i}_name`] || "")}
+                                    onChange={(e) => handleFieldChange(`member_${i}_name`, e.target.value)}
+                                    placeholder={`Member ${i + 1} full name`}
+                                    className="w-full h-12 rounded-xl border-2 border-[#121212] bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-[#121212] placeholder:text-[#121212]/40 outline-none focus:ring-2 focus:ring-[#FF6B35]"
+                                  />
+                                  {errors[`member_${i}_name`] && (
+                                    <p role="alert" className="font-quicksand text-[11px] font-black text-red-600">
+                                      {errors[`member_${i}_name`]}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="space-y-1">
+                                  <label
+                                    htmlFor={`rf_member_${i}_email`}
+                                    className="block font-quicksand text-xs font-black uppercase tracking-wider text-[#121212]"
+                                  >
+                                    Email Address {isRequired && <span className="text-[#FF6B35]">*</span>}
+                                  </label>
+                                  <input
+                                    id={`rf_member_${i}_email`}
+                                    type="email"
+                                    value={String(formValues[`member_${i}_email`] || "")}
+                                    onChange={(e) => handleFieldChange(`member_${i}_email`, e.target.value)}
+                                    placeholder={`member${i + 1}@example.com`}
+                                    className="w-full h-12 rounded-xl border-2 border-[#121212] bg-[#FFFDF7] px-4 text-sm font-quicksand font-bold text-[#121212] placeholder:text-[#121212]/40 outline-none focus:ring-2 focus:ring-[#FF6B35]"
+                                  />
+                                  {errors[`member_${i}_email`] && (
+                                    <p role="alert" className="font-quicksand text-[11px] font-black text-red-600">
+                                      {errors[`member_${i}_email`]}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-2 space-y-3">
+                    <button
+                      type="submit"
+                      className="w-full min-h-[50px] py-3.5 px-8 rounded-full bg-[#FF6B35] hover:bg-[#E85A24] border-2 border-[#121212] shadow-[4px_4px_0_0_#121212] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none text-white font-quicksand font-black text-sm transition-all flex items-center justify-center gap-2"
+                    >
+                      <span>Review Registration &amp; Claim Pass</span>
+                      <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                    </button>
+
+                    <div className="flex items-center justify-center gap-2 font-quicksand text-xs font-bold text-[#121212]/70 text-center">
+                      <ShieldCheck className="h-4 w-4 text-[#2EC4B6] shrink-0" />
+                      <span>
+                        Instant verified admission. Scannable QR pass sent directly to your email.
+                      </span>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   if (isPetalPopMemphis) {
     const validPerks = (event.heroCardConfig?.perks || []).filter(
@@ -711,7 +1853,7 @@ export default function PublicEventClient({
     );
 
     return (
-      <div className="min-h-screen bg-[#FFF9EF] text-[#172033] selection:bg-[#FFD600] selection:text-[#172033]">
+      <div className="min-h-screen bg-[#FFF9EF] text-[#172033] selection:bg-[#FFD600] selection:text-[#172033] overflow-x-hidden">
         <ToastContainer />
 
         {/* Full-Width Sunburst Memphis Hero Banner */}
@@ -1919,7 +3061,7 @@ export default function PublicEventClient({
   }
 
   return (
-    <div className={styles.ambientWrapper}>
+    <div className={`${styles.ambientWrapper} overflow-x-hidden`}>
       <ToastContainer />
 
       {/* Route-scoped Dynamic Blurred Event Cover Background Layer */}
