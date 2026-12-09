@@ -1103,6 +1103,7 @@ export default function StudioClient({
         title="Ticket & Pass Studio"
         showAccentDash={false}
         description="Create personalized event passes, customize visual themes, and publish immutable template versions."
+        className="[&>div>div:first-child>p]:hidden sm:[&>div>div:first-child>p]:block"
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF7] border border-[#172033]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#172033]">
             <span className="h-2 w-2 rounded-full bg-[#22A06B]" />
@@ -1110,13 +1111,13 @@ export default function StudioClient({
           </span>
         }
         action={
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap sm:flex-wrap w-full sm:w-auto overflow-x-auto sm:overflow-visible">
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportSvg}
               disabled={isExportingSvg}
-              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
+              className="rounded-xl h-9 sm:h-10 px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-[#172033]/15 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] shrink-0 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5 text-[#172033]" />
               <span>Export SVG</span>
@@ -1127,7 +1128,7 @@ export default function StudioClient({
               size="sm"
               onClick={handleSaveDraft}
               disabled={isSaving}
-              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 border-[#172033]/15 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
+              className="rounded-xl h-9 sm:h-10 px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 border-[#172033]/15 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] shrink-0 whitespace-nowrap"
             >
               <Save className="h-3.5 w-3.5 text-[#172033]" />
               <span>{isSaving ? "Saving..." : "Save Draft"}</span>
@@ -1138,7 +1139,7 @@ export default function StudioClient({
               size="sm"
               onClick={handlePublish}
               disabled={isPublishing}
-              className="rounded-xl h-10 px-4 text-xs font-bold gap-1.5 bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46]"
+              className="rounded-xl h-9 sm:h-10 px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5 bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46] shrink-0 whitespace-nowrap"
             >
               <Rocket className="h-3.5 w-3.5 text-[#FFFDF7]" />
               <span>{isPublishing ? "Publishing..." : "Publish Version"}</span>
@@ -1184,12 +1185,12 @@ export default function StudioClient({
 
       {/* Studio Navigation & Mode Selector Sub-Toolbar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 -mx-1 px-1 w-full sm:w-auto">
           <MemphisFilterPill
             active={editorMode === "customizer"}
             icon={<Sliders className="h-3.5 w-3.5" />}
             onClick={() => setEditorMode("customizer")}
-            className="py-2 px-4"
+            className="py-2 px-3.5 sm:px-4 shrink-0 whitespace-nowrap"
           >
             Template Customizer
           </MemphisFilterPill>
@@ -1198,7 +1199,7 @@ export default function StudioClient({
             active={editorMode === "visual"}
             icon={<Layers className="h-3.5 w-3.5" />}
             onClick={() => setEditorMode("visual")}
-            className="py-2 px-4"
+            className="py-2 px-3.5 sm:px-4 shrink-0 whitespace-nowrap"
           >
             Visual Canvas Editor
           </MemphisFilterPill>
@@ -1207,7 +1208,7 @@ export default function StudioClient({
             active={editorMode === "preview"}
             icon={<Eye className="h-3.5 w-3.5" />}
             onClick={() => setEditorMode("preview")}
-            className="py-2 px-4"
+            className="py-2 px-3.5 sm:px-4 shrink-0 whitespace-nowrap"
           >
             Omnichannel Previews
           </MemphisFilterPill>
@@ -1216,13 +1217,13 @@ export default function StudioClient({
         </div>
 
         {/* Real-Event Live Context & Editorial Preset Bar */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full sm:w-auto">
           {initialEvents.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <span className="text-xs text-[#5C6475] font-semibold hidden sm:inline">
                 Event Preview:
               </span>
-              <div className="w-full sm:w-48">
+              <div className="flex-1 min-w-0 sm:flex-none sm:w-48">
                 <CustomSelect
                   options={initialEvents.map((ev) => ({
                     value: ev.id,
@@ -1237,7 +1238,7 @@ export default function StudioClient({
                 type="button"
                 disabled={isMatchingPalette}
                 onClick={handleMatchEventPosterPalette}
-                className="text-xs font-bold px-3.5 py-2 rounded-full border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                className="text-xs font-bold px-3 sm:px-3.5 py-2 rounded-full border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] transition-colors flex items-center gap-1.5 disabled:opacity-50 shrink-0 whitespace-nowrap"
                 title="Extract palette from selected event poster"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#E5B800]" />

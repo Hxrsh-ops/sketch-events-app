@@ -23,6 +23,18 @@ interface AuditClientProps {
   isPreview: boolean;
 }
 
+function formatAuditTimestamp(ts: string): string {
+  const parsed = new Date(ts);
+  if (isNaN(parsed.getTime())) return ts;
+  return parsed.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
 export default function AuditClient({
   initialLogs,
   isPreview,
@@ -132,6 +144,7 @@ export default function AuditClient({
         title="Audit Trails & Records"
         showAccentDash={false}
         description="Comprehensive record of administrative operations, capacity overrides, manual attendance validations, and certificate batches."
+        className="[&>div>div:first-child>p]:hidden sm:[&>div>div:first-child>p]:block"
         badge={
           <span
             className={`inline-flex items-center rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider ${
@@ -148,7 +161,7 @@ export default function AuditClient({
             variant="default"
             size="sm"
             onClick={handleExportAuditCsv}
-            className="rounded-xl bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-2 h-10 px-4 shadow-none"
+            className="w-full sm:w-auto justify-center rounded-xl bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-2 h-10 px-4 shadow-none"
           >
             <Download className="h-4 w-4 text-[#FFFDF7]" />
             <span>Export Audit CSV</span>
@@ -158,13 +171,14 @@ export default function AuditClient({
 
       {/* Individual Bordered Filter Pills & Search */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 -mx-1 px-1">
           {filterTabs.map((tab) => (
             <MemphisFilterPill
               key={tab.id}
               active={activeTab === tab.id}
               count={tab.count}
               onClick={() => setActiveTab(tab.id)}
+              className="shrink-0 whitespace-nowrap"
             >
               {tab.label}
             </MemphisFilterPill>
@@ -183,9 +197,110 @@ export default function AuditClient({
         </div>
       </div>
 
-      {/* Flat Bordered Audit Table */}
+      {/* Flat Bordered Audit Container (Mobile Card Feed + Desktop Table) */}
       <div className="overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] shadow-none">
-        <div className="overflow-x-auto">
+        {/* Mobile Activity Card Feed (sm:hidden) */}
+        <div className="sm:hidden divide-y divide-[#E8E1D1]">
+          {filteredLogs.length === 0 ? (
+            <div className="p-6">
+              <EmptyState
+                icon={Shield}
+                title="No audit entries found"
+                description={
+                  searchQuery || activeTab !== "all"
+                    ? "No audit records match your search or filter criteria."
+                    : "No administrative activity recorded yet."
+                }
+                actionLabel={
+                  searchQuery || activeTab !== "all"
+                    ? "Reset Filter"
+                    : undefined
+                }
+                onAction={() => {
+                  setSearchQuery("");
+                  setActiveTab("all");
+                }}
+              />
+            </div>
+          ) : (
+            filteredLogs.map((log, idx) => {
+              const avatarTones = [
+                "bg-[#FEF08A] text-[#172033]",
+                "bg-[#DBEAFE] text-[#172033]",
+                "bg-[#FECDD3] text-[#172033]",
+                "bg-[#EDE9FE] text-[#172033]",
+              ];
+              const act = (log.action || "").toUpperCase();
+              const actionPill = act.includes("CHECK_IN")
+                ? "bg-[#DCFCE7] text-[#166534]"
+                : act.includes("CERT") || act.includes("WINNER")
+                  ? "bg-[#FEF08A] text-[#713F12]"
+                  : act.includes("REVOKE") ||
+                      act.includes("CANCEL") ||
+                      act.includes("DELETE") ||
+                      act.includes("ASSIGN")
+                    ? "bg-[#EDE9FE] text-[#4C1D95]"
+                    : "bg-[#DBEAFE] text-[#1E40AF]";
+
+              return (
+                <div
+                  key={`mob-${log.id}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedLog(log)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedLog(log);
+                    }
+                  }}
+                  className="p-4 space-y-2.5 bg-[#FFFDF7] active:bg-[#FFF9EF] transition-colors cursor-pointer"
+                >
+                  {/* Top Row: Admin Avatar + Name & Human-Readable Date/Time */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold ${
+                          avatarTones[idx % avatarTones.length]
+                        }`}
+                      >
+                        {log.actorName.slice(0, 2).toUpperCase()}
+                      </div>
+                      <span className="font-bold text-xs text-[#172033] truncate">
+                        {log.actorName}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#5C6475] tabular-nums shrink-0">
+                      {formatAuditTimestamp(log.timestamp)}
+                    </span>
+                  </div>
+
+                  {/* Middle Row: Pastel Action Pill + Target Entity */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide ${actionPill}`}
+                    >
+                      {log.action}
+                    </span>
+                    <span className="font-mono text-[11.5px] font-bold text-[#172033] truncate max-w-full">
+                      {log.target}
+                    </span>
+                  </div>
+
+                  {/* Bottom Row: Compact Payload Preview */}
+                  {log.details && (
+                    <p className="text-[11px] font-mono text-[#5C6475] line-clamp-2 rounded-lg bg-[#FAF4E6]/70 border border-[#E8E1D1]/80 px-2.5 py-1.5 leading-snug break-words">
+                      {log.details}
+                    </p>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table (hidden sm:block) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs text-[#172033]">
             <thead className="border-b border-[#E8E1D1] bg-[#FAF4E6]/80 text-[11px] font-extrabold text-[#172033]">
               <tr>

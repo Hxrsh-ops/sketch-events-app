@@ -450,6 +450,7 @@ export default function ExportsClient({
         title="Exports & Data Reports"
         showAccentDash={false}
         description="Generate client-side CSV rosters, structured JSON archives, and compliance logs from current operational dataset."
+        className="[&>div>div:first-child>p]:hidden sm:[&>div>div:first-child>p]:block"
         badge={
           <span
             className={`inline-flex items-center rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider ${
@@ -495,15 +496,15 @@ export default function ExportsClient({
       )}
 
       {/* Privacy & Data Integrity Notice Banner */}
-      <div className="rounded-2xl border border-[#DDD6C5] bg-[#F3F0FE] p-4 text-xs text-[#172033] flex items-center gap-3.5 shadow-none">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E4DCFC] text-[#172033]">
-          <Shield className="h-5 w-5 stroke-[2]" />
+      <div className="rounded-2xl border border-[#DDD6C5] bg-[#F3F0FE] p-3.5 sm:p-4 text-xs text-[#172033] flex items-start sm:items-center gap-3 sm:gap-3.5 shadow-none">
+        <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#E4DCFC] text-[#172033]">
+          <Shield className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2]" />
         </div>
         <div className="min-w-0">
-          <strong className="font-extrabold text-[13px] text-[#172033] block">
+          <strong className="font-extrabold text-[12.5px] sm:text-[13px] text-[#172033] block">
             Privacy &amp; Data Integrity Notice:
           </strong>
-          <p className="mt-0.5 text-xs font-medium text-[#475063] leading-relaxed">
+          <p className="mt-0.5 text-[11.5px] sm:text-xs font-medium text-[#475063] leading-snug sm:leading-relaxed">
             All files are generated on-demand from the live operations dataset
             with RFC 4180 compliant CSV quoting and ISO 8601 timestamps.
           </p>
@@ -511,24 +512,24 @@ export default function ExportsClient({
       </div>
 
       {/* Export Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         {/* Card 1: Attendance & Check-in Roster */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none flex flex-col justify-between space-y-5 transition-colors hover:border-[#C9C0AC]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none flex flex-col justify-between space-y-4 sm:space-y-5 transition-colors hover:border-[#C9C0AC]">
           <MemphisCornerAccent variant="sunburst" />
-          <div className="relative z-10 flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#172033]">
+          <div className="relative z-10 flex items-start gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#172033]">
               <QrCode className="h-5 w-5 stroke-[2]" />
             </div>
-            <div className="flex-1 min-w-0 pr-8">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-extrabold text-[#172033]">
+            <div className="flex-1 min-w-0 pr-5 sm:pr-8">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <h3 className="text-[14px] sm:text-[15px] font-extrabold text-[#172033] leading-snug">
                   Attendance &amp; Check-in Roster
                 </h3>
                 <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#172033] shrink-0">
                   CSV
                 </span>
               </div>
-              <p className="text-xs font-medium text-[#5C6475] mt-1 leading-relaxed">
+              <p className="text-xs font-medium text-[#5C6475] mt-1.5 leading-relaxed">
                 Complete check-in records with verification timestamps,
                 attendance statuses, departments, and QR pass identifiers for
                 the selected event scope.
@@ -536,7 +537,7 @@ export default function ExportsClient({
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-3.5 sm:pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Layers className="h-4 w-4 text-[#172033]" />
               <span>
@@ -549,7 +550,7 @@ export default function ExportsClient({
             <Button
               variant="default"
               size="sm"
-              className="rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
+              className="w-full sm:w-auto justify-center rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
               onClick={exportAttendanceRoster}
             >
               <Download className="h-3.5 w-3.5 text-[#FFFDF7]" />
@@ -559,15 +560,15 @@ export default function ExportsClient({
         </div>
 
         {/* Card 2: Registered Participants Directory */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none flex flex-col justify-between space-y-5 transition-colors hover:border-[#C9C0AC]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none flex flex-col justify-between space-y-4 sm:space-y-5 transition-colors hover:border-[#C9C0AC]">
           <MemphisCornerAccent variant="coral" />
-          <div className="relative z-10 flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#1E40AF]">
+          <div className="relative z-10 flex items-start gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#1E40AF]">
               <Users className="h-5 w-5 stroke-[2]" />
             </div>
-            <div className="flex-1 min-w-0 pr-8">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-extrabold text-[#172033]">
+            <div className="flex-1 min-w-0 pr-5 sm:pr-8">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <h3 className="text-[14px] sm:text-[15px] font-extrabold text-[#172033] leading-snug">
                   Registered Participants Directory
                 </h3>
                 <div className="flex gap-1.5 shrink-0">
@@ -579,14 +580,14 @@ export default function ExportsClient({
                   </span>
                 </div>
               </div>
-              <p className="text-xs font-medium text-[#5C6475] mt-1 leading-relaxed">
+              <p className="text-xs font-medium text-[#5C6475] mt-1.5 leading-relaxed">
                 Full student registration archive with names, university email
                 addresses, departments, academic years, and team affiliations.
               </p>
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-3.5 sm:pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Database className="h-4 w-4 text-[#172033]" />
               <span>
@@ -596,11 +597,11 @@ export default function ExportsClient({
                 total records
               </span>
             </span>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-xl h-9 px-3.5 border-[#172033]/30 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] text-xs font-bold gap-1.5 shadow-none"
+                className="w-full sm:w-auto justify-center rounded-xl h-9 px-3.5 border-[#172033]/30 bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6] text-xs font-bold gap-1.5 shadow-none"
                 onClick={() => exportParticipants("json")}
               >
                 <FileCode className="h-3.5 w-3.5" />
@@ -609,7 +610,7 @@ export default function ExportsClient({
               <Button
                 variant="default"
                 size="sm"
-                className="rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
+                className="w-full sm:w-auto justify-center rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
                 onClick={() => exportParticipants("csv")}
               >
                 <Download className="h-3.5 w-3.5 text-[#FFFDF7]" />
@@ -620,29 +621,29 @@ export default function ExportsClient({
         </div>
 
         {/* Card 3: Teams & Roster Registry */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none flex flex-col justify-between space-y-5 transition-colors hover:border-[#C9C0AC]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none flex flex-col justify-between space-y-4 sm:space-y-5 transition-colors hover:border-[#C9C0AC]">
           <MemphisCornerAccent variant="cobalt" />
-          <div className="relative z-10 flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#4C1D95]">
+          <div className="relative z-10 flex items-start gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#4C1D95]">
               <Trophy className="h-5 w-5 stroke-[2]" />
             </div>
-            <div className="flex-1 min-w-0 pr-8">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-extrabold text-[#172033]">
+            <div className="flex-1 min-w-0 pr-5 sm:pr-8">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <h3 className="text-[14px] sm:text-[15px] font-extrabold text-[#172033] leading-snug">
                   Teams &amp; Roster Registry
                 </h3>
                 <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#172033] shrink-0">
                   CSV
                 </span>
               </div>
-              <p className="text-xs font-medium text-[#5C6475] mt-1 leading-relaxed">
+              <p className="text-xs font-medium text-[#5C6475] mt-1.5 leading-relaxed">
                 Hackathon and design sprint team rosters, captain contacts, slot
                 capacity, and roster completeness indicators.
               </p>
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-3.5 sm:pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Users className="h-4 w-4 text-[#172033]" />
               <span>
@@ -655,7 +656,7 @@ export default function ExportsClient({
             <Button
               variant="default"
               size="sm"
-              className="rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
+              className="w-full sm:w-auto justify-center rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
               onClick={exportTeams}
             >
               <Download className="h-3.5 w-3.5 text-[#FFFDF7]" />
@@ -665,29 +666,29 @@ export default function ExportsClient({
         </div>
 
         {/* Card 4: Certificate Issuance & Verification Log */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none flex flex-col justify-between space-y-5 transition-colors hover:border-[#C9C0AC]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none flex flex-col justify-between space-y-4 sm:space-y-5 transition-colors hover:border-[#C9C0AC]">
           <MemphisCornerAccent variant="sunburst" />
-          <div className="relative z-10 flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+          <div className="relative z-10 flex items-start gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
               <Award className="h-5 w-5 stroke-[2]" />
             </div>
-            <div className="flex-1 min-w-0 pr-8">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-extrabold text-[#172033]">
+            <div className="flex-1 min-w-0 pr-5 sm:pr-8">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <h3 className="text-[14px] sm:text-[15px] font-extrabold text-[#172033] leading-snug">
                   Certificate Issuance &amp; Verification Log
                 </h3>
                 <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#172033] shrink-0">
                   CSV
                 </span>
               </div>
-              <p className="text-xs font-medium text-[#5C6475] mt-1 leading-relaxed">
+              <p className="text-xs font-medium text-[#5C6475] mt-1.5 leading-relaxed">
                 Issued credentials serials, recipient names, event titles, and
                 issuance dates for verified participants.
               </p>
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-3.5 sm:pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <FileText className="h-4 w-4 text-[#172033]" />
               <span>
@@ -700,7 +701,7 @@ export default function ExportsClient({
             <Button
               variant="default"
               size="sm"
-              className="rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
+              className="w-full sm:w-auto justify-center rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
               onClick={exportCertificates}
             >
               <Download className="h-3.5 w-3.5 text-[#FFFDF7]" />
@@ -710,21 +711,21 @@ export default function ExportsClient({
         </div>
 
         {/* Card 5: Administrative Audit Log Archive (Full-Width) */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none flex flex-col justify-between space-y-5 transition-colors hover:border-[#C9C0AC] md:col-span-2">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#172033]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none flex flex-col justify-between space-y-4 sm:space-y-5 transition-colors hover:border-[#C9C0AC] md:col-span-2">
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#172033]">
               <Clock className="h-5 w-5 stroke-[2]" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-extrabold text-[#172033]">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <h3 className="text-[14px] sm:text-[15px] font-extrabold text-[#172033] leading-snug">
                   Administrative Audit Log Archive
                 </h3>
                 <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[10px] font-extrabold text-[#5B21B6] shrink-0">
                   JSON
                 </span>
               </div>
-              <p className="text-xs font-medium text-[#5C6475] mt-1 leading-relaxed">
+              <p className="text-xs font-medium text-[#5C6475] mt-1.5 leading-relaxed">
                 Complete JSON log containing actor identities, action
                 descriptors, target entities, and payloads for security and
                 compliance reviews.
@@ -732,7 +733,7 @@ export default function ExportsClient({
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-3.5 sm:pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Calendar className="h-4 w-4 text-[#172033]" />
               <span>
@@ -745,7 +746,7 @@ export default function ExportsClient({
             <Button
               variant="default"
               size="sm"
-              className="rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
+              className="w-full sm:w-auto justify-center rounded-xl h-9 px-4 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold gap-1.5 shadow-none"
               onClick={exportAuditTrail}
             >
               <FileCode className="h-3.5 w-3.5 text-[#FFFDF7]" />

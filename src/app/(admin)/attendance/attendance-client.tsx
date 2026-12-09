@@ -849,31 +849,31 @@ export default function AttendanceClient({
           tone="mint"
         />
         <KpiMetricCard
-          label="Pending Arrival"
+          label="Pending"
           value={remainingCount}
           subtitle="remaining • Waiting for check-in"
           icon={Clock}
           tone="coral"
         />
-        {/* Attendance Rate KPI Card with inline "turnout" baseline + full-width green progress bar */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none transition-colors hover:border-[#C9C0AC] flex flex-col justify-between">
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#854D0E]">
-              <BarChart3 className="h-5 w-5 stroke-[2]" />
+        {/* Turnout Rate KPI Card with responsive baseline + full-width green progress bar */}
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-3.5 sm:p-5 shadow-none transition-colors hover:border-[#C9C0AC] flex flex-col justify-between">
+          <div className="relative z-10 flex items-center gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#854D0E]">
+              <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2]" />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-semibold text-[#5C6475] block truncate">
-                Attendance Rate
+              <span className="text-[11px] sm:text-xs font-semibold text-[#5C6475] block truncate">
+                Turnout Rate
               </span>
-              <div className="mt-0.5 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-[28px] font-black tracking-tight text-[#172033] tabular-nums leading-tight">
+              <div className="mt-0.5 flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+                <span className="text-xl sm:text-[28px] font-black tracking-tight text-[#172033] tabular-nums leading-tight">
                   {attendanceRate}%
                 </span>
-                <span className="text-xs font-semibold text-[#5C6475]">turnout</span>
+                <span className="hidden sm:inline text-xs font-semibold text-[#5C6475]">turnout</span>
               </div>
             </div>
           </div>
-          <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
+          <div className="mt-3 sm:mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
             <div
               className="h-full rounded-full bg-[#22A06B] transition-all duration-500"
               style={{ width: `${Math.max(0, Math.min(100, attendanceRate))}%` }}
@@ -902,14 +902,14 @@ export default function AttendanceClient({
               </div>
 
               {/* Camera Action Controls */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                 {isCameraActive ? (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={stopCameraStream}
-                    className="rounded-xl text-xs font-bold text-[#172033] bg-[#FFFDF7] border-[#DDD6C5] hover:bg-[#FAF4E6] px-4 h-9"
+                    className="w-full sm:w-auto flex-1 sm:flex-initial justify-center rounded-xl text-xs font-bold text-[#172033] bg-[#FFFDF7] border-[#DDD6C5] hover:bg-[#FAF4E6] px-4 h-10 sm:h-9"
                   >
                     <VideoOff className="h-3.5 w-3.5 mr-1.5" />
                     Stop Camera
@@ -920,7 +920,7 @@ export default function AttendanceClient({
                     variant="charcoal"
                     size="sm"
                     onClick={() => startCamera(selectedDeviceId)}
-                    className="rounded-xl text-xs font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46] px-4 h-9"
+                    className="w-full sm:w-auto justify-center rounded-xl text-xs font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46] px-4 h-10 sm:h-9"
                   >
                     <Camera className="h-3.5 w-3.5 mr-1.5" />
                     Start Camera
@@ -948,7 +948,7 @@ export default function AttendanceClient({
 
             {/* Warm-Ivory Memphis-Framed Viewfinder Area */}
             <div
-              className={`relative mb-4 flex flex-col items-center justify-center rounded-[16px] border border-[#E8E1D1] min-h-[340px] sm:min-h-[370px] overflow-hidden transition-colors ${
+              className={`relative mb-4 flex flex-col items-center justify-center rounded-[16px] border border-[#E8E1D1] min-h-[340px] sm:min-h-[370px] py-14 px-6 sm:py-16 overflow-hidden transition-colors ${
                 isCameraActive ? "bg-[#172033] text-white" : "bg-[#FDFBF5] text-[#172033]"
               }`}
             >
@@ -960,7 +960,7 @@ export default function AttendanceClient({
                     aria-hidden="true"
                     viewBox="0 0 84 84"
                     fill="none"
-                    className="pointer-events-none absolute top-0 left-0 h-20 w-20 select-none"
+                    className="pointer-events-none absolute top-0 left-0 h-20 w-20 select-none scale-75 sm:scale-100 origin-top-left"
                   >
                     <path d="M 0 0 L 76 0 A 76 76 0 0 1 0 76 Z" fill="#1769E8" />
                   </svg>
@@ -970,7 +970,7 @@ export default function AttendanceClient({
                     aria-hidden="true"
                     viewBox="0 0 140 164"
                     fill="none"
-                    className="pointer-events-none absolute bottom-0 left-0 h-40 w-36 select-none"
+                    className="pointer-events-none absolute bottom-0 left-0 h-40 w-36 select-none scale-75 sm:scale-100 origin-bottom-left"
                   >
                     {[0, 1, 2, 3, 4].map((col) =>
                       [0, 1, 2, 3].map((row) => (
@@ -991,7 +991,7 @@ export default function AttendanceClient({
                     aria-hidden="true"
                     viewBox="0 0 132 132"
                     fill="none"
-                    className="pointer-events-none absolute bottom-0 right-0 h-32 w-32 select-none"
+                    className="pointer-events-none absolute bottom-0 right-0 h-32 w-32 select-none scale-75 sm:scale-100 origin-bottom-right"
                   >
                     <defs>
                       <clipPath id="vf-stripe-wedge">
@@ -1026,7 +1026,7 @@ export default function AttendanceClient({
 
               {/* Viewfinder Target Reticle HUD */}
               <div
-                className={`relative z-10 flex h-60 w-60 sm:h-64 sm:w-64 items-center justify-center rounded-2xl p-5 ${
+                className={`relative z-10 flex h-52 w-52 sm:h-64 sm:w-64 items-center justify-center rounded-2xl p-5 ${
                   isCameraActive
                     ? "border border-white/25 bg-black/25 backdrop-blur-[1px]"
                     : "bg-transparent"

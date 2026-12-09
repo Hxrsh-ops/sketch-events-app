@@ -317,7 +317,7 @@ export default function AnalyticsClient({
       {/* 4 Flat KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <KpiMetricCard
-          label="Overall Turnout"
+          label="Turnout Rate"
           value={overallTurnout}
           subtitle="Verified at terminal"
           icon={Users}
@@ -325,7 +325,7 @@ export default function AnalyticsClient({
           corner="sunburst"
         />
         <KpiMetricCard
-          label="Active Registrations"
+          label="Registrations"
           value={totalRegistered}
           subtitle="In current scope"
           icon={Calendar}
@@ -340,7 +340,7 @@ export default function AnalyticsClient({
           tone="mint"
         />
         <KpiMetricCard
-          label="Certificates Issued"
+          label="Certificates"
           value={totalCertificatesIssued}
           subtitle="100% delivery rate"
           icon={Award}
@@ -542,8 +542,8 @@ export default function AnalyticsClient({
             </svg>
           </div>
 
-          {/* Header (elevated z-30 so CustomSelect dropdown sits cleanly above gauge & SVG rays) */}
-          <div className="relative z-30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Header (z-10 keeps trigger below sticky z-40 mobile Topbar; CustomSelect menu portals at z-[9999]) */}
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <Layers className="h-4.5 w-4.5 text-[#172033] shrink-0 stroke-[2]" />
               <h3 className="text-[17px] font-black tracking-tight text-[#172033] truncate">
@@ -552,7 +552,7 @@ export default function AnalyticsClient({
             </div>
 
             {throughputEvents.length > 0 && (
-              <div className="w-full sm:w-44 shrink-0">
+              <div className="w-full sm:w-48 shrink-0">
                 <CustomSelect
                   options={throughputEvents.map((evt, idx) => ({
                     value: String(idx),
@@ -728,7 +728,7 @@ export default function AnalyticsClient({
             No department registrations recorded in the current scope.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {Object.entries(deptCounts).map(([dept, count], idx) => {
               const pct =
                 totalRegistered > 0
