@@ -30,27 +30,27 @@ export function ActiveEventsOverview({
     .slice(0, 4);
 
   return (
-    <div className="relative overflow-hidden flex h-full flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none">
+    <div className="relative overflow-hidden flex h-full flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-5 shadow-none">
       <MemphisCornerAccent variant="yellow" />
       <div className="relative z-10">
-        <div className="flex items-center justify-between pr-8">
-          <div>
-            <h3 className="text-base font-extrabold text-[#172033] tracking-tight">
+        <div className="flex items-center justify-between gap-2 pr-7 sm:pr-8">
+          <div className="min-w-0">
+            <h3 className="text-base font-extrabold text-[#172033] tracking-tight truncate">
               Active &amp; Upcoming Events
             </h3>
-            <p className="mt-0.5 text-xs text-[#5C6475]">
+            <p className="mt-0.5 text-xs text-[#5C6475] truncate">
               Real-time capacity tracking and event status
             </p>
           </div>
 
-          <Link href="/events">
+          <Link href="/events" className="shrink-0">
             <Button
               variant="outline"
               size="sm"
-              className="h-8 rounded-full border-[#DDD6C5] px-3 text-xs font-bold text-[#172033] bg-[#FFFDF7] hover:bg-[#FAF4E6] shadow-none"
+              className="h-8 rounded-full border-[#DDD6C5] px-3 text-xs font-bold text-[#172033] bg-[#FFFDF7] hover:bg-[#FAF4E6] shadow-none whitespace-nowrap"
             >
               <span>View All</span>
-              <ChevronRight className="ml-1 h-3.5 w-3.5 text-[#5C6475]" />
+              <ChevronRight className="ml-1 h-3.5 w-3.5 text-[#5C6475] shrink-0" />
             </Button>
           </Link>
         </div>
@@ -73,33 +73,33 @@ export function ActiveEventsOverview({
               return (
                 <div
                   key={event.id}
-                  className="flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-[#FFF9EF] rounded-xl px-2.5 -mx-1"
+                  className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-[#FFF9EF] rounded-xl px-2 sm:px-2.5 -mx-1"
                 >
-                  <div className="flex-1 min-w-0 pr-4">
-                    <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0 sm:pr-4">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span className="text-[13px] font-bold text-[#172033] truncate">
                         {event.title}
                       </span>
-                      <span className="rounded-full bg-[#F4EDE0] border border-[#DDD6C5] px-2.5 py-0.5 text-[10px] font-bold text-[#172033] uppercase">
+                      <span className="rounded-full bg-[#F4EDE0] border border-[#DDD6C5] px-2 py-0.5 text-[10px] font-bold text-[#172033] uppercase shrink-0">
                         {event.category}
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#5C6475]">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5 stroke-[2] text-[#5C6475]" />
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-[#5C6475]">
+                      <span className="flex items-center gap-1 shrink-0">
+                        <Calendar className="h-3.5 w-3.5 stroke-[2] text-[#5C6475] shrink-0" />
                         {formatDate(event.startDate)}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 stroke-[2] text-[#5C6475]" />
-                        {event.venue}
+                      <span className="flex items-center gap-1 min-w-0 truncate">
+                        <MapPin className="h-3.5 w-3.5 stroke-[2] text-[#5C6475] shrink-0" />
+                        <span className="truncate">{event.venue}</span>
                       </span>
                     </div>
                   </div>
 
                   {/* Capacity Progress & Actions */}
-                  <div className="flex items-center gap-4 shrink-0">
-                    <div className="w-28 sm:w-32 flex flex-col gap-1">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4 w-full sm:w-auto shrink-0">
+                    <div className="w-full sm:w-32 flex flex-col gap-1">
                       <div className="flex justify-between text-[11px]">
                         <span className="text-[#5C6475] tabular-nums">
                           <strong className="text-[#172033] font-bold">
@@ -119,12 +119,12 @@ export function ActiveEventsOverview({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <Link href={`/events/${event.id}`}>
+                    <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+                      <Link href={`/events/${event.id}`} className="flex-1 sm:flex-initial">
                         <Button
                           variant="default"
                           size="sm"
-                          className="h-8 rounded-full px-3 text-[11px] font-bold text-[#FFFDF7] bg-[#172033] hover:bg-[#24304A] shadow-none"
+                          className="w-full sm:w-auto h-8 rounded-full px-3.5 text-[11px] font-bold text-[#FFFDF7] bg-[#172033] hover:bg-[#24304A] shadow-none"
                         >
                           Manage
                         </Button>
@@ -132,8 +132,9 @@ export function ActiveEventsOverview({
                       <Link
                         href={`/e/${event.slug}`}
                         target="_blank"
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DDD6C5] text-[#5C6475] bg-[#FFFDF7] hover:bg-[#FAF4E6] hover:text-[#172033] transition-colors"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DDD6C5] text-[#5C6475] bg-[#FFFDF7] hover:bg-[#FAF4E6] hover:text-[#172033] transition-colors"
                         title="Open Public Page"
+                        aria-label={`Open public page for ${event.title}`}
                       >
                         <ArrowUpRight className="h-3.5 w-3.5 stroke-[2]" />
                       </Link>

@@ -101,7 +101,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 bg-[#FFFDF7]/95 backdrop-blur-sm px-3 sm:px-6 lg:px-8 border-b border-[#E8E1D1] transition-colors duration-150">
+    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between gap-2 bg-[#FFFDF7]/95 backdrop-blur-sm px-3 sm:px-6 lg:px-8 border-b border-[#E8E1D1] transition-colors duration-150">
       {/* Mobile Drawer Trigger & Brand */}
       <div className="flex items-center gap-2.5 lg:hidden min-w-0">
         <Button

@@ -10,10 +10,22 @@ import {
   Loader2,
   X,
   ArrowRight,
-  Command,
+  QrCode,
+  FileBadge,
+  Sliders,
+  BarChart3,
 } from "lucide-react";
 import { globalSearchAction, GlobalSearchOutput } from "@/app/actions/search-actions";
 import { Badge } from "@/components/ui/badge";
+
+const QUICK_JUMP_MODULES = [
+  { label: "Events", href: "/events", icon: Calendar, tone: "bg-[#FEF08A] text-[#854D0E]" },
+  { label: "Participants", href: "/participants", icon: Users, tone: "bg-[#EDE9FE] text-[#4C1D95]" },
+  { label: "Attendance", href: "/attendance", icon: QrCode, tone: "bg-[#DCFCE7] text-[#166534]" },
+  { label: "Certificates", href: "/certificates", icon: FileBadge, tone: "bg-[#FEE2E2] text-[#B91C1C]" },
+  { label: "Ticket Studio", href: "/studio", icon: Sliders, tone: "bg-[#DBEAFE] text-[#1E40AF]" },
+  { label: "Analytics", href: "/analytics", icon: BarChart3, tone: "bg-[#F4EDE0] text-[#172033]" },
+] as const;
 
 interface GlobalSearchDialogProps {
   isOpen: boolean;
@@ -151,28 +163,34 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-10 sm:pt-24 px-3 sm:px-4 bg-[#172033]/45 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] shadow-2xl overflow-hidden transition-all duration-150 animate-in zoom-in-95"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Global Search"
+        className="w-full max-w-2xl rounded-2xl border-[1.5px] border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] shadow-2xl overflow-hidden transition-all duration-150 animate-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
+        {/* Sunburst Yellow Memphis Top Accent Bar */}
+        <div className="h-1.5 w-full bg-[#FFD600]" aria-hidden="true" />
+
         {/* Search Input Bar */}
-        <div className="relative flex items-center border-b border-[#E5E7EA] dark:border-[#30353A] px-4 py-3 bg-[#FAFBFB] dark:bg-[#181A1D]">
-          <Search className="h-4 w-4 shrink-0 text-[#8A9098] dark:text-[#7D858F] mr-3" />
+        <div className="relative flex items-center gap-2 border-b border-[#E8E1D1] px-3.5 sm:px-4 py-3 bg-[#FFFDF7]">
+          <Search className="h-4 w-4 shrink-0 stroke-[2.2] text-[#5C6475]" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events, participants, ticket IDs..."
-            className="flex-1 bg-transparent text-sm text-[#17191C] dark:text-[#F1F2F3] placeholder:text-[#8A9098] dark:placeholder:text-[#7D858F] focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm font-medium text-[#172033] placeholder:text-[#5C6475]/80 focus:outline-none"
             aria-label="Global search input"
           />
           {isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin text-[#8A9098] dark:text-[#7D858F] mr-2" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#5C6475]" />
           ) : query ? (
             <button
               type="button"
@@ -181,41 +199,74 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
                 setResults(null);
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-full text-[#8A9098] hover:text-[#17191C] dark:hover:text-[#F1F2F3] mr-2"
+              className="inline-flex h-7 px-2 items-center justify-center rounded-full border border-[#DDD6C5] bg-[#FFF9EF] text-[11px] font-bold text-[#5C6475] hover:text-[#172033] hover:bg-[#F7F1E3] transition-colors shrink-0"
               aria-label="Clear query"
             >
-              <X className="h-3.5 w-3.5" />
+              Clear
             </button>
           ) : null}
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#22262A] px-1.5 py-0.5 text-[10px] font-medium text-[#8A9098] dark:text-[#7D858F] select-none">
+          <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded-lg border border-[#DDD6C5] bg-[#FFF9EF] px-2 py-1 text-[10px] font-bold text-[#5C6475] select-none shrink-0">
             ESC
           </kbd>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] text-[#172033] hover:bg-[#F7F1E3] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
+            aria-label="Close search dialog"
+          >
+            <X className="h-4 w-4 stroke-[2.2]" />
+          </button>
         </div>
 
         {/* Results Body */}
-        <div className="max-h-[60vh] overflow-y-auto p-3 space-y-4">
-          {/* Minimum characters guidance */}
+        <div className="max-h-[65vh] sm:max-h-[60vh] overflow-y-auto p-3.5 sm:p-4 space-y-4 bg-[#FFFDF7]">
+          {/* Quick-Jump Memphis Module Pills when query is empty/short */}
           {query.trim().length < 2 && !error && (
-            <div className="py-8 text-center text-xs text-[#8A9098] dark:text-[#7D858F]">
-              <Command className="h-8 w-8 mx-auto mb-2 text-[#CBD0D6] dark:text-[#4A515A]" />
-              <p className="font-medium text-[#17191C] dark:text-[#F1F2F3]">Global Search</p>
-              <p className="mt-1">
-                Type at least 2 characters to search events by title or slug, attendee names and emails, or ticket numbers.
-              </p>
+            <div className="space-y-3 py-1">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#5C6475]">
+                  Quick Jump Modules
+                </span>
+                <span className="text-[11px] font-medium text-[#5C6475]">
+                  Type 2+ chars to search records
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {QUICK_JUMP_MODULES.map((mod) => {
+                  const Icon = mod.icon;
+                  return (
+                    <button
+                      key={mod.href}
+                      type="button"
+                      onClick={() => navigateTo(mod.href)}
+                      className="group flex items-center gap-2.5 rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] px-3 py-2.5 text-left transition-colors hover:border-[#E5C200] hover:bg-[#FFD600]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${mod.tone}`}
+                      >
+                        <Icon className="h-3.5 w-3.5 stroke-[2.2]" />
+                      </span>
+                      <span className="text-xs font-bold text-[#172033] truncate">
+                        {mod.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
           {/* Error Message */}
           {error && (
-            <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 text-xs">
+            <div className="p-3.5 rounded-xl border border-[#F04438]/30 bg-[#FEE2E2]/60 text-[#B91C1C] text-xs font-semibold">
               {error}
             </div>
           )}
 
           {/* No Results */}
           {results && results.totalMatches === 0 && !isPending && (
-            <div className="py-8 text-center text-xs text-[#8A9098] dark:text-[#7D858F]">
-              <p className="font-medium text-[#17191C] dark:text-[#F1F2F3]">No matches found</p>
+            <div className="py-8 text-center text-xs text-[#5C6475]">
+              <p className="font-bold text-[#172033]">No matches found</p>
               <p className="mt-1">No events, participants, or passes matched &ldquo;{query}&rdquo;.</p>
             </div>
           )}
@@ -223,7 +274,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
           {/* Events Category */}
           {results && results.events.length > 0 && (
             <div>
-              <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8A9098] dark:text-[#7D858F]">
+              <div className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#5C6475]">
                 Events ({results.events.length})
               </div>
               <div className="mt-1 space-y-1">
@@ -234,27 +285,27 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
                     <div
                       key={`ev-${e.id}`}
                       onClick={() => navigateTo(`/events/${e.id}`)}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-colors ${
+                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-colors border ${
                         isSelected
-                          ? "bg-[#17191C] text-white dark:bg-[#E8EAED] dark:text-[#17191C]"
-                          : "hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] text-[#17191C] dark:text-[#F1F2F3]"
+                          ? "bg-[#172033] text-[#FFFDF7] border-[#172033]"
+                          : "border-transparent hover:bg-[#FFF9EF] hover:border-[#DDD6C5] text-[#172033]"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <Calendar className={`h-4 w-4 shrink-0 ${isSelected ? "text-white dark:text-[#17191C]" : "text-[#8A9098]"}`} />
+                        <Calendar className={`h-4 w-4 shrink-0 ${isSelected ? "text-[#FFD600]" : "text-[#5C6475]"}`} />
                         <div className="min-w-0">
-                          <p className="font-semibold truncate">{e.title}</p>
-                          <p className={`text-[11px] truncate ${isSelected ? "text-white/80 dark:text-[#17191C]/80" : "text-[#656B73] dark:text-[#A6ADB5]"}`}>
+                          <p className="font-bold truncate">{e.title}</p>
+                          <p className={`text-[11px] truncate ${isSelected ? "text-[#FFFDF7]/80" : "text-[#5C6475]"}`}>
                             {e.venue} • {e.category}
                           </p>
                         </div>
                       </div>
                       <Badge
                         variant="outline"
-                        className={`text-[10px] capitalize shrink-0 ml-2 ${
+                        className={`text-[10px] font-bold capitalize shrink-0 ml-2 rounded-full ${
                           isSelected
-                            ? "border-white/30 text-white dark:border-[#17191C]/30 dark:text-[#17191C]"
-                            : ""
+                            ? "border-[#FFFDF7]/30 text-[#FFFDF7]"
+                            : "border-[#DDD6C5] bg-[#FFF9EF] text-[#172033]"
                         }`}
                       >
                         {e.lifecycle}
@@ -269,7 +320,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
           {/* Participants Category */}
           {results && results.participants.length > 0 && (
             <div>
-              <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8A9098] dark:text-[#7D858F]">
+              <div className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#5C6475]">
                 Participants ({results.participants.length})
               </div>
               <div className="mt-1 space-y-1">
@@ -280,22 +331,22 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
                     <div
                       key={`part-${p.id}`}
                       onClick={() => navigateTo(`/events/${p.eventId}`)}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-colors ${
+                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-colors border ${
                         isSelected
-                          ? "bg-[#17191C] text-white dark:bg-[#E8EAED] dark:text-[#17191C]"
-                          : "hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] text-[#17191C] dark:text-[#F1F2F3]"
+                          ? "bg-[#172033] text-[#FFFDF7] border-[#172033]"
+                          : "border-transparent hover:bg-[#FFF9EF] hover:border-[#DDD6C5] text-[#172033]"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <Users className={`h-4 w-4 shrink-0 ${isSelected ? "text-white dark:text-[#17191C]" : "text-[#8A9098]"}`} />
+                        <Users className={`h-4 w-4 shrink-0 ${isSelected ? "text-[#FFD600]" : "text-[#5C6475]"}`} />
                         <div className="min-w-0">
-                          <p className="font-semibold truncate">{p.name}</p>
-                          <p className={`text-[11px] truncate ${isSelected ? "text-white/80 dark:text-[#17191C]/80" : "text-[#656B73] dark:text-[#A6ADB5]"}`}>
+                          <p className="font-bold truncate">{p.name}</p>
+                          <p className={`text-[11px] truncate ${isSelected ? "text-[#FFFDF7]/80" : "text-[#5C6475]"}`}>
                             {p.email} • {p.eventTitle}
                           </p>
                         </div>
                       </div>
-                      <span className={`font-mono text-[10px] shrink-0 ml-2 ${isSelected ? "text-white/80 dark:text-[#17191C]/80" : "text-[#8A9098]"}`}>
+                      <span className={`font-mono text-[10px] font-semibold shrink-0 ml-2 ${isSelected ? "text-[#FFD600]" : "text-[#5C6475]"}`}>
                         {p.registrationId}
                       </span>
                     </div>
@@ -308,7 +359,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
           {/* Passes Category */}
           {results && results.passes.length > 0 && (
             <div>
-              <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8A9098] dark:text-[#7D858F]">
+              <div className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#5C6475]">
                 Passes & Ticket Credentials ({results.passes.length})
               </div>
               <div className="mt-1 space-y-1">
@@ -323,24 +374,24 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
                           `/attendance?event=${pass.eventId}&code=${encodeURIComponent(pass.registrationId)}`
                         )
                       }
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-colors ${
+                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-colors border ${
                         isSelected
-                          ? "bg-[#17191C] text-white dark:bg-[#E8EAED] dark:text-[#17191C]"
-                          : "hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] text-[#17191C] dark:text-[#F1F2F3]"
+                          ? "bg-[#172033] text-[#FFFDF7] border-[#172033]"
+                          : "border-transparent hover:bg-[#FFF9EF] hover:border-[#DDD6C5] text-[#172033]"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <Ticket className={`h-4 w-4 shrink-0 ${isSelected ? "text-white dark:text-[#17191C]" : "text-[#8A9098]"}`} />
+                        <Ticket className={`h-4 w-4 shrink-0 ${isSelected ? "text-[#FFD600]" : "text-[#5C6475]"}`} />
                         <div className="min-w-0">
-                          <p className="font-semibold truncate">
+                          <p className="font-bold truncate">
                             {pass.attendeeName} ({pass.registrationId})
                           </p>
-                          <p className={`text-[11px] truncate ${isSelected ? "text-white/80 dark:text-[#17191C]/80" : "text-[#656B73] dark:text-[#A6ADB5]"}`}>
+                          <p className={`text-[11px] truncate ${isSelected ? "text-[#FFFDF7]/80" : "text-[#5C6475]"}`}>
                             Token: {pass.qrCredentialId} • {pass.eventTitle}
                           </p>
                         </div>
                       </div>
-                      <span className="shrink-0 flex items-center gap-1 text-[11px] font-medium ml-2">
+                      <span className={`shrink-0 flex items-center gap-1 text-[11px] font-bold ml-2 ${isSelected ? "text-[#FFD600]" : "text-[#1769E8]"}`}>
                         <span>Check In</span>
                         <ArrowRight className="h-3 w-3" />
                       </span>
@@ -352,20 +403,20 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
           )}
         </div>
 
-        {/* Footer shortcuts hint */}
-        <div className="border-t border-[#E5E7EA] dark:border-[#30353A] px-4 py-2 bg-[#F9FAFB] dark:bg-[#181A1D] flex items-center justify-between text-[11px] text-[#8A9098] dark:text-[#7D858F]">
-          <div className="flex items-center gap-3">
+        {/* Footer shortcuts hint — Desktop only */}
+        <div className="hidden sm:flex border-t border-[#E8E1D1] px-4 py-2.5 bg-[#FFF9EF] items-center justify-between text-[11px] font-medium text-[#5C6475]">
+          <div className="flex items-center gap-3.5">
             <span>
-              <kbd className="font-semibold">↑↓</kbd> Navigate
+              <kbd className="font-bold text-[#172033]">↑↓</kbd> Navigate
             </span>
             <span>
-              <kbd className="font-semibold">↵</kbd> Open
+              <kbd className="font-bold text-[#172033]">↵</kbd> Open
             </span>
             <span>
-              <kbd className="font-semibold">esc</kbd> Dismiss
+              <kbd className="font-bold text-[#172033]">esc</kbd> Dismiss
             </span>
           </div>
-          <span>SketchHUB Universal Search</span>
+          <span className="font-bold text-[#172033]">SketchHUB Universal Search</span>
         </div>
       </div>
     </div>

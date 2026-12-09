@@ -34,7 +34,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
     iconTone: "bg-[#DCFCE7] text-[#166534]",
   },
   {
-    label: "Audit & Records",
+    label: "Audit Logs",
     description: "Immutable compliance & security logs",
     href: "/audit",
     icon: ScrollText,
@@ -44,8 +44,8 @@ const QUICK_ACTIONS: QuickActionItem[] = [
 
 export function QuickActions() {
   return (
-    <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none">
-      <div className="flex items-center justify-between mb-3.5">
+    <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-5 shadow-none">
+      <div className="flex items-center justify-between mb-3 sm:mb-3.5">
         <h3 className="text-xs font-extrabold tracking-[0.08em] uppercase text-[#172033]">
           Quick Actions
         </h3>
@@ -54,29 +54,29 @@ export function QuickActions() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
         {QUICK_ACTIONS.map((action) => {
           const Icon = action.icon;
           return (
             <Link
               key={action.label}
               href={action.href}
-              className="group flex flex-col justify-between rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] p-3 text-left transition-colors hover:bg-[#F7F1E3] hover:border-[#C9C0AC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
+              className="group flex flex-col justify-between rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] p-2.5 sm:p-3 text-left transition-colors hover:bg-[#F7F1E3] hover:border-[#C9C0AC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 min-w-0"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-1.5 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${action.iconTone}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${action.iconTone}`}
                   >
                     <Icon className="h-3.5 w-3.5 stroke-[2]" />
                   </span>
-                  <span className="text-xs font-bold text-[#172033]">
+                  <span className="text-[11.5px] sm:text-xs font-bold text-[#172033] truncate">
                     {action.label}
                   </span>
                 </div>
-                <ArrowUpRight className="h-3.5 w-3.5 stroke-[2] text-[#5C6475] group-hover:text-[#172033] transition-colors" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 stroke-[2] text-[#5C6475] group-hover:text-[#172033] transition-colors" />
               </div>
-              <p className="mt-1.5 text-[11px] font-medium text-[#5C6475] line-clamp-1">
+              <p className="mt-1.5 text-[10.5px] sm:text-[11px] font-medium text-[#5C6475] line-clamp-1">
                 {action.description}
               </p>
             </Link>

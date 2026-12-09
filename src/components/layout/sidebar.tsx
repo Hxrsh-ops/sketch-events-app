@@ -262,7 +262,7 @@ export function Sidebar({
         </nav>
       </div>
 
-      {/* Bottom Memphis Brand Footer (SRM RMP SKETCH CLUB) — Pinned, never cut off */}
+      {/* Bottom Memphis Brand Footer (SRM RMP SKETCH CLUB) — Lifted with clean bottom breathing room */}
       <SidebarMemphisFooter className="shrink-0" />
     </aside>
   );

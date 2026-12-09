@@ -121,12 +121,13 @@ export default async function AdminDashboardPage() {
 
       {/* Row 2: Two-column Main Dashboard Content */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-        {/* Left Column (7 cols): Active Events Overview */}
+        {/* Left Column (7 cols): Active Events Overview + Operations Dispatch */}
         <div className="lg:col-span-7 flex flex-col space-y-5">
           <ActiveEventsOverview events={events} isPreview={isPreview} />
+          <UpcomingOperations events={events} isPreview={isPreview} />
         </div>
 
-        {/* Right Column (5 cols): Quick Actions, Operations Pulse & Dispatch */}
+        {/* Right Column (5 cols): Quick Actions, Operations Pulse & Desk Gateway */}
         <div className="lg:col-span-5 flex flex-col space-y-5">
           <QuickActions />
           <OperationsPulse
@@ -138,7 +139,6 @@ export default async function AdminDashboardPage() {
             certificatesIssued={pulseData.certificatesIssued}
             isConnected={isConnected}
           />
-          <UpcomingOperations events={events} isPreview={isPreview} />
           <DeskGatewayCard />
         </div>
       </div>

@@ -71,6 +71,7 @@ export interface MemphisHeroBannerProps {
   action?: React.ReactNode;
   showAccentDash?: boolean;
   fullBleed?: boolean;
+  hideSubtitleOnMobile?: boolean;
   className?: string;
 }
 
@@ -83,6 +84,7 @@ export function MemphisHeroBanner({
   action,
   showAccentDash = true,
   fullBleed = true,
+  hideSubtitleOnMobile = true,
   className,
 }: MemphisHeroBannerProps) {
   const clipId = useId();
@@ -96,7 +98,7 @@ export function MemphisHeroBanner({
       )}
     >
       {/* Zero-Collision 3-Zone Flex Layout: Left Title/Sub | Middle Geometric Art | Right Actions */}
-      <div className="relative z-10 flex flex-col gap-3.5 sm:gap-4 md:flex-row md:items-center md:justify-between px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
+      <div className="relative z-10 flex flex-col gap-3 sm:gap-4 md:flex-row md:items-center md:justify-between px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-6">
         {/* Left Zone */}
         <div className="min-w-0 flex-1 max-w-2xl space-y-1 sm:space-y-1.5">
           {kicker && (
@@ -110,7 +112,7 @@ export function MemphisHeroBanner({
                 {icon}
               </span>
             )}
-            <h1 className="text-[24px] sm:text-[32px] lg:text-[38px] font-black tracking-tight text-[#172033] leading-[1.08]">
+            <h1 className="text-[22px] sm:text-[32px] lg:text-[38px] font-black tracking-tight text-[#172033] leading-[1.08]">
               {title}
             </h1>
             {showAccentDash && (
@@ -122,7 +124,12 @@ export function MemphisHeroBanner({
             {badge && <div className="shrink-0">{badge}</div>}
           </div>
           {description && (
-            <p className="text-[12.5px] sm:text-[14px] font-medium text-[#172033]/85 leading-snug pt-0.5">
+            <p
+              className={cn(
+                "text-[12.5px] sm:text-[14px] font-medium text-[#172033]/85 leading-snug pt-0.5",
+                hideSubtitleOnMobile && "hidden sm:block"
+              )}
+            >
               {description}
             </p>
           )}
@@ -421,14 +428,20 @@ export function KpiMetricCard({
 
 export function SidebarMemphisFooter({ className }: { className?: string }) {
   return (
-    <div className={cn("relative shrink-0 overflow-hidden border-t border-[#E8E1D1]/70 bg-[#FFFDF7] pt-2 -mx-3.5", className)}>
-      <div className="relative flex items-end justify-between pl-0 pr-4 pt-1 pb-0">
-        {/* Bottom-left Memphis geometric cluster bleeding cleanly into the corner */}
+    <div
+      className={cn(
+        "relative shrink-0 overflow-hidden border-t border-[#E8E1D1]/70 bg-[#FFFDF7] pt-2 pb-4 px-3.5 -mx-3.5",
+        className
+      )}
+    >
+      <div className="relative flex items-center justify-between gap-2.5">
+        {/* Bottom-left Memphis geometric cluster — crisp scaled h-14 */}
         <svg
           aria-hidden="true"
           viewBox="0 0 116 92"
           fill="none"
-          className="h-[72px] w-[94px] shrink-0 select-none block"
+          preserveAspectRatio="xMinYMid meet"
+          className="h-14 w-[70px] shrink-0 select-none block rounded-lg overflow-hidden"
         >
           {/* Coral quarter-circle top-left */}
           <path d="M 0 0 L 48 0 A 48 48 0 0 1 0 48 Z" fill="#F04438" />
@@ -450,7 +463,7 @@ export function SidebarMemphisFooter({ className }: { className?: string }) {
           )}
         </svg>
 
-        <div className="text-left pb-3 pl-1 shrink-0">
+        <div className="text-left shrink-0 pr-0.5">
           <span className="block text-[11px] font-black tracking-[0.04em] uppercase text-[#172033] leading-tight">
             SRM RMP
           </span>
