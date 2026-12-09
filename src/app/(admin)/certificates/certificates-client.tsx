@@ -367,7 +367,7 @@ export default function CertificatesClient({
       {activeTab === "registry" && (
         <>
           {/* Summary KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <KpiMetricCard
               label="Total Verified & Issued"
               value={certificates.length}
@@ -419,7 +419,7 @@ export default function CertificatesClient({
 
           {/* Table of Issued Certificates */}
           <MemphisCard padded={false}>
-            <div className="flex items-center gap-2.5 px-6 py-4 bg-[#FFFDF7]">
+            <div className="flex items-center gap-2.5 px-4 sm:px-6 py-4 bg-[#FFFDF7]">
               <FileText className="h-4 w-4 text-[#172033] stroke-[2.2]" />
               <h2 className="text-xs font-black uppercase tracking-wider text-[#172033]">
                 Issued Certificate Records ({filteredCerts.length})
@@ -427,7 +427,7 @@ export default function CertificatesClient({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[680px] text-left text-xs">
                 <thead className="border-y border-[#E8E1D1] bg-[#FAF4E6] text-[11px] font-bold text-[#5C6475]">
                   <tr>
                     <th className="py-3 pl-6 pr-4">Recipient</th>
@@ -585,7 +585,7 @@ export default function CertificatesClient({
         {selectedCert && (
           <div className="space-y-5">
             {/* Compact Aspect-Fitted Certificate Preview */}
-            <div className="relative w-full h-[275px] rounded-xl border border-[#E5E7E9] dark:border-[#2C313A] bg-[#0B0E13] overflow-hidden flex items-center justify-center">
+            <div className="relative w-full h-[275px] rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] overflow-hidden flex items-center justify-center">
               <div
                 className="shrink-0"
                 style={{ transform: "scale(0.49)", transformOrigin: "center center" }}

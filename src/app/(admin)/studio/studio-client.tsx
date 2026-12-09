@@ -50,6 +50,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { CustomSwitch } from "@/components/ui/custom-switch";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { TicketTemplate, TicketTemplateVersion, EventItem } from "@/types";
 import {
   saveTemplateDraftAction,
@@ -316,10 +317,11 @@ export default function StudioClient({
   const [editorMode, setEditorMode] = useState<"customizer" | "visual" | "preview">("customizer");
   const [previewTab, setPreviewTab] = useState<"ticket" | "email" | "print">("ticket");
 
-  // Design state with undo/redo history (defaults to bright Petal Pop × Memphis editorial pass)
+  // Design state with undo/redo history (defaults to bright Memphis editorial pass)
   const [design, setDesign] = useState<TicketDesignData>(STARTER_TEMPLATES["petal-pop-memphis"]);
   const [history, setHistory] = useState<TicketDesignData[]>([STARTER_TEMPLATES["petal-pop-memphis"]]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>("petal-pop-memphis");
 
   // Hydrate latest saved version (draft or published) whenever the selected template changes
   useEffect(() => {
@@ -415,6 +417,142 @@ export default function StudioClient({
   const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
 
+  // Helper to pre-populate 6 editable Memphis ticket elements whenever visual canvas is empty
+  const buildDefaultMemphisElements = (): CanvasElement[] => {
+    const isLightBg = (() => {
+      const hex = (design.theme.background || "#FAF8F3").replace(/^#/, "");
+      if (hex.length !== 6) return true;
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+    })();
+    const primaryInk = design.theme.textColor || (isLightBg ? "#172033" : "#F3F4F6");
+    const mutedInk = design.theme.secondaryTextColor || (isLightBg ? "#5C6475" : "#9CA3AF");
+    const accentInk = design.theme.accent || "#E63946";
+
+    return [
+      {
+        id: "el-category",
+        type: "badge",
+        x: 36,
+        y: 30,
+        width: 240,
+        height: 26,
+        zIndex: 2,
+        isLocked: false,
+        bindingKey: "category",
+        text: sampleData.category || "KEYNOTE & SHOWCASE",
+        sampleValue: sampleData.category || "KEYNOTE & SHOWCASE",
+        fontSize: 12,
+        fontWeight: "extrabold",
+        color: accentInk,
+        alignment: "left",
+        letterSpacing: 1.5,
+      },
+      {
+        id: "el-title",
+        type: "text",
+        x: 36,
+        y: 68,
+        width: 480,
+        height: 52,
+        zIndex: 3,
+        isLocked: false,
+        bindingKey: "event_title",
+        text: sampleData.eventTitle || "Annual Design & Tech Summit 2026",
+        sampleValue: sampleData.eventTitle || "Annual Design & Tech Summit 2026",
+        fontSize: 28,
+        fontWeight: "extrabold",
+        color: primaryInk,
+        alignment: "left",
+        lineHeight: 1.1,
+      },
+      {
+        id: "el-venue",
+        type: "text",
+        x: 36,
+        y: 136,
+        width: 440,
+        height: 28,
+        zIndex: 2,
+        isLocked: false,
+        bindingKey: "venue",
+        text: sampleData.venue || "University Central Auditorium, Zone 1",
+        sampleValue: sampleData.venue || "University Central Auditorium, Zone 1",
+        fontSize: 13,
+        fontWeight: "semibold",
+        color: mutedInk,
+        alignment: "left",
+      },
+      {
+        id: "el-attendee",
+        type: "text",
+        x: 36,
+        y: 214,
+        width: 340,
+        height: 36,
+        zIndex: 2,
+        isLocked: false,
+        bindingKey: "attendee_name",
+        text: sampleData.attendeeName || "Aarav Sharma",
+        sampleValue: sampleData.attendeeName || "Aarav Sharma",
+        fontSize: 20,
+        fontWeight: "bold",
+        color: primaryInk,
+        alignment: "left",
+      },
+      {
+        id: "el-team",
+        type: "badge",
+        x: 36,
+        y: 262,
+        width: 240,
+        height: 28,
+        zIndex: 2,
+        isLocked: false,
+        bindingKey: "team_name",
+        text: sampleData.teamName || "CodeCraft Orbit",
+        sampleValue: sampleData.teamName || "CodeCraft Orbit",
+        fontSize: 13,
+        fontWeight: "bold",
+        color: accentInk,
+        alignment: "left",
+      },
+      {
+        id: "el-ticket-no",
+        type: "text",
+        x: 36,
+        y: 312,
+        width: 260,
+        height: 26,
+        zIndex: 2,
+        isLocked: false,
+        bindingKey: "ticket_number",
+        text: sampleData.ticketNumber || "TKT-2026-8849-GL",
+        sampleValue: sampleData.ticketNumber || "TKT-2026-8849-GL",
+        fontSize: 12,
+        fontWeight: "bold",
+        color: "#1769E8",
+        alignment: "left",
+        letterSpacing: 0.8,
+      },
+    ];
+  };
+
+  // Automatically pre-populate 6 editable Memphis elements when opening Visual Canvas Editor with empty elements
+  useEffect(() => {
+    if (editorMode === "visual" && design.elements.length === 0) {
+      const defaults = buildDefaultMemphisElements();
+      setDesign((prev) => ({
+        ...prev,
+        elements: defaults,
+      }));
+      setSelectedElementId("el-title");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editorMode]);
+
   // Helper to get current text of an element (handles dynamic vs custom text)
   const getElementCurrentText = (el: CanvasElement): string => {
     if (el.bindingKey && el.bindingKey !== "custom") {
@@ -427,6 +565,15 @@ export default function StudioClient({
           return sampleData.ticketNumber || el.sampleValue || el.text || "";
         case "venue":
           return sampleData.venue || el.sampleValue || el.text || "";
+        case "start_date":
+          return sampleData.startDate
+            ? new Date(sampleData.startDate).toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })
+            : el.sampleValue || el.text || "";
         case "team_name":
           return sampleData.teamName || el.sampleValue || el.text || "";
         case "category":
@@ -867,7 +1014,7 @@ export default function StudioClient({
       text: defaultText,
       fontSize: bindingKey === "event_title" ? 24 : 14,
       fontWeight: bindingKey === "event_title" ? "bold" : "medium",
-      color: "#F3F4F6",
+      color: design.theme.textColor || "#172033",
       alignment: "left",
     };
 
@@ -1070,24 +1217,23 @@ export default function StudioClient({
         </div>
 
         {/* Real-Event Live Context & Editorial Preset Bar */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           {initialEvents.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <span className="text-xs text-[#5C6475] font-semibold hidden sm:inline">
                 Event Preview:
               </span>
-              <select
-                aria-label="Preview with live event data"
-                value={contextEventId}
-                onChange={(e) => handleSelectContextEvent(e.target.value)}
-                className="text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-full px-3.5 py-2 text-[#172033] max-w-[180px] focus:outline-none focus:border-[#1769E8]"
-              >
-                {initialEvents.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.title}
-                  </option>
-                ))}
-              </select>
+              <div className="w-full sm:w-48">
+                <CustomSelect
+                  options={initialEvents.map((ev) => ({
+                    value: ev.id,
+                    label: ev.title,
+                  }))}
+                  value={contextEventId}
+                  onChange={(val) => handleSelectContextEvent(val)}
+                  placeholder="Select Event..."
+                />
+              </div>
               <button
                 type="button"
                 disabled={isMatchingPalette}
@@ -1101,58 +1247,58 @@ export default function StudioClient({
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <span className="text-xs text-[#5C6475] font-semibold hidden sm:inline">
               Preset:
             </span>
-            <select
-              aria-label="Select editorial ticket preset"
-              defaultValue=""
-              onChange={(e) => {
-                if (e.target.value === "petal-pop-memphis") {
-                  updateDesign(() => STARTER_TEMPLATES["petal-pop-memphis"]);
-                  return;
-                }
-                const v2Preset = TICKET_STUDIO_PRESETS.find((p) => p.id === e.target.value);
-                if (v2Preset) {
-                  const isLightPreset =
-                    evaluateContrast("#111315", v2Preset.design.theme.background).ratio >= 7;
-                  updateDesign((prev) => ({
-                    ...v2Preset.design,
-                    backgroundImage: prev.backgroundImage
-                      ? isLightPreset
-                        ? {
-                            ...prev.backgroundImage,
-                            overlayColor: "#FFFFFF",
-                            overlayOpacity: Math.max(prev.backgroundImage.overlayOpacity ?? 0.65, 0.78),
-                          }
-                        : {
-                            ...prev.backgroundImage,
-                            overlayColor: "#000000",
-                            overlayOpacity: Math.max(prev.backgroundImage.overlayOpacity ?? 0.4, 0.45),
-                          }
-                      : undefined,
-                    elements: v2Preset.design.elements.length > 0 ? v2Preset.design.elements : prev.elements,
-                  }));
-                  return;
-                }
-                const legacy = STARTER_TEMPLATES[e.target.value];
-                if (legacy) updateDesign(() => legacy);
-              }}
-              className="text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-full px-3.5 py-2 text-[#172033] focus:outline-none focus:border-[#1769E8]"
-            >
-              <option value="" disabled>
-                Choose Preset...
-              </option>
-              <option value="petal-pop-memphis">
-                Petal Pop × Memphis — Editorial Ivory &amp; Sunburst
-              </option>
-              {TICKET_STUDIO_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} — {p.tagline}
-                </option>
-              ))}
-            </select>
+            <div className="w-full sm:w-60">
+              <CustomSelect
+                options={[
+                  {
+                    value: "petal-pop-memphis",
+                    label: "Memphis — Editorial Ivory & Sunburst",
+                  },
+                  ...TICKET_STUDIO_PRESETS.map((p) => ({
+                    value: p.id,
+                    label: `${p.name} — ${p.tagline}`,
+                  })),
+                ]}
+                value={selectedPresetId}
+                placeholder="Choose Preset..."
+                onChange={(val) => {
+                  setSelectedPresetId(val);
+                  if (val === "petal-pop-memphis") {
+                    updateDesign(() => STARTER_TEMPLATES["petal-pop-memphis"]);
+                    return;
+                  }
+                  const v2Preset = TICKET_STUDIO_PRESETS.find((p) => p.id === val);
+                  if (v2Preset) {
+                    const isLightPreset =
+                      evaluateContrast("#111315", v2Preset.design.theme.background).ratio >= 7;
+                    updateDesign((prev) => ({
+                      ...v2Preset.design,
+                      backgroundImage: prev.backgroundImage
+                        ? isLightPreset
+                          ? {
+                              ...prev.backgroundImage,
+                              overlayColor: "#FFFFFF",
+                              overlayOpacity: Math.max(prev.backgroundImage.overlayOpacity ?? 0.65, 0.78),
+                            }
+                          : {
+                              ...prev.backgroundImage,
+                              overlayColor: "#000000",
+                              overlayOpacity: Math.max(prev.backgroundImage.overlayOpacity ?? 0.4, 0.45),
+                            }
+                        : undefined,
+                      elements: v2Preset.design.elements.length > 0 ? v2Preset.design.elements : prev.elements,
+                    }));
+                    return;
+                  }
+                  const legacy = STARTER_TEMPLATES[val];
+                  if (legacy) updateDesign(() => legacy);
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -1163,18 +1309,20 @@ export default function StudioClient({
           {/* Left Controls Panel */}
           <div className="lg:col-span-4 space-y-5">
             {/* Color Palette & Atmosphere Card */}
-            <MemphisCard className="p-5 sm:p-6">
+            <MemphisCard className="p-4 sm:p-6 overflow-visible">
               {/* Top-right Sunburst Yellow + Cobalt Blue Memphis Corner Accent */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 84 84"
-                fill="none"
-                className="pointer-events-none absolute top-0 right-0 h-16 w-16 select-none"
-              >
-                <path d="M 10 0 A 74 74 0 0 0 84 74 L 84 0 Z" fill="#FFD600" />
-                <path d="M 38 22 A 46 46 0 0 1 84 68 L 84 74 A 74 74 0 0 1 38 22 Z" fill="#1769E8" />
-                <path d="M 84 22 A 48 48 0 0 0 36 70 L 84 70 Z" fill="#1769E8" />
-              </svg>
+              <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-2xl" aria-hidden="true">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 84 84"
+                  fill="none"
+                  className="pointer-events-none absolute top-0 right-0 h-16 w-16 select-none"
+                >
+                  <path d="M 10 0 A 74 74 0 0 0 84 74 L 84 0 Z" fill="#FFD600" />
+                  <path d="M 38 22 A 46 46 0 0 1 84 68 L 84 74 A 74 74 0 0 1 38 22 Z" fill="#1769E8" />
+                  <path d="M 84 22 A 48 48 0 0 0 36 70 L 84 70 Z" fill="#1769E8" />
+                </svg>
+              </div>
 
               <div className="relative z-10 flex items-center gap-2.5 pb-4">
                 <Palette className="h-5 w-5 text-[#172033] stroke-[2.2]" />
@@ -1244,31 +1392,32 @@ export default function StudioClient({
                   }
                 />
 
-                <div className="pt-1">
+                <div className="pt-1 relative z-20">
                   <label className="text-[10.5px] font-bold tracking-[0.06em] text-[#5C6475] uppercase block mb-1.5">
                     Typography Mode
                   </label>
-                  <select
+                  <CustomSelect
+                    options={[
+                      { value: "cinematic", label: "Cinematic Display (Bold Editorial)" },
+                      { value: "sans", label: "Modern Geometric Sans" },
+                      { value: "mono", label: "Cyber Monospace Terminal" },
+                      { value: "serif", label: "Classic Formal Serif" },
+                    ]}
                     value={design.theme.fontFamily}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       updateDesign((prev) => ({
                         ...prev,
-                        theme: { ...prev.theme, fontFamily: e.target.value as any },
+                        theme: { ...prev.theme, fontFamily: val as TicketDesignData["theme"]["fontFamily"] },
                       }))
                     }
-                    className="w-full text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-xl px-3 py-2.5 text-[#172033] focus:outline-none focus:border-[#1769E8]"
-                  >
-                    <option value="cinematic">Cinematic Display (Bold Editorial)</option>
-                    <option value="sans">Modern Geometric Sans</option>
-                    <option value="mono">Cyber Monospace Terminal</option>
-                    <option value="serif">Classic Formal Serif</option>
-                  </select>
+                    searchable={false}
+                  />
                 </div>
               </div>
             </MemphisCard>
 
             {/* Ticket Background Settings */}
-            <MemphisCard className="p-5 sm:p-6">
+            <MemphisCard className="p-4 sm:p-6 overflow-visible">
               <div className="flex items-center justify-between pb-3">
                 <span className="text-sm font-extrabold text-[#172033] flex items-center gap-2">
                   <ImageIcon className="h-4 w-4 text-[#1769E8]" />
@@ -1384,29 +1533,30 @@ export default function StudioClient({
                       <label className="text-[10.5px] font-bold text-[#5C6475] uppercase block mb-1.5">
                         Alignment Position
                       </label>
-                      <select
+                      <CustomSelect
+                        options={[
+                          { value: "center", label: "Center" },
+                          { value: "top", label: "Top" },
+                          { value: "bottom", label: "Bottom" },
+                          { value: "left", label: "Left" },
+                          { value: "right", label: "Right" },
+                          { value: "top-left", label: "Top Left" },
+                          { value: "top-right", label: "Top Right" },
+                          { value: "bottom-left", label: "Bottom Left" },
+                          { value: "bottom-right", label: "Bottom Right" },
+                        ]}
                         value={design.backgroundImage.position || "center"}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateDesign((prev) => ({
                             ...prev,
                             backgroundImage: {
                               ...prev.backgroundImage!,
-                              position: e.target.value as any,
+                              position: val as NonNullable<TicketDesignData["backgroundImage"]>["position"],
                             },
                           }))
                         }
-                        className="w-full text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-xl px-3 py-2 text-[#172033]"
-                      >
-                        <option value="center">Center</option>
-                        <option value="top">Top</option>
-                        <option value="bottom">Bottom</option>
-                        <option value="left">Left</option>
-                        <option value="right">Right</option>
-                        <option value="top-left">Top Left</option>
-                        <option value="top-right">Top Right</option>
-                        <option value="bottom-left">Bottom Left</option>
-                        <option value="bottom-right">Bottom Right</option>
-                      </select>
+                        searchable={false}
+                      />
                     </div>
 
                     {/* Contrast Overlay Color & Opacity */}
@@ -1524,7 +1674,7 @@ export default function StudioClient({
             </MemphisCard>
 
             {/* Event Assignment Card */}
-            <MemphisCard className="p-5 sm:p-6">
+            <MemphisCard className="p-4 sm:p-6 overflow-visible">
               <div className="pb-3 flex items-center gap-2 text-sm font-extrabold text-[#172033]">
                 <Calendar className="h-4 w-4 text-[#22A06B]" />
                 Assign to Operational Event
@@ -1534,17 +1684,15 @@ export default function StudioClient({
                   <label className="text-[10.5px] font-bold text-[#5C6475] uppercase block mb-1.5">
                     Target Event
                   </label>
-                  <select
+                  <CustomSelect
+                    options={initialEvents.map((ev) => ({
+                      value: ev.id,
+                      label: `${ev.title} (${ev.lifecycle})`,
+                    }))}
                     value={targetEventId}
-                    onChange={(e) => setTargetEventId(e.target.value)}
-                    className="w-full text-xs font-bold bg-[#FFFDF7] border border-[#DDD6C5] rounded-xl px-3 py-2 text-[#172033]"
-                  >
-                    {initialEvents.map((ev) => (
-                      <option key={ev.id} value={ev.id}>
-                        {ev.title} ({ev.lifecycle})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setTargetEventId(val)}
+                    placeholder="Select target event..."
+                  />
                 </div>
                 <Button
                   variant="outline"
@@ -1608,16 +1756,17 @@ export default function StudioClient({
 
       {/* Visual Canvas Editor Mode */}
       {editorMode === "visual" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Canvas Tools Toolbar */}
-          <div className="lg:col-span-12 flex items-center justify-between p-3 bg-white  rounded-xl border border-[#E5E7E9]  shadow-sm flex-wrap gap-3">
+          <div className="lg:col-span-12 flex items-center justify-between p-3 sm:p-3.5 bg-[#FFFDF7] rounded-2xl border border-[#DDD6C5] shadow-none flex-wrap gap-3">
             <div className="flex items-center gap-1.5 flex-wrap">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleUndo}
                 disabled={historyIdx <= 0}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 text-[#172033] hover:bg-[#FAF4E6]"
+                title="Undo"
               >
                 <Undo2 className="h-4 w-4" />
               </Button>
@@ -1626,28 +1775,31 @@ export default function StudioClient({
                 size="sm"
                 onClick={handleRedo}
                 disabled={historyIdx >= history.length - 1}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 text-[#172033] hover:bg-[#FAF4E6]"
+                title="Redo"
               >
                 <Redo2 className="h-4 w-4" />
               </Button>
-              <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1" />
+              <div className="h-5 w-px bg-[#DDD6C5] mx-1" />
 
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setZoomLevel((z) => Math.max(0.6, z - 0.1))}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 text-[#172033] hover:bg-[#FAF4E6]"
+                title="Zoom Out"
               >
                 <ZoomOut className="h-4 w-4" />
               </Button>
-              <span className="text-xs font-mono font-medium px-1">
+              <span className="text-xs font-mono font-bold text-[#172033] px-1">
                 {Math.round(zoomLevel * 100)}%
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setZoomLevel((z) => Math.min(1.4, z + 0.1))}
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 text-[#172033] hover:bg-[#FAF4E6]"
+                title="Zoom In"
               >
                 <ZoomIn className="h-4 w-4" />
               </Button>
@@ -1655,11 +1807,11 @@ export default function StudioClient({
                 variant="ghost"
                 size="sm"
                 onClick={() => setZoomLevel(1)}
-                className="h-8 text-xs px-2"
+                className="h-8 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] px-2"
               >
                 Reset Zoom
               </Button>
-              <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1" />
+              <div className="h-5 w-px bg-[#DDD6C5] mx-1" />
 
               {/* Quick Add Dynamic Fields */}
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -1668,9 +1820,9 @@ export default function StudioClient({
                   variant="outline"
                   size="sm"
                   onClick={() => handleAddElement("attendee_name", "Participant Name")}
-                  className="h-8 text-[11px] font-semibold px-2.5 rounded-lg border-[#E5E7E9]"
+                  className="h-8 text-[11px] font-bold px-2.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                 >
-                  <Plus className="h-3 w-3 mr-1 text-amber-500" />
+                  <Plus className="h-3 w-3 mr-1 text-[#F04438]" />
                   Attendee Name
                 </Button>
                 <Button
@@ -1678,9 +1830,9 @@ export default function StudioClient({
                   variant="outline"
                   size="sm"
                   onClick={() => handleAddElement("event_title", "Event Title")}
-                  className="h-8 text-[11px] font-semibold px-2.5 rounded-lg border-[#E5E7E9]"
+                  className="h-8 text-[11px] font-bold px-2.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                 >
-                  <Plus className="h-3 w-3 mr-1 text-amber-500" />
+                  <Plus className="h-3 w-3 mr-1 text-[#F04438]" />
                   Event Name
                 </Button>
                 <Button
@@ -1688,9 +1840,9 @@ export default function StudioClient({
                   variant="outline"
                   size="sm"
                   onClick={() => handleAddElement("ticket_number", "TKT-2026-0001")}
-                  className="h-8 text-[11px] font-semibold px-2.5 rounded-lg border-[#E5E7E9]"
+                  className="h-8 text-[11px] font-bold px-2.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                 >
-                  <Plus className="h-3 w-3 mr-1 text-amber-500" />
+                  <Plus className="h-3 w-3 mr-1 text-[#F04438]" />
                   Ticket ID
                 </Button>
                 <Button
@@ -1698,9 +1850,9 @@ export default function StudioClient({
                   variant="outline"
                   size="sm"
                   onClick={() => handleAddElement("venue", "Event Venue Hall")}
-                  className="h-8 text-[11px] font-semibold px-2.5 rounded-lg border-[#E5E7E9]"
+                  className="h-8 text-[11px] font-bold px-2.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                 >
-                  <Plus className="h-3 w-3 mr-1 text-amber-500" />
+                  <Plus className="h-3 w-3 mr-1 text-[#F04438]" />
                   Venue
                 </Button>
                 <Button
@@ -1708,9 +1860,9 @@ export default function StudioClient({
                   variant="outline"
                   size="sm"
                   onClick={() => handleAddElement("start_date", "Event Date & Time")}
-                  className="h-8 text-[11px] font-semibold px-2.5 rounded-lg border-[#E5E7E9]"
+                  className="h-8 text-[11px] font-bold px-2.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                 >
-                  <Plus className="h-3 w-3 mr-1 text-amber-500" />
+                  <Plus className="h-3 w-3 mr-1 text-[#F04438]" />
                   Date
                 </Button>
                 <Button
@@ -1718,36 +1870,42 @@ export default function StudioClient({
                   variant="outline"
                   size="sm"
                   onClick={() => handleAddElement("custom", "Custom Notice")}
-                  className="h-8 text-[11px] font-semibold px-2.5 rounded-lg border-[#E5E7E9]"
+                  className="h-8 text-[11px] font-bold px-2.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                 >
-                  <Plus className="h-3 w-3 mr-1 text-amber-500" />
+                  <Plus className="h-3 w-3 mr-1 text-[#F04438]" />
                   Custom
                 </Button>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-1.5 text-xs text-[#858B93]  cursor-pointer">
+            <div className="flex items-center gap-3 flex-wrap">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5C6475] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={showSafeMargins}
                   onChange={(e) => setShowSafeMargins(e.target.checked)}
-                  className="rounded border-[#E5E7E9] "
+                  className="rounded border-[#DDD6C5] accent-[#1769E8]"
                 />
                 <span>Safe Print Margins</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowSyntheticData(!showSyntheticData)}
-                className="text-xs text-[#858B93] hover:text-[#17191C] dark:hover:text-white font-medium"
+                className="text-xs font-bold px-3 py-1.5 rounded-full border border-[#DDD6C5] bg-[#FFF9EF] text-[#172033] hover:bg-[#FAF4E6] transition-colors"
               >
                 {showSyntheticData ? "Show Variable Keys" : "Show Sample Data"}
               </button>
             </div>
           </div>
 
-          {/* Interactive Canvas Workspace */}
-          <div className="lg:col-span-8 p-6 sm:p-10 bg-[#0A0B0D] rounded-3xl border border-[#23272C] flex flex-col items-center justify-center gap-4 overflow-auto min-h-[500px]">
+          {/* Interactive Canvas Workspace (Warm-Ivory Memphis Dot-Grid Artboard) */}
+          <div
+            className="lg:col-span-8 p-4 sm:p-8 bg-[#FFF9EF] rounded-2xl border border-[#DDD6C5] flex flex-col items-center justify-center gap-4 overflow-x-auto min-h-[460px] sm:min-h-[500px]"
+            style={{
+              backgroundImage: "radial-gradient(#D8D0BE 1.25px, transparent 1.25px)",
+              backgroundSize: "18px 18px",
+            }}
+          >
             {selectedElement && (
               <FloatingAlignBar
                 elementLabel={selectedElement.bindingKey ? `{{${selectedElement.bindingKey}}}` : "Custom Layer"}
@@ -1816,9 +1974,9 @@ export default function StudioClient({
 
           {/* Element Inspector Panel */}
           <div className="lg:col-span-4 space-y-4">
-            <Card className="rounded-xl border-[#E5E7E9] dark:border-[#23272C] shadow-sm">
-              <CardHeader className="pb-3 pt-5 px-5">
-                <CardTitle className="text-sm font-bold flex items-center justify-between">
+            <Card className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] shadow-none overflow-visible">
+              <CardHeader className="pb-3 pt-5 px-5 border-b border-[#E8E1D1]">
+                <CardTitle className="text-sm font-extrabold text-[#172033] flex items-center justify-between gap-2">
                   <span>Element Properties</span>
                   <div className="flex items-center gap-1.5">
                     {selectedElement && (
@@ -1829,7 +1987,7 @@ export default function StudioClient({
                           size="sm"
                           onClick={() => handleDuplicateElement(selectedElement.id)}
                           title="Duplicate element (Ctrl+D)"
-                          className="h-7 text-xs gap-1 px-2 border-[#E5E7E9] dark:border-[#23272C]"
+                          className="h-7 text-xs font-bold gap-1 px-2 rounded-lg border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                         >
                           <Copy className="h-3 w-3" />
                           <span>Duplicate</span>
@@ -1840,7 +1998,7 @@ export default function StudioClient({
                           size="sm"
                           onClick={() => handleDeleteElement(selectedElement.id)}
                           title="Delete element (Del)"
-                          className="h-7 text-xs text-rose-500 hover:text-rose-600 gap-1 px-2"
+                          className="h-7 text-xs font-bold text-[#F04438] hover:text-[#D92D20] hover:bg-[#FEE2E2]/60 gap-1 px-2 rounded-lg"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Delete</span>
@@ -1850,28 +2008,28 @@ export default function StudioClient({
                   </div>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="px-5 pb-5 space-y-4 text-xs">
+              <CardContent className="px-5 py-4 space-y-4 text-xs">
                 {selectedElement ? (
                   <>
                     {/* Primary Text Content / Preview Value Input */}
-                    <div className="space-y-1.5 p-3 rounded-lg bg-amber-500/5 border border-amber-500/20">
-                      <div className="flex items-center justify-between">
+                    <div className="space-y-1.5 p-3 rounded-xl bg-[#FFFBE6] border border-[#E5D7A0]">
+                      <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor="element-text-input"
-                          className="text-[11px] font-bold text-amber-500 uppercase flex items-center gap-1.5"
+                          className="text-[11px] font-extrabold text-[#172033] uppercase flex items-center gap-1.5"
                         >
-                          <Type className="h-3.5 w-3.5" />
+                          <Type className="h-3.5 w-3.5 text-[#1769E8]" />
                           <span>{selectedElement.bindingKey ? "Preview / Sample Text" : "Text Content"}</span>
                         </label>
                         <Badge
                           variant="outline"
                           className={`text-[9px] uppercase font-bold ${
                             selectedElement.bindingKey
-                              ? "text-amber-500 border-amber-500/40 bg-amber-500/10"
-                              : "text-sky-400 border-sky-400/40 bg-sky-400/10"
+                              ? "text-[#172033] border-[#E5C200] bg-[#FFD600]"
+                              : "text-[#1769E8] border-[#93C5FD] bg-[#DBEAFE]"
                           }`}
                         >
-                          {selectedElement.bindingKey ? `Variable: {{${selectedElement.bindingKey}}}` : "Custom Text"}
+                          {selectedElement.bindingKey ? `{{${selectedElement.bindingKey}}}` : "Custom Text"}
                         </Badge>
                       </div>
                       <input
@@ -1881,14 +2039,14 @@ export default function StudioClient({
                         value={getElementCurrentText(selectedElement)}
                         onChange={(e) => handleUpdateElementText(selectedElement.id, e.target.value)}
                         placeholder={selectedElement.bindingKey ? "Enter preview value..." : "Enter text content..."}
-                        className="w-full text-xs px-2.5 py-2 rounded-lg border border-amber-500/30 bg-background focus:ring-2 focus:ring-amber-500 focus:outline-none font-medium text-foreground"
+                        className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] focus:ring-2 focus:ring-[#1769E8]/25 focus:border-[#1769E8] focus:outline-none font-semibold text-[#172033]"
                       />
                       {selectedElement.bindingKey ? (
-                        <p className="text-[10px] text-[#858B93] leading-tight">
+                        <p className="text-[10px] text-[#5C6475] leading-tight">
                           Live sample value. When tickets are issued to attendees, this is replaced by the actual {selectedElement.bindingKey.replace(/_/g, " ")}.
                         </p>
                       ) : (
-                        <p className="text-[10px] text-[#858B93] leading-tight">
+                        <p className="text-[10px] text-[#5C6475] leading-tight">
                           Static text displayed on every ticket. Supports full backspace, delete, and special characters.
                         </p>
                       )}
@@ -1896,38 +2054,40 @@ export default function StudioClient({
 
                     {/* Dynamic Variable Binding Selector */}
                     <div>
-                      <span className="text-[11px] font-semibold text-[#858B93] uppercase block mb-1">
+                      <span className="text-[11px] font-bold text-[#5C6475] uppercase block mb-1.5">
                         Dynamic Field Binding
                       </span>
-                      <select
+                      <CustomSelect
+                        options={[
+                          { value: "custom", label: "No Dynamic Binding (Custom Static Text)" },
+                          { value: "event_title", label: "event_title (Event Title)" },
+                          { value: "attendee_name", label: "attendee_name (Attendee Name)" },
+                          { value: "ticket_number", label: "ticket_number (Ticket ID)" },
+                          { value: "venue", label: "venue (Venue / Location)" },
+                          { value: "start_date", label: "start_date (Event Date & Time)" },
+                          { value: "team_name", label: "team_name (Team / Organization)" },
+                          { value: "category", label: "category (Category / Tier)" },
+                          { value: "status", label: "status (Ticket Status)" },
+                        ]}
                         value={selectedElement.bindingKey || "custom"}
-                        onChange={(e) => {
-                          const val = e.target.value === "custom" ? undefined : (e.target.value as any);
+                        onChange={(val) => {
+                          const nextBinding =
+                            val === "custom" ? undefined : (val as CanvasElement["bindingKey"]);
                           updateDesign((prev) => ({
                             ...prev,
                             elements: prev.elements.map((el) =>
-                              el.id === selectedElement.id ? { ...el, bindingKey: val } : el
+                              el.id === selectedElement.id ? { ...el, bindingKey: nextBinding } : el
                             ),
                           }));
                         }}
-                        className="w-full text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
-                      >
-                        <option value="custom">No Dynamic Binding (Custom Static Text)</option>
-                        <option value="event_title">event_title (Event Title)</option>
-                        <option value="attendee_name">attendee_name (Attendee / Participant Name)</option>
-                        <option value="ticket_number">ticket_number (Ticket ID / Pass Number)</option>
-                        <option value="venue">venue (Venue / Location)</option>
-                        <option value="start_date">start_date (Event Date & Time)</option>
-                        <option value="team_name">team_name (Team / Organization)</option>
-                        <option value="category">category (Ticket Category / Tier)</option>
-                        <option value="status">status (Ticket Status)</option>
-                      </select>
+                        searchable={false}
+                      />
                     </div>
 
                     {/* Coordinates (X, Y) */}
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[11px] text-[#858B93] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                           X Position (px)
                         </label>
                         <input
@@ -1942,12 +2102,12 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2.5 py-1.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
 
                       <div>
-                        <label className="text-[11px] text-[#858B93] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                           Y Position (px)
                         </label>
                         <input
@@ -1962,7 +2122,7 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2.5 py-1.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
                     </div>
@@ -1970,7 +2130,7 @@ export default function StudioClient({
                     {/* Dimensions (Width, Height) */}
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[11px] text-[#858B93] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                           Width (px)
                         </label>
                         <input
@@ -1986,12 +2146,12 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2.5 py-1.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
 
                       <div>
-                        <label className="text-[11px] text-[#858B93] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                           Height (px)
                         </label>
                         <input
@@ -2007,41 +2167,41 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2.5 py-1.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
                     </div>
 
                     {/* Font Family */}
                     <div>
-                      <label className="text-[11px] text-[#858B93] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                         Font Family (Theme)
                       </label>
-                      <select
+                      <CustomSelect
+                        options={[
+                          { value: "cinematic", label: "Cinematic Display (Bold Editorial)" },
+                          { value: "sans", label: "Modern Sans (Inter/Helvetica)" },
+                          { value: "mono", label: "Cyber Monospace Terminal" },
+                          { value: "serif", label: "Classic Formal Serif" },
+                        ]}
                         value={design.theme.fontFamily || "sans"}
-                        onChange={(e) => {
-                          const val = e.target.value as any;
+                        onChange={(val) => {
                           updateDesign((prev) => ({
                             ...prev,
                             theme: {
                               ...prev.theme,
-                              fontFamily: val,
+                              fontFamily: val as TicketDesignData["theme"]["fontFamily"],
                             },
                           }));
                         }}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
-                      >
-                        <option value="cinematic">Cinematic Display (Bold Editorial)</option>
-                        <option value="sans">Modern Sans (Inter/Helvetica)</option>
-                        <option value="mono">Cyber Monospace Terminal</option>
-                        <option value="serif">Classic Formal Serif</option>
-                      </select>
+                        searchable={false}
+                      />
                     </div>
 
                     {/* Font Size & Weight */}
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[11px] text-[#858B93] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                           Font Size ({selectedElement.fontSize || 16}px)
                         </label>
                         <input
@@ -2058,43 +2218,45 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2.5 py-2 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
 
                       <div>
-                        <label className="text-[11px] text-[#858B93] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                           Font Weight
                         </label>
-                        <select
+                        <CustomSelect
+                          options={[
+                            { value: "normal", label: "Normal" },
+                            { value: "medium", label: "Medium" },
+                            { value: "semibold", label: "Semibold" },
+                            { value: "bold", label: "Bold" },
+                            { value: "extrabold", label: "Extra Bold" },
+                          ]}
                           value={selectedElement.fontWeight || "normal"}
-                          onChange={(e) => {
-                            const val = e.target.value as any;
+                          onChange={(val) => {
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
-                                el.id === selectedElement.id ? { ...el, fontWeight: val } : el
+                                el.id === selectedElement.id
+                                  ? { ...el, fontWeight: val as CanvasElement["fontWeight"] }
+                                  : el
                               ),
                             }));
                           }}
-                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
-                        >
-                          <option value="normal">Normal</option>
-                          <option value="medium">Medium</option>
-                          <option value="semibold">Semibold</option>
-                          <option value="bold">Bold</option>
-                          <option value="extrabold">Extra Bold</option>
-                        </select>
+                          searchable={false}
+                        />
                       </div>
                     </div>
 
                     {/* Alignment & Text Color */}
                     <div className="grid grid-cols-2 gap-2.5 items-end">
                       <div>
-                        <label className="text-[11px] text-[#858B93] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#5C6475] block mb-1">
                           Alignment
                         </label>
-                        <div className="flex rounded-lg border border-[#E5E7E9] dark:border-[#23272C] p-0.5">
+                        <div className="flex rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] p-0.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -2105,13 +2267,13 @@ export default function StudioClient({
                                 ),
                               }));
                             }}
-                            className={`flex-1 py-1 rounded flex items-center justify-center ${
+                            className={`flex-1 py-1.5 rounded-lg flex items-center justify-center transition-colors ${
                               selectedElement.alignment === "left" || !selectedElement.alignment
-                                ? "bg-amber-500 text-black font-bold"
-                                : "text-[#858B93] hover:text-foreground"
+                                ? "bg-[#FFD600] text-[#172033] font-bold"
+                                : "text-[#5C6475] hover:text-[#172033]"
                             }`}
                           >
-                            <AlignLeft className="h-3 w-3" />
+                            <AlignLeft className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
@@ -2123,13 +2285,13 @@ export default function StudioClient({
                                 ),
                               }));
                             }}
-                            className={`flex-1 py-1 rounded flex items-center justify-center ${
+                            className={`flex-1 py-1.5 rounded-lg flex items-center justify-center transition-colors ${
                               selectedElement.alignment === "center"
-                                ? "bg-amber-500 text-black font-bold"
-                                : "text-[#858B93] hover:text-foreground"
+                                ? "bg-[#FFD600] text-[#172033] font-bold"
+                                : "text-[#5C6475] hover:text-[#172033]"
                             }`}
                           >
-                            <AlignCenter className="h-3 w-3" />
+                            <AlignCenter className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
@@ -2141,13 +2303,13 @@ export default function StudioClient({
                                 ),
                               }));
                             }}
-                            className={`flex-1 py-1 rounded flex items-center justify-center ${
+                            className={`flex-1 py-1.5 rounded-lg flex items-center justify-center transition-colors ${
                               selectedElement.alignment === "right"
-                                ? "bg-amber-500 text-black font-bold"
-                                : "text-[#858B93] hover:text-foreground"
+                                ? "bg-[#FFD600] text-[#172033] font-bold"
+                                : "text-[#5C6475] hover:text-[#172033]"
                             }`}
                           >
-                            <AlignRight className="h-3 w-3" />
+                            <AlignRight className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -2155,7 +2317,7 @@ export default function StudioClient({
                       <div>
                         <ColorPickerField
                           label="Text Color"
-                          value={selectedElement.color || "#F3F4F6"}
+                          value={selectedElement.color || "#172033"}
                           onChange={(hex) => {
                             updateDesign((prev) => ({
                               ...prev,
@@ -2172,7 +2334,7 @@ export default function StudioClient({
                     {/* Letter Spacing, Line Height, Rotation */}
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="text-[10px] text-[#858B93] block mb-1">
+                        <label className="text-[10px] font-semibold text-[#5C6475] block mb-1">
                           Spacing (px)
                         </label>
                         <input
@@ -2190,12 +2352,12 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2 py-1.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
 
                       <div>
-                        <label className="text-[10px] text-[#858B93] block mb-1">
+                        <label className="text-[10px] font-semibold text-[#5C6475] block mb-1">
                           Line Height
                         </label>
                         <input
@@ -2213,12 +2375,12 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2 py-1.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
 
                       <div>
-                        <label className="text-[10px] text-[#858B93] block mb-1">
+                        <label className="text-[10px] font-semibold text-[#5C6475] block mb-1">
                           Rotation (deg)
                         </label>
                         <input
@@ -2236,14 +2398,14 @@ export default function StudioClient({
                               ),
                             }));
                           }}
-                          className="w-full text-xs font-mono px-2 py-1.5 rounded-lg border border-[#E5E7E9] dark:border-[#23272C] bg-[#F9FAFB] dark:bg-[#15171A]"
+                          className="w-full text-xs font-mono font-semibold px-2 py-1.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033]"
                         />
                       </div>
                     </div>
 
                     {/* Layer Ordering Controls */}
-                    <div className="pt-2 border-t border-[#E5E7E9] dark:border-[#23272C]">
-                      <span className="text-[11px] font-semibold text-[#858B93] uppercase block mb-1.5">
+                    <div className="pt-2 border-t border-[#E8E1D1]">
+                      <span className="text-[11px] font-bold text-[#5C6475] uppercase block mb-1.5">
                         Layer Ordering
                       </span>
                       <div className="grid grid-cols-4 gap-1.5">
@@ -2252,7 +2414,7 @@ export default function StudioClient({
                           variant="outline"
                           size="sm"
                           onClick={() => handleBringToFront(selectedElement.id)}
-                          className="h-8 text-[10px] px-1 flex flex-col items-center justify-center gap-0.5 border-[#E5E7E9] dark:border-[#23272C]"
+                          className="h-9 text-[10px] font-bold px-1 flex flex-col items-center justify-center gap-0.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                           title="Bring to Front"
                         >
                           <ChevronsUp className="h-3 w-3" />
@@ -2263,7 +2425,7 @@ export default function StudioClient({
                           variant="outline"
                           size="sm"
                           onClick={() => handleBringForward(selectedElement.id)}
-                          className="h-8 text-[10px] px-1 flex flex-col items-center justify-center gap-0.5 border-[#E5E7E9] dark:border-[#23272C]"
+                          className="h-9 text-[10px] font-bold px-1 flex flex-col items-center justify-center gap-0.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                           title="Bring Forward"
                         >
                           <ArrowUp className="h-3 w-3" />
@@ -2274,7 +2436,7 @@ export default function StudioClient({
                           variant="outline"
                           size="sm"
                           onClick={() => handleSendBackward(selectedElement.id)}
-                          className="h-8 text-[10px] px-1 flex flex-col items-center justify-center gap-0.5 border-[#E5E7E9] dark:border-[#23272C]"
+                          className="h-9 text-[10px] font-bold px-1 flex flex-col items-center justify-center gap-0.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                           title="Send Backward"
                         >
                           <ArrowDown className="h-3 w-3" />
@@ -2285,7 +2447,7 @@ export default function StudioClient({
                           variant="outline"
                           size="sm"
                           onClick={() => handleSendToBack(selectedElement.id)}
-                          className="h-8 text-[10px] px-1 flex flex-col items-center justify-center gap-0.5 border-[#E5E7E9] dark:border-[#23272C]"
+                          className="h-9 text-[10px] font-bold px-1 flex flex-col items-center justify-center gap-0.5 rounded-xl border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#FAF4E6]"
                           title="Send to Back"
                         >
                           <ChevronsDown className="h-3 w-3" />
@@ -2295,15 +2457,15 @@ export default function StudioClient({
                     </div>
                   </>
                 ) : (
-                  <p className="text-[#8E95A0] italic text-center py-4">
+                  <p className="text-[#5C6475] italic text-center py-4">
                     Click an element on the canvas to inspect and configure its attributes.
                   </p>
                 )}
 
                 {/* Canvas Layers List */}
-                <div className="pt-3 border-t border-[#E5E7E9] dark:border-[#23272C] space-y-1.5">
+                <div className="pt-3 border-t border-[#E8E1D1] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[#858B93] uppercase">
+                    <span className="text-[11px] font-extrabold text-[#172033] uppercase tracking-wider">
                       Canvas Elements ({design.elements.length})
                     </span>
                     <Button
@@ -2323,8 +2485,8 @@ export default function StudioClient({
                           isLocked: false,
                           text: "New Text Element",
                           fontSize: 14,
-                          fontWeight: "normal",
-                          color: "#F3F4F6",
+                          fontWeight: "semibold",
+                          color: design.theme.textColor || "#172033",
                           alignment: "left",
                         };
                         updateDesign((prev) => ({
@@ -2333,13 +2495,13 @@ export default function StudioClient({
                         }));
                         setSelectedElementId(newId);
                       }}
-                      className="h-6 text-[10px] gap-1 px-2 text-amber-500 hover:text-amber-400"
+                      className="h-7 text-[11px] font-bold gap-1 px-2.5 rounded-lg text-[#1769E8] hover:bg-[#DBEAFE]/50"
                     >
                       <Plus className="h-3 w-3" />
                       <span>Add Text</span>
                     </Button>
                   </div>
-                  <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
+                  <div className="max-h-48 overflow-y-auto space-y-1 pr-1">
                     {design.elements.map((el, idx) => {
                       const isSelected = el.id === selectedElementId;
                       const textLabel = getElementCurrentText(el) || el.text || el.bindingKey || "Untitled";
@@ -2347,19 +2509,19 @@ export default function StudioClient({
                         <div
                           key={el.id}
                           onClick={() => setSelectedElementId(el.id)}
-                          className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer text-xs transition-colors ${
+                          className={`flex items-center justify-between px-2.5 py-2 rounded-xl cursor-pointer text-xs transition-colors ${
                             isSelected
-                              ? "bg-amber-500/15 border border-amber-500/40 text-amber-400 font-semibold"
-                              : "hover:bg-neutral-800/40 border border-transparent text-[#858B93]"
+                              ? "bg-[#FFFBE6] border border-[#FFD600] text-[#172033] font-bold"
+                              : "hover:bg-[#FAF4E6] border border-transparent text-[#5C6475] font-medium"
                           }`}
                         >
                           <div className="flex items-center gap-2 truncate">
-                            <span className="font-mono text-[10px] text-muted-foreground w-4">
+                            <span className="font-mono text-[10px] font-bold text-[#5C6475] w-4">
                               {idx + 1}
                             </span>
-                            <span className="truncate max-w-[140px]">{textLabel}</span>
+                            <span className="truncate max-w-[140px] text-[#172033]">{textLabel}</span>
                           </div>
-                          <span className="font-mono text-[9px] uppercase px-1 rounded bg-neutral-800 text-neutral-400">
+                          <span className="font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-[#EFE9DA] text-[#172033]">
                             {el.bindingKey || "static"}
                           </span>
                         </div>
@@ -2413,7 +2575,7 @@ export default function StudioClient({
           </div>
 
           {previewTab === "ticket" && (
-            <div className="p-8 bg-[#F8F9FA] rounded-3xl border border-[#23272C] flex items-center justify-center">
+            <div className="p-4 sm:p-8 bg-[#FFF9EF] rounded-2xl border border-[#DDD6C5] flex items-center justify-center overflow-x-auto">
               <RenderedTicketCard design={design} showSyntheticData={true} sampleData={sampleData} />
             </div>
           )}
@@ -2466,7 +2628,7 @@ export default function StudioClient({
                 </Button>
               </div>
 
-              <div className="p-8 bg-[#F8F9FA] rounded-3xl border border-[#23272C] flex items-center justify-center overflow-x-auto">
+              <div className="p-4 sm:p-8 bg-[#FFF9EF] rounded-2xl border border-[#DDD6C5] flex items-center justify-center overflow-x-auto">
                 <RenderedTicketCard design={design} showSyntheticData={true} sampleData={sampleData} />
               </div>
             </div>
@@ -2639,15 +2801,24 @@ function InteractiveCanvas({
     window.addEventListener("mouseup", handleMouseUp);
   };
 
+  const isLightCanvas = (() => {
+    const hex = (design.theme.background || "#FAF8F3").replace(/^#/, "");
+    if (hex.length !== 6) return true;
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+  })();
+
   return (
     <div
       style={{
         width: `${design.canvas.width}px`,
         height: `${design.canvas.height}px`,
         backgroundColor: design.theme.background,
-        borderColor: design.theme.borderColor,
+        borderColor: isLightCanvas ? "#172033" : design.theme.borderColor,
       }}
-      className="relative rounded-xl border shadow-2xl overflow-hidden select-none"
+      className="relative rounded-2xl border shadow-[0_14px_34px_-16px_rgba(23,32,51,0.2)] overflow-hidden select-none"
     >
       {/* Background Image Layer if present */}
       {design.backgroundImage?.url && (
@@ -2670,24 +2841,14 @@ function InteractiveCanvas({
         </div>
       )}
 
-      {/* Smart Snap Guides, Safe Print Margins & QR Quiet-Zone Overlay */}
+      {/* Smart Snap Guides & Safe Print Margins (QR Safe Zone rendered cleanly inside stub with zero overlap) */}
       <SnapGuidesOverlay
         canvasWidth={design.canvas.width}
         canvasHeight={design.canvas.height}
         guides={activeGuides}
         showSafeZones={showSafeMargins}
         safeMargin={28}
-        qrSafeZone={
-          design.stub?.perforationPosition === "right"
-            ? {
-                x: design.canvas.width - (design.stub?.stubWidth || 240) + 16,
-                y: 28,
-                width: (design.stub?.stubWidth || 240) - 32,
-                height: design.canvas.height - 56,
-                label: "QR STUB SAFE ZONE",
-              }
-            : null
-        }
+        qrSafeZone={null}
       />
 
       {/* Render Canvas Elements with Dragging, Inline Edit & Resize */}
@@ -2732,11 +2893,15 @@ function InteractiveCanvas({
               transformOrigin: "center center",
             }}
             className={`transition-shadow flex items-center relative ${
-              isInlineEditing ? "cursor-text ring-2 ring-amber-400" : "cursor-move"
+              isInlineEditing ? "cursor-text ring-2 ring-[#1769E8]" : "cursor-move"
             } ${
               isSelected
-                ? "ring-2 ring-amber-500 ring-offset-2 ring-offset-neutral-900 rounded bg-amber-500/10"
-                : "hover:ring-1 hover:ring-amber-500/50 rounded"
+                ? isLightCanvas
+                  ? "ring-2 ring-[#1769E8] ring-offset-2 ring-offset-[#FAF8F3] rounded-md bg-[#1769E8]/10"
+                  : "ring-2 ring-[#FFD600] ring-offset-2 ring-offset-neutral-900 rounded-md bg-[#FFD600]/10"
+                : isLightCanvas
+                ? "hover:ring-1 hover:ring-[#1769E8]/50 rounded-md"
+                : "hover:ring-1 hover:ring-[#FFD600]/50 rounded-md"
             }`}
             title="Click to select, drag to reposition, double-click to inline edit text"
           >
@@ -2753,7 +2918,11 @@ function InteractiveCanvas({
                     onSetInlineEditingId?.(null);
                   }
                 }}
-                className="w-full h-full bg-black/80 text-white rounded px-1 outline-none ring-1 ring-amber-400"
+                className={`w-full h-full rounded px-1.5 outline-none ring-2 ${
+                  isLightCanvas
+                    ? "bg-[#FFFDF7] text-[#172033] ring-[#1769E8]"
+                    : "bg-black/80 text-white ring-[#FFD600]"
+                }`}
                 style={{
                   color: el.color || design.theme.textColor,
                   fontSize: `${el.fontSize || 14}px`,
@@ -2771,7 +2940,7 @@ function InteractiveCanvas({
             {isSelected && !isInlineEditing && onUpdateElementSize && (
               <div
                 onMouseDown={(e) => handleResizeMouseDown(e, el)}
-                className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-amber-500 border border-black rounded-sm cursor-se-resize z-30 shadow"
+                className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-[#1769E8] border-2 border-[#FFFDF7] rounded-sm cursor-se-resize z-30 shadow"
                 title="Drag to resize"
               />
             )}
@@ -2779,7 +2948,7 @@ function InteractiveCanvas({
         );
       })}
 
-      {/* Perforated Stub Element */}
+      {/* Perforated Stub Element (Sunburst #FFD600 on light Memphis theme, zero overlapping text) */}
       {design.stub.perforationPosition === "right" && (
         <div
           style={{
@@ -2787,22 +2956,63 @@ function InteractiveCanvas({
             right: 0,
             top: 0,
             bottom: 0,
-            width: `${design.stub.stubWidth}px`,
-            backgroundColor: design.theme.surface,
-            borderLeft: "1px dashed #3A4048",
+            width: `${design.stub.stubWidth || 240}px`,
+            backgroundColor: isLightCanvas ? "#FFD600" : design.theme.surface,
+            borderLeft: isLightCanvas
+              ? "1.5px dashed rgba(23, 32, 51, 0.35)"
+              : "1px dashed #3A4048",
           }}
-          className="p-6 flex flex-col items-center justify-between text-center pointer-events-none"
+          className="px-5 py-6 flex flex-col items-center justify-between text-center pointer-events-none"
         >
-          <span
-            style={{ color: design.theme.accent }}
-            className="text-[9px] font-bold uppercase tracking-wider"
-          >
-            {design.stub.badgeText}
-          </span>
-          <div className="w-24 h-24 bg-white rounded-lg flex items-center justify-center p-1">
-            <QrCode className="h-20 w-20 text-black" />
+          {/* Top Header: SUBMIT PASS cleanly spaced above QR */}
+          <div className="space-y-0.5">
+            <span
+              style={{ color: isLightCanvas ? "#172033" : design.theme.accent }}
+              className="text-[11px] font-black uppercase tracking-[0.12em] block leading-tight"
+            >
+              {design.stub.badgeText || "SUBMIT PASS"}
+            </span>
+            <span
+              className={`text-[9px] font-bold uppercase tracking-[0.1em] block ${
+                isLightCanvas ? "text-[#172033]/75" : "text-white/50"
+              }`}
+            >
+              Check-In Stub
+            </span>
           </div>
-          <span className="text-[9px] text-[#858B93] font-mono">
+
+          {/* Center QR Box with optional non-overlapping QR Safe Zone guide */}
+          <div
+            className={`relative flex flex-col items-center justify-center rounded-2xl p-2.5 transition-colors ${
+              showSafeMargins
+                ? isLightCanvas
+                  ? "border-2 border-dashed border-[#172033]/45 bg-[#FFFDF7]/40"
+                  : "border-2 border-dashed border-amber-400/60 bg-black/20"
+                : ""
+            }`}
+          >
+            {showSafeMargins && (
+              <span
+                className={`mb-1.5 inline-block rounded-full px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.12em] ${
+                  isLightCanvas
+                    ? "bg-[#172033] text-[#FFD600]"
+                    : "bg-amber-400/20 text-amber-300"
+                }`}
+              >
+                QR SAFE ZONE
+              </span>
+            )}
+            <div className="w-24 h-24 bg-white rounded-xl flex items-center justify-center p-1.5 shadow-xs border border-[#172033]/10">
+              <QrCode className="h-20 w-20 text-[#172033]" />
+            </div>
+          </div>
+
+          {/* Bottom Footer: SECURE QR CODE cleanly below QR */}
+          <span
+            className={`text-[9.5px] font-mono font-bold uppercase tracking-[0.1em] ${
+              isLightCanvas ? "text-[#172033]/85" : "text-[#858B93]"
+            }`}
+          >
             SECURE QR CODE
           </span>
         </div>

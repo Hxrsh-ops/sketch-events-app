@@ -833,7 +833,7 @@ export default function AttendanceClient({
       )}
 
       {/* Operational Attendance Metrics Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <KpiMetricCard
           label="Total Expected"
           value={totalEligible}
@@ -887,7 +887,7 @@ export default function AttendanceClient({
         {/* Left Column: Camera Scanner & Verification Outcome */}
         <div className="lg:col-span-6 flex flex-col space-y-5">
           {/* Scanner Card */}
-          <MemphisCard className="p-5 sm:p-6 flex flex-col">
+          <MemphisCard className="p-4 sm:p-6 flex flex-col overflow-visible">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4">
               <div className="flex items-start gap-2.5">
                 <ScanLine className="h-5 w-5 text-[#172033] shrink-0 mt-0.5 stroke-[2.2]" />

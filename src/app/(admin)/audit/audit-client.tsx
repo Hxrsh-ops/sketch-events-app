@@ -186,7 +186,7 @@ export default function AuditClient({
       {/* Flat Bordered Audit Table */}
       <div className="overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] shadow-none">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-[#172033]">
+          <table className="w-full min-w-[680px] text-left text-xs text-[#172033]">
             <thead className="border-b border-[#E8E1D1] bg-[#FAF4E6]/80 text-[11px] font-extrabold text-[#172033]">
               <tr>
                 <th className="py-3.5 pl-6 pr-4">Timestamp</th>

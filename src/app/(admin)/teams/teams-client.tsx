@@ -445,38 +445,39 @@ export default function TeamsClient({
             </div>
 
             {/* Team Award / Winner Designation (Applies to All Members) */}
-            <div className="rounded-xl border border-amber-200/80 dark:border-amber-500/25 bg-amber-50/40 dark:bg-amber-950/15 p-4 space-y-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#17191C] dark:text-[#F3F4F6] flex items-center gap-1.5">
-                  <Trophy className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            <div className="rounded-xl border border-[#E5D7A0] bg-[#FFFBE6] p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-[#172033] flex items-center gap-1.5">
+                  <Trophy className="h-3.5 w-3.5 text-[#CA8A04]" />
                   Team Award (All Roster Members)
                 </span>
                 {selectedTeam.awardLabel && (
-                  <span className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold">
+                  <span className="rounded-full bg-[#FFD600] text-[#172033] border border-[#E5C200] px-2 py-0.5 text-[10px] font-bold">
                     {selectedTeam.awardLabel}
                   </span>
                 )}
               </div>
               <div className="space-y-2">
-                <select
+                <CustomSelect
+                  options={[
+                    { value: "", label: "No Award" },
+                    { value: "winner_1st", label: "1st Place Winner" },
+                    { value: "winner_2nd", label: "2nd Place — First Runner-Up" },
+                    { value: "winner_3rd", label: "3rd Place — Second Runner-Up" },
+                    { value: "special_mention", label: "Special Mention Award" },
+                    { value: "custom", label: "Custom Award Title" },
+                  ]}
                   value={teamAwardTierDraft}
-                  onChange={(e) => setTeamAwardTierDraft(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3 text-xs text-[#17191C] dark:text-[#F3F4F6] focus:outline-none focus:border-[#17191C]"
-                >
-                  <option value="">No Award</option>
-                  <option value="winner_1st">1st Place Winner</option>
-                  <option value="winner_2nd">2nd Place — First Runner-Up</option>
-                  <option value="winner_3rd">3rd Place — Second Runner-Up</option>
-                  <option value="special_mention">Special Mention Award</option>
-                  <option value="custom">Custom Award Title</option>
-                </select>
+                  onChange={setTeamAwardTierDraft}
+                  searchable={false}
+                />
                 {teamAwardTierDraft && (
                   <input
                     type="text"
                     value={teamAwardLabelDraft}
                     onChange={(e) => setTeamAwardLabelDraft(e.target.value)}
                     placeholder="Optional custom label (e.g. 1st Place — Best Hack)"
-                    className="w-full h-9 rounded-lg border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3 text-xs text-[#17191C] dark:text-[#F3F4F6] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#17191C]"
+                    className="w-full h-9 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] px-3 text-xs text-[#172033] placeholder:text-[#7A8394] focus:outline-none focus:border-[#1769E8]"
                   />
                 )}
                 <Button
@@ -484,12 +485,12 @@ export default function TeamsClient({
                   size="sm"
                   disabled={isSavingTeamAward}
                   onClick={handleSaveTeamAward}
-                  className="w-full h-8 rounded-lg bg-[#17191C] dark:bg-white text-white dark:text-[#111315] text-xs font-semibold hover:opacity-90"
+                  className="w-full h-8 rounded-xl bg-[#172033] text-[#FFFDF7] text-xs font-bold hover:bg-[#24304A]"
                 >
                   {isSavingTeamAward ? "Saving Team Award..." : "Save Team Award"}
                 </Button>
                 {teamAwardNotice && (
-                  <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  <p className="text-[11px] font-semibold text-[#166534]">
                     {teamAwardNotice}
                   </p>
                 )}

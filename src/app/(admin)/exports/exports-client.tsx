@@ -536,7 +536,7 @@ export default function ExportsClient({
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Layers className="h-4 w-4 text-[#172033]" />
               <span>
@@ -586,7 +586,7 @@ export default function ExportsClient({
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Database className="h-4 w-4 text-[#172033]" />
               <span>
@@ -642,7 +642,7 @@ export default function ExportsClient({
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Users className="h-4 w-4 text-[#172033]" />
               <span>
@@ -687,7 +687,7 @@ export default function ExportsClient({
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <FileText className="h-4 w-4 text-[#172033]" />
               <span>
@@ -732,7 +732,7 @@ export default function ExportsClient({
             </div>
           </div>
 
-          <div className="border-t border-[#E8E1D1] pt-4 flex items-center justify-between gap-3">
+          <div className="border-t border-[#E8E1D1] pt-4 flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6475]">
               <Calendar className="h-4 w-4 text-[#172033]" />
               <span>

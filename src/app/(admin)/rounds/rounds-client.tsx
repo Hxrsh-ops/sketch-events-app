@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   GitBranch,
   MapPin,
@@ -51,6 +51,16 @@ export default function RoundsClient({
   const [selectedEventId, setSelectedEventId] = useState<string>(
     initialEvents[0]?.id || "evt-01"
   );
+
+  // Honor ?event=<id> query param when navigated from Analytics Live Event Throughput
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const paramEventId = params.get("event");
+    if (paramEventId && events.some((ev) => ev.id === paramEventId)) {
+      setSelectedEventId(paramEventId);
+    }
+  }, [events]);
   const [selectedRound, setSelectedRound] = useState<Round | null>(null);
   const [isAddStageOpen, setIsAddStageOpen] = useState(false);
   const [isEditStageOpen, setIsEditStageOpen] = useState(false);
@@ -408,7 +418,7 @@ export default function RoundsClient({
         /* Multi-Stage Progression Pipeline */
         <div className="space-y-5">
           {/* Active Competition Pipeline Timeline Card */}
-          <div className="rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none">
+          <div className="rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#5C6475]">

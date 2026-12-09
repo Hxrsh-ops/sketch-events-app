@@ -364,7 +364,7 @@ export default function ParticipantsClient({
       )}
 
       {/* Metrics Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <KpiMetricCard
           label="Total Registrations"
           value={totalAttendees}
@@ -434,7 +434,7 @@ export default function ParticipantsClient({
       {/* Participants Table */}
       <div className="overflow-hidden rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] shadow-none">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[700px] text-left text-xs">
             <thead className="border-b border-[#E8E1D1] bg-[#FAF4E6] text-[11px] font-bold text-[#5C6475]">
               <tr>
                 <th className="py-3 pl-4 pr-3 whitespace-nowrap">Attendee</th>
@@ -766,19 +766,19 @@ export default function ParticipantsClient({
 
             {/* Event Award / Winner Designation */}
             {selectedParticipant.status !== "cancelled" && (
-              <div className="rounded-xl border border-amber-200/80 dark:border-amber-500/25 bg-amber-50/40 dark:bg-amber-950/15 p-4 space-y-3 text-xs">
+              <div className="rounded-xl border border-[#E5D7A0] bg-[#FFFBE6] p-4 space-y-3 text-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="font-semibold text-[#17191C] dark:text-[#F3F4F6] flex items-center gap-1.5">
-                      <Trophy className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                    <span className="font-bold text-[#172033] flex items-center gap-1.5">
+                      <Trophy className="h-3.5 w-3.5 text-[#CA8A04]" />
                       Event Winner / Award
                     </span>
-                    <span className="text-[11px] text-[#667085] dark:text-[#9CA3AF] block mt-0.5">
-                      For: <strong className="text-[#17191C] dark:text-[#EAECF0]">{selectedParticipant.eventTitle}</strong>
+                    <span className="text-[11px] text-[#5C6475] block mt-0.5">
+                      For: <strong className="text-[#172033]">{selectedParticipant.eventTitle}</strong>
                     </span>
                   </div>
                   {selectedParticipant.awardLabel && (
-                    <span className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                    <span className="rounded-full bg-[#FFD600] text-[#172033] border border-[#E5C200] px-2 py-0.5 text-[10px] font-bold shrink-0">
                       {selectedParticipant.awardLabel}
                     </span>
                   )}
@@ -786,7 +786,7 @@ export default function ParticipantsClient({
 
                 {selectedParticipant.attendanceStatus !== "checked_in" ? (
                   <div className="space-y-2">
-                    <p className="text-[11px] text-[#667085] dark:text-[#9CA3AF] leading-relaxed">
+                    <p className="text-[11px] text-[#5C6475] leading-relaxed">
                       Check in this attendee first before assigning a winner award.
                     </p>
                     {selectedParticipant.awardTier && (
@@ -823,7 +823,7 @@ export default function ParticipantsClient({
                             setIsSavingAward(false);
                           }
                         }}
-                        className="w-full h-8 rounded-lg text-xs font-semibold border-amber-300 text-amber-800 hover:bg-amber-100/60"
+                        className="w-full h-8 rounded-lg text-xs font-semibold border-[#E5C200] text-[#854D0E] hover:bg-[#FEF08A]/60"
                       >
                         Clear Existing Award
                       </Button>
@@ -831,25 +831,26 @@ export default function ParticipantsClient({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <select
+                    <CustomSelect
+                      options={[
+                        { value: "", label: "No Award (Standard Participant)" },
+                        { value: "winner_1st", label: "1st Place Winner" },
+                        { value: "winner_2nd", label: "2nd Place — First Runner-Up" },
+                        { value: "winner_3rd", label: "3rd Place — Second Runner-Up" },
+                        { value: "special_mention", label: "Special Mention Award" },
+                        { value: "custom", label: "Custom Award Title" },
+                      ]}
                       value={awardTierDraft}
-                      onChange={(e) => setAwardTierDraft(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3 text-xs text-[#17191C] dark:text-[#F3F4F6] focus:outline-none focus:border-[#17191C]"
-                    >
-                      <option value="">No Award (Standard Participant)</option>
-                      <option value="winner_1st">1st Place Winner</option>
-                      <option value="winner_2nd">2nd Place — First Runner-Up</option>
-                      <option value="winner_3rd">3rd Place — Second Runner-Up</option>
-                      <option value="special_mention">Special Mention Award</option>
-                      <option value="custom">Custom Award Title</option>
-                    </select>
+                      onChange={setAwardTierDraft}
+                      searchable={false}
+                    />
                     {awardTierDraft && (
                       <input
                         type="text"
                         value={awardLabelDraft}
                         onChange={(e) => setAwardLabelDraft(e.target.value)}
                         placeholder="Optional custom title (e.g. 1st Place — Best UI/UX)"
-                        className="w-full h-9 rounded-lg border border-[#D0D5DD] dark:border-[#343A42] bg-white dark:bg-[#121417] px-3 text-xs text-[#17191C] dark:text-[#F3F4F6] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#17191C]"
+                        className="w-full h-9 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] px-3 text-xs text-[#172033] placeholder:text-[#7A8394] focus:outline-none focus:border-[#1769E8]"
                       />
                     )}
                     <Button
@@ -857,12 +858,12 @@ export default function ParticipantsClient({
                       size="sm"
                       disabled={isSavingAward}
                       onClick={handleSaveParticipantAward}
-                      className="w-full h-8 rounded-lg bg-[#17191C] dark:bg-white text-white dark:text-[#111315] text-xs font-semibold hover:opacity-90"
+                      className="w-full h-8 rounded-xl bg-[#172033] text-[#FFFDF7] text-xs font-bold hover:bg-[#24304A]"
                     >
                       {isSavingAward ? "Saving Award..." : "Save Award"}
                     </Button>
                     {awardNotice && (
-                      <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                      <p className="text-[11px] font-semibold text-[#166534]">
                         {awardNotice}
                       </p>
                     )}

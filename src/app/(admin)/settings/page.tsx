@@ -15,11 +15,17 @@ import {
   Moon,
   Laptop,
   Check,
+  Lock,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Shield,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { CustomSwitch } from "@/components/ui/custom-switch";
+import { toast } from "@/components/ui/notification-toast";
 import {
   MemphisHeroBanner,
   MemphisCornerAccent,
@@ -40,27 +46,40 @@ export default function SettingsPage() {
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
 
+  // Enforce Memphis Light theme on Settings mount
+  useEffect(() => {
+    if (theme !== "light") {
+      setTheme("light");
+    }
+  }, [theme, setTheme]);
+
+  const passwordHasMinLength = newPassword.length >= 8;
+  const passwordsMatch =
+    confirmPassword.length > 0 && newPassword === confirmPassword;
+  const hasPasswordMismatch =
+    confirmPassword.length > 0 && newPassword !== confirmPassword;
+
   const handleUpdateAccountPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordFeedback(null);
     if (newPassword.length < 8) {
-      setPasswordFeedback({
-        type: "error",
-        text: "Password must be at least 8 characters long.",
-      });
+      const msg = "Password must be at least 8 characters long.";
+      setPasswordFeedback({ type: "error", text: msg });
+      toast.error(msg, "Invalid Password");
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordFeedback({
-        type: "error",
-        text: "Passwords do not match.",
-      });
+      const msg = "Passwords do not match. Please verify both fields.";
+      setPasswordFeedback({ type: "error", text: msg });
+      toast.error(msg, "Password Mismatch");
       return;
     }
 
@@ -74,20 +93,36 @@ export default function SettingsPage() {
         password: newPassword,
       });
       if (error) {
-        setPasswordFeedback({ type: "error", text: error.message });
+        const lowerMsg = (error.message || "").toLowerCase();
+        const friendlyMsg =
+          lowerMsg.includes("session") ||
+          lowerMsg.includes("reauth") ||
+          lowerMsg.includes("jwt") ||
+          lowerMsg.includes("not authenticated")
+            ? "Your authentication session requires recent verification. Please sign out and sign back in, then try updating your password again."
+            : error.message;
+        setPasswordFeedback({ type: "error", text: friendlyMsg });
+        toast.error(friendlyMsg, "Password Update Failed");
         return;
       }
       setNewPassword("");
       setConfirmPassword("");
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+      const successMsg = `Password updated for ${user?.email || "your account"}. You can now sign in with your email and password on any browser or mobile device.`;
       setPasswordFeedback({
         type: "success",
-        text: "Account password updated. You can now sign in with your email and password on any browser or mobile device.",
+        text: successMsg,
       });
-    } catch (err: any) {
+      toast.success(successMsg, "Password Updated");
+    } catch (err: unknown) {
+      const rawMessage =
+        err instanceof Error ? err.message : "Failed to update password.";
       setPasswordFeedback({
         type: "error",
-        text: err?.message || "Failed to update password.",
+        text: rawMessage,
       });
+      toast.error(rawMessage, "Password Update Failed");
     } finally {
       setPasswordLoading(false);
     }
@@ -161,27 +196,34 @@ export default function SettingsPage() {
     desc: string;
     icon: typeof Sun;
     iconBoxClass: string;
+    locked?: boolean;
+    lockBadge?: string;
   }[] = [
     {
       value: "light",
-      label: "Light Theme",
-      desc: "Clean high-contrast ivory canvas with bold typography",
+      label: "Light Theme (Memphis)",
+      desc: "Active enforced theme — warm ivory canvas with crisp ink typography",
       icon: Sun,
       iconBoxClass: "bg-[#FEF08A] text-[#172033]",
+      locked: false,
     },
     {
       value: "dark",
       label: "Dark Theme",
-      desc: "Restrained graphite surfaces designed for low-light operations",
+      desc: "Disabled while Memphis Light is enforced across the platform",
       icon: Moon,
-      iconBoxClass: "bg-[#DBEAFE] text-[#1E40AF]",
+      iconBoxClass: "bg-[#E8E1D1] text-[#5C6475]",
+      locked: true,
+      lockBadge: "Unavailable",
     },
     {
       value: "system",
       label: "System Preference",
-      desc: "Automatically follows your device's operating system theme",
+      desc: "OS theme auto-switching is disabled to preserve Memphis contrast",
       icon: Laptop,
-      iconBoxClass: "bg-[#EDE9FE] text-[#4C1D95]",
+      iconBoxClass: "bg-[#E8E1D1] text-[#5C6475]",
+      locked: true,
+      lockBadge: "Locked to Memphis Light",
     },
   ];
 
@@ -223,31 +265,44 @@ export default function SettingsPage() {
       )}
 
       {/* Appearance & Theme System Card */}
-      <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none space-y-4">
-        <div className="flex items-start gap-2.5">
-          <Palette className="h-5 w-5 text-[#172033] mt-0.5 shrink-0 stroke-[2]" />
-          <div>
-            <h2 className="text-[16px] font-black tracking-tight text-[#172033]">
-              Appearance &amp; Theme System
-            </h2>
-            <p className="text-xs font-medium text-[#5C6475] mt-0.5">
-              Choose the approved visual theme for the platform.
-            </p>
+      <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div className="flex items-start gap-2.5">
+            <Palette className="h-5 w-5 text-[#172033] mt-0.5 shrink-0 stroke-[2]" />
+            <div>
+              <h2 className="text-[16px] font-black tracking-tight text-[#172033]">
+                Appearance &amp; Theme System
+              </h2>
+              <p className="text-xs font-medium text-[#5C6475] mt-0.5">
+                Memphis Light is locked as the active workspace theme for consistent contrast.
+              </p>
+            </div>
           </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFD600] bg-[#FFFBE6] px-3 py-1 text-[10.5px] font-extrabold text-[#172033]">
+            <Lock className="h-3 w-3 stroke-[2.2]" />
+            <span>Locked to Memphis Light</span>
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
           {THEME_CARDS.map((opt) => {
             const Icon = opt.icon;
-            const isSelected = theme === opt.value;
+            const isLocked = Boolean(opt.locked);
+            const isSelected = !isLocked && (theme === "light" || opt.value === "light");
             return (
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => setTheme(opt.value)}
-                className={`relative flex items-center gap-3.5 text-left p-4 rounded-2xl transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 ${
+                disabled={isLocked}
+                aria-disabled={isLocked}
+                onClick={() => {
+                  if (!isLocked) setTheme("light");
+                }}
+                className={`relative flex items-start sm:items-center gap-3.5 text-left p-4 rounded-2xl transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 ${
                   isSelected
                     ? "bg-[#FFFBE6] border-[1.5px] border-[#FFD600]"
+                    : isLocked
+                    ? "bg-[#F7F3E9] border border-[#DDD6C5] cursor-not-allowed opacity-60"
                     : "bg-[#FFFDF7] border border-[#DDD6C5] hover:border-[#C9C0AC] hover:bg-[#FAF4E6]/50"
                 }`}
               >
@@ -257,9 +312,17 @@ export default function SettingsPage() {
                   <Icon className="h-5 w-5 stroke-[2]" />
                 </div>
                 <div className="min-w-0 flex-1 pr-6">
-                  <span className="block text-[13.5px] font-extrabold text-[#172033] leading-tight">
-                    {opt.label}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="block text-[13.5px] font-extrabold text-[#172033] leading-tight">
+                      {opt.label}
+                    </span>
+                    {isLocked && opt.lockBadge && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#DDD6C5] bg-[#FFFDF7] px-2 py-0.5 text-[9.5px] font-bold text-[#5C6475]">
+                        <Lock className="h-2.5 w-2.5" />
+                        <span>{opt.lockBadge}</span>
+                      </span>
+                    )}
+                  </div>
                   <span className="mt-1 block text-[11.5px] font-medium text-[#5C6475] leading-snug">
                     {opt.desc}
                   </span>
@@ -267,6 +330,14 @@ export default function SettingsPage() {
                 {isSelected && (
                   <span className="absolute right-3.5 top-3.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#172033] text-[#FFFDF7]">
                     <Check className="h-3 w-3 stroke-[3]" />
+                  </span>
+                )}
+                {isLocked && (
+                  <span
+                    className="absolute right-3.5 top-3.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#E8E1D1] text-[#5C6475]"
+                    aria-hidden="true"
+                  >
+                    <Lock className="h-3 w-3 stroke-[2.5]" />
                   </span>
                 )}
               </button>
@@ -278,7 +349,7 @@ export default function SettingsPage() {
       {/* Attendance Desk & Operational Preferences Card */}
       <form
         onSubmit={handleSavePreferences}
-        className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none space-y-5"
+        className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none space-y-5"
       >
         <MemphisCornerAccent variant="cobalt" />
         <div className="relative z-10 flex items-center gap-2.5">
@@ -504,7 +575,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
             <div className="p-3 rounded-xl border border-[#BBF7D0] bg-[#DCFCE7]/50 text-center">
               <div className="font-extrabold text-xs text-[#172033]">Brevo</div>
               <span className="text-[9.5px] font-bold text-[#166534] block mt-1">
@@ -676,87 +747,169 @@ export default function SettingsPage() {
         </div>
 
         {/* Account Password Management */}
-        <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none space-y-5 md:col-span-2">
-          <div className="flex items-center gap-3.5 pb-4 border-b border-[#E8E1D1]">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#172033]">
-              <Key className="h-5 w-5 stroke-[2]" />
+        <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none space-y-5 md:col-span-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E8E1D1]">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FEF08A] text-[#172033]">
+                <Key className="h-5 w-5 stroke-[2]" />
+              </div>
+              <div>
+                <h2 className="text-[15px] font-black text-[#172033]">
+                  Administrator Account Password
+                </h2>
+                <p className="text-xs font-medium text-[#5C6475]">
+                  Set or update an email login password for your signed-in account
+                  (useful for mobile browsers where Google OAuth is unavailable).
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-[15px] font-black text-[#172033]">
-                Administrator Account Password
-              </h2>
-              <p className="text-xs font-medium text-[#5C6475]">
-                Set or update an email login password for{" "}
-                {user?.email || "your account"} (useful for mobile browsers
-                where Google OAuth is unavailable).
-              </p>
-            </div>
+          </div>
+
+          {/* Explicit Personal-Account Scope Pill */}
+          <div className="flex items-start sm:items-center gap-2.5 rounded-xl border border-[#E5D7A0] bg-[#FFFBE6] px-3.5 py-2.5 text-xs text-[#172033]">
+            <Shield className="h-4 w-4 shrink-0 text-[#1769E8] mt-0.5 sm:mt-0" />
+            <span className="font-semibold leading-snug">
+              Applies only to your account (
+              <span className="font-mono font-extrabold">
+                {user?.email || "your signed-in email"}
+              </span>
+              ) — other admin accounts are not affected.
+            </span>
           </div>
 
           {passwordFeedback && (
             <div
-              className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
+              role={passwordFeedback.type === "error" ? "alert" : "status"}
+              className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold ${
                 passwordFeedback.type === "success"
                   ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
                   : "border-[#FECDD3] bg-[#FEE2E2] text-[#B91C1C]"
               }`}
             >
-              {passwordFeedback.text}
+              {passwordFeedback.type === "success" ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              )}
+              <span>{passwordFeedback.text}</span>
             </div>
           )}
 
           <form
             onSubmit={handleUpdateAccountPassword}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
+            className="space-y-4"
           >
-            <div className="space-y-1.5">
-              <label
-                htmlFor="settings-new-password"
-                className="text-xs font-extrabold text-[#172033]"
-              >
-                New Password
-              </label>
-              <Input
-                id="settings-new-password"
-                type="password"
-                minLength={8}
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                className="rounded-xl border-[#DDD6C5] bg-[#FFFDF7]"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="settings-new-password"
+                  className="text-xs font-extrabold text-[#172033]"
+                >
+                  New Password
+                </label>
+                <div className="relative">
+                  <Input
+                    id="settings-new-password"
+                    type={showNewPassword ? "text" : "password"}
+                    minLength={8}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className="rounded-xl border-[#DDD6C5] bg-[#FFFDF7] pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#5C6475] hover:text-[#172033] hover:bg-[#F3ECD2]/60 transition-colors"
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="settings-confirm-password"
+                  className="text-xs font-extrabold text-[#172033]"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Input
+                    id="settings-confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    minLength={8}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="rounded-xl border-[#DDD6C5] bg-[#FFFDF7] pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#5C6475] hover:text-[#172033] hover:bg-[#F3ECD2]/60 transition-colors"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <Button
+                  type="submit"
+                  variant="default"
+                  loading={passwordLoading}
+                  disabled={!passwordHasMinLength || !passwordsMatch}
+                  className="w-full sm:w-auto gap-2 rounded-xl h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold shadow-none disabled:opacity-50"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>Save Password</span>
+                </Button>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="settings-confirm-password"
-                className="text-xs font-extrabold text-[#172033]"
+            {/* Live validation indicators */}
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 border ${
+                  passwordHasMinLength
+                    ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+                    : "border-[#DDD6C5] bg-[#FFF9EF] text-[#5C6475]"
+                }`}
               >
-                Confirm Password
-              </label>
-              <Input
-                id="settings-confirm-password"
-                type="password"
-                minLength={8}
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter password"
-                className="rounded-xl border-[#DDD6C5] bg-[#FFFDF7]"
-              />
-            </div>
-
-            <div>
-              <Button
-                type="submit"
-                variant="default"
-                loading={passwordLoading}
-                className="w-full sm:w-auto gap-2 rounded-xl h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold shadow-none"
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>At least 8 characters</span>
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 border ${
+                  passwordsMatch
+                    ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+                    : hasPasswordMismatch
+                    ? "border-[#FECDD3] bg-[#FEE2E2] text-[#B91C1C]"
+                    : "border-[#DDD6C5] bg-[#FFF9EF] text-[#5C6475]"
+                }`}
               >
-                <Save className="h-4 w-4" />
-                <span>Save Password</span>
-              </Button>
+                {hasPasswordMismatch ? (
+                  <AlertCircle className="h-3.5 w-3.5" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {hasPasswordMismatch ? "Passwords do not match" : "Passwords match"}
+                </span>
+              </span>
             </div>
           </form>
         </div>

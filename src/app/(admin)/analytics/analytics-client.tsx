@@ -315,7 +315,7 @@ export default function AnalyticsClient({
       />
 
       {/* 4 Flat KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <KpiMetricCard
           label="Overall Turnout"
           value={overallTurnout}
@@ -352,7 +352,7 @@ export default function AnalyticsClient({
       {/* Main Charts Row: Registration Trends (7) + Live Event Throughput (5) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Registration Trends Bar Chart */}
-        <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none">
+        <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none">
           {/* Header */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-2.5">
@@ -377,7 +377,7 @@ export default function AnalyticsClient({
             </div>
 
             {/* Toggle Pills */}
-            <div className="flex items-center gap-2 self-start sm:self-auto select-none">
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto select-none">
               <button
                 type="button"
                 onClick={() => setTrendMode("registrations")}
@@ -515,29 +515,35 @@ export default function AnalyticsClient({
         </div>
 
         {/* Live Event Throughput Card */}
-        <div className="lg:col-span-5 relative overflow-hidden flex flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none">
-          {/* Memphis Top-Left Cobalt Quarter-Circle */}
-          <svg
+        <div className="lg:col-span-5 relative overflow-visible flex flex-col justify-between rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none">
+          {/* Decorative Corner Accents clipped cleanly inside inner wrapper */}
+          <div
             aria-hidden="true"
-            viewBox="0 0 56 56"
-            fill="none"
-            className="pointer-events-none absolute left-0 top-[68px] h-14 w-14 select-none"
+            className="absolute inset-0 overflow-hidden pointer-events-none rounded-2xl"
           >
-            <path d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z" fill="#1769E8" />
-          </svg>
+            {/* Memphis Top-Left Cobalt Quarter-Circle */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 56 56"
+              fill="none"
+              className="pointer-events-none absolute left-0 top-[68px] h-14 w-14 select-none"
+            >
+              <path d="M 0 0 L 44 0 A 44 44 0 0 1 0 44 Z" fill="#1769E8" />
+            </svg>
 
-          {/* Memphis Right-Edge Coral Semicircle */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 44 88"
-            fill="none"
-            className="pointer-events-none absolute right-0 top-[46%] h-20 w-10 select-none"
-          >
-            <path d="M 44 0 A 44 44 0 0 0 44 88 Z" fill="#F04438" />
-          </svg>
+            {/* Memphis Right-Edge Coral Semicircle */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 44 88"
+              fill="none"
+              className="pointer-events-none absolute right-0 top-[46%] h-20 w-10 select-none"
+            >
+              <path d="M 44 0 A 44 44 0 0 0 44 88 Z" fill="#F04438" />
+            </svg>
+          </div>
 
-          {/* Header */}
-          <div className="relative z-10 flex items-center justify-between gap-3">
+          {/* Header (elevated z-30 so CustomSelect dropdown sits cleanly above gauge & SVG rays) */}
+          <div className="relative z-30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <Layers className="h-4.5 w-4.5 text-[#172033] shrink-0 stroke-[2]" />
               <h3 className="text-[17px] font-black tracking-tight text-[#172033] truncate">
@@ -546,7 +552,7 @@ export default function AnalyticsClient({
             </div>
 
             {throughputEvents.length > 0 && (
-              <div className="w-40 sm:w-44 shrink-0">
+              <div className="w-full sm:w-44 shrink-0">
                 <CustomSelect
                   options={throughputEvents.map((evt, idx) => ({
                     value: String(idx),
@@ -673,7 +679,14 @@ export default function AnalyticsClient({
                   </div>
                 </div>
 
-                <Link href="/rounds" className="block">
+                <Link
+                  href={
+                    currentThroughput.id
+                      ? `/rounds?event=${encodeURIComponent(currentThroughput.id)}`
+                      : "/rounds"
+                  }
+                  className="block"
+                >
                   <Button
                     variant="outline"
                     className="w-full rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] hover:border-[#C9C0AC] gap-1.5 h-10 shadow-none"
@@ -689,7 +702,7 @@ export default function AnalyticsClient({
       </div>
 
       {/* Department & Academic Affiliation Breakdown */}
-      <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-none">
+      <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#E8E1D1]">
           <div className="flex items-start gap-2.5">
             <GraduationCap className="h-5 w-5 text-[#172033] mt-0.5 shrink-0 stroke-[2]" />

@@ -340,7 +340,7 @@ export function UnifiedTicketCard({
             })}
           </div>
         ) : isLightTheme ? (
-          /* Petal Pop × Memphis Editorial Light Pass Layout */
+          /* Memphis Editorial Light Pass Layout */
           <div
             className="main-pass flex-1 p-7 sm:p-8 flex flex-col justify-between relative z-10 overflow-hidden"
             style={{
