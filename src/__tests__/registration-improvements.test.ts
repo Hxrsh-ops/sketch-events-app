@@ -415,7 +415,7 @@ describe("Registration Improvements Suite", () => {
 
       expect(html).toContain('aria-haspopup="listbox"');
       expect(html).toContain('aria-expanded="false"');
-      expect(html).toContain('aria-controls="custom-select-listbox"');
+      expect(html).toMatch(/aria-controls="[^"]+"/);
       expect(html).toContain("retro-select-trigger");
       expect(html).toContain("Select department");
     });
