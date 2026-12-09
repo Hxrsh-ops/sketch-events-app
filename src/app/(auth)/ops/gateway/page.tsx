@@ -12,12 +12,16 @@ import {
   Check,
   X,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { BrandedInitScreen } from "@/components/feedback/branded-init-screen";
 import { sanitizeInternalRedirect } from "@/lib/auth/redirect";
-import { getAuthErrorMessage } from "@/lib/auth/auth-errors";
+import {
+  getAuthErrorMessage,
+  isPlaceholderSupabaseUrl,
+} from "@/lib/auth/auth-errors";
 import {
   MemphisBrandStarburst,
   MemphisCornerAccent,
@@ -61,7 +65,16 @@ function OpsGatewayForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [checkingExistingSession, setCheckingExistingSession] = useState(false);
+
+  const isSupabasePlaceholder = isPlaceholderSupabaseUrl(
+    process.env.NEXT_PUBLIC_SUPABASE_URL
+  );
+  const isLocalPreviewMode =
+    process.env.NODE_ENV !== "production" &&
+    (process.env.NEXT_PUBLIC_APP_MODE?.trim().toLowerCase() === "preview" ||
+      isSupabasePlaceholder);
 
   // Password Recovery Dialog State
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -93,7 +106,8 @@ function OpsGatewayForm() {
   // Genuine session check + password recovery link handling on initial mount
   useEffect(() => {
     let mounted = true;
-    const supabase = createClient();
+    const supabase =
+      isLocalPreviewMode || isSupabasePlaceholder ? null : createClient();
 
     const { data: authListener } = supabase
       ? supabase.auth.onAuthStateChange((event) => {
@@ -202,7 +216,7 @@ function OpsGatewayForm() {
       mounted = false;
       authListener?.subscription?.unsubscribe();
     };
-  }, [redirectTarget, router, searchParams, urlError]);
+  }, [isLocalPreviewMode, isSupabasePlaceholder, redirectTarget, router, searchParams, urlError]);
 
   useEffect(() => {
     if (!recoveryOpen && !passwordResetOpen) return;
@@ -216,11 +230,47 @@ function OpsGatewayForm() {
     return () => document.removeEventListener("keydown", handleEscape);
   }, [recoveryOpen, passwordResetOpen]);
 
+  const handlePreviewLogin = async () => {
+    setErrorMessage(null);
+    setPreviewLoading(true);
+    try {
+      const response = await fetch("/api/auth/preview-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.success) {
+        setErrorMessage(
+          data?.message ||
+            "Unable to start Local Preview Mode. Verify APP_MODE=preview in .env.local."
+        );
+        setPreviewLoading(false);
+        return;
+      }
+      router.replace(redirectTarget);
+      router.refresh();
+    } catch (err: any) {
+      setErrorMessage(
+        err?.message || "Unable to connect to local preview authentication endpoint."
+      );
+      setPreviewLoading(false);
+    }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setEmailError(null);
     setPasswordError(null);
+
+    if (isLocalPreviewMode || isSupabasePlaceholder) {
+      setErrorMessage(
+        isLocalPreviewMode
+          ? "Local Preview Mode is active (Supabase is not configured). Click 'Enter Local Preview Mode' above to access the dashboard, or configure real Supabase credentials in .env.local."
+          : "Supabase is not configured (placeholder URL detected). Configure real NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY values to sign in with email and password."
+      );
+      return;
+    }
 
     const trimmedIdentifier = email.trim();
     let hasValidationError = false;
@@ -304,6 +354,14 @@ function OpsGatewayForm() {
 
   const handleGoogleSignIn = async () => {
     setErrorMessage(null);
+    if (isLocalPreviewMode || isSupabasePlaceholder) {
+      setErrorMessage(
+        isLocalPreviewMode
+          ? "Google Sign-In requires a configured Supabase project. Click 'Enter Local Preview Mode' above for local development."
+          : "Google Sign-In is unavailable because Supabase credentials are not configured."
+      );
+      return;
+    }
     setGoogleLoading(true);
 
     try {
@@ -339,6 +397,15 @@ function OpsGatewayForm() {
   const handlePasswordRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setRecoveryMessage(null);
+    if (isLocalPreviewMode || isSupabasePlaceholder) {
+      setRecoveryMessage({
+        type: "error",
+        text: isLocalPreviewMode
+          ? "Password recovery requires a configured Supabase project. Use 'Enter Local Preview Mode' on the sign-in card for local development."
+          : "Password recovery is unavailable because Supabase credentials are not configured.",
+      });
+      return;
+    }
     const trimmed = recoveryEmail.trim();
     if (!trimmed || !trimmed.includes("@")) {
       setRecoveryMessage({ type: "error", text: "Please enter a valid administrator email address." });
@@ -388,6 +455,14 @@ function OpsGatewayForm() {
   const handleSetNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordResetMessage(null);
+
+    if (isLocalPreviewMode || isSupabasePlaceholder) {
+      setPasswordResetMessage({
+        type: "error",
+        text: "Password updates require a configured Supabase project.",
+      });
+      return;
+    }
 
     if (newPassword.length < 8) {
       setPasswordResetMessage({
@@ -442,7 +517,7 @@ function OpsGatewayForm() {
     }
   };
 
-  const isAnyLoading = emailLoading || googleLoading;
+  const isAnyLoading = emailLoading || googleLoading || previewLoading;
 
   if (checkingExistingSession) {
     return (
@@ -582,6 +657,42 @@ function OpsGatewayForm() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Local Preview Mode Quick Entry (Development Only) */}
+          {isLocalPreviewMode && (
+            <div className="relative z-10 w-full mt-5 rounded-xl border-2 border-[#172033] bg-[#FFF9EF] p-3.5 text-left">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#172033]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#172033]" />
+                  Local Preview Mode
+                </span>
+                <span className="rounded-full bg-[#FFD600] border border-[#172033]/20 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-[#172033]">
+                  Dev Only
+                </span>
+              </div>
+              <p className="text-[11px] text-[#5C6475] leading-relaxed mb-3">
+                Running with offline mock data. Enter the admin dashboard directly without Supabase credentials.
+              </p>
+              <button
+                type="button"
+                onClick={handlePreviewLogin}
+                disabled={isAnyLoading}
+                className="w-full h-11 rounded-full bg-[#FFD600] hover:bg-[#F5CC00] active:scale-[0.99] border-2 border-[#172033] text-[#172033] font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {previewLoading ? (
+                  <>
+                    <div className="h-4 w-4 border-2 border-[#172033] border-t-transparent rounded-full animate-spin" />
+                    <span>Entering Preview Mode...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Enter Local Preview Mode</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+            </div>
+          )}
 
           {/* Sign-In Form */}
           <form onSubmit={handleSignIn} noValidate className="relative z-10 w-full mt-6 space-y-4">

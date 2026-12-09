@@ -1,7 +1,20 @@
-import { type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // Public certificate verification & PDF download endpoints must never redirect to /ops/gateway
+  const isPublicRoute = pathname.startsWith("/api/certificates/verify/");
+  if (isPublicRoute) {
+    return NextResponse.next();
+  }
+
+  // Stealth Gate: /login is decommissioned; pass through so (auth)/login/page.tsx returns HTTP 404
+  if (pathname === "/login" || pathname.startsWith("/login/")) {
+    return NextResponse.next();
+  }
+
   return await updateSession(request);
 }
 

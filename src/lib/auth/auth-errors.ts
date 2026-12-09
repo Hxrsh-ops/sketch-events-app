@@ -1,4 +1,73 @@
 /**
+ * Detects whether a Supabase URL is missing, invalid, or an unconfigured placeholder
+ * (e.g. from .env.example). Safe to call in both client and server contexts.
+ */
+export function isPlaceholderSupabaseUrl(url?: string | null): boolean {
+  if (!url) return true;
+
+  let cleaned = url.trim();
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  if (!cleaned) return true;
+
+  const lower = cleaned.toLowerCase();
+  if (
+    lower.includes("your-project-ref") ||
+    lower.includes("your-project.supabase.co") ||
+    lower.includes("example.supabase.co") ||
+    lower.includes("placeholder")
+  ) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return true;
+    }
+    if (!parsed.hostname) {
+      return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Resolves effective authentication mode ("preview" | "production") consistently
+ * across both client and server contexts.
+ * Resolves to "preview" whenever NEXT_PUBLIC_APP_MODE === "preview",
+ * APP_MODE === "preview", or NEXT_PUBLIC_SUPABASE_URL is missing/placeholder.
+ */
+export function resolveEffectiveAuthMode(
+  supabaseUrlOverride?: string | null
+): "preview" | "production" {
+  const publicMode = process.env.NEXT_PUBLIC_APP_MODE?.trim().toLowerCase();
+  const serverMode = process.env.APP_MODE?.trim().toLowerCase();
+
+  if (publicMode === "preview" || serverMode === "preview") {
+    return "preview";
+  }
+
+  const urlToCheck =
+    supabaseUrlOverride !== undefined
+      ? supabaseUrlOverride
+      : process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  if (isPlaceholderSupabaseUrl(urlToCheck)) {
+    return "preview";
+  }
+
+  return "production";
+}
+
+/**
  * Pure error mapping helper for URL authentication errors returned from
  * OAuth callbacks, Supabase Auth exchanges, and route layout guards.
  */

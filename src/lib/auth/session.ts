@@ -5,7 +5,15 @@ import { getAppEnv } from "@/lib/env";
 import { AdminRole, AdminUser } from "@/types";
 import { verifySignedSessionToken } from "@/lib/auth/temporary-admin";
 import { PREVIEW_SESSION_COOKIE } from "@/lib/auth/constants";
-export { PREVIEW_SESSION_COOKIE };
+import {
+  isPlaceholderSupabaseUrl,
+  resolveEffectiveAuthMode,
+} from "@/lib/auth/auth-errors";
+export {
+  PREVIEW_SESSION_COOKIE,
+  isPlaceholderSupabaseUrl,
+  resolveEffectiveAuthMode,
+};
 
 export interface SessionVerificationResult {
   isAuthenticated: boolean;
@@ -29,7 +37,11 @@ export const verifyAdminSession = cache(async function verifyAdminSession(): Pro
   const env = getAppEnv();
 
   // 1. Isolated Preview Mode
-  if (env.mode === "preview" || !env.supabaseUrl) {
+  if (
+    env.mode === "preview" ||
+    resolveEffectiveAuthMode(env.supabaseUrl) === "preview" ||
+    isPlaceholderSupabaseUrl(env.supabaseUrl)
+  ) {
     let cookieStore: any;
     try {
       cookieStore = await cookies();
