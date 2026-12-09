@@ -7,6 +7,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { saveEvent, getStoredEvents, getStoredRounds, saveRound } from "@/lib/registration-store";
 import { EventItem } from "@/types";
+import { normalizeImageUrl } from "@/lib/event-thumbnails";
 
 import {
   CreateEventSchema,
@@ -16,6 +17,23 @@ import {
 } from "@/lib/validations/event-schemas";
 
 export type { ActionResult };
+
+function formatZodValidationError(error: z.ZodError, fallback: string): string {
+  const flattened = error.flatten();
+  const fieldErrors = flattened.fieldErrors as Record<string, string[] | undefined>;
+  const parts: string[] = [];
+
+  for (const [field, messages] of Object.entries(fieldErrors)) {
+    if (Array.isArray(messages) && messages.length > 0) {
+      parts.push(`${field}: ${messages.join(", ")}`);
+    }
+  }
+  for (const msg of flattened.formErrors) {
+    if (msg) parts.push(msg);
+  }
+
+  return parts.length > 0 ? `Invalid field(s): ${parts.join(" · ")}` : fallback;
+}
 
 // -----------------------------------------------------------------------------
 // SECURE SERVER ACTIONS
@@ -53,12 +71,21 @@ export async function createEventAction(
       return {
         success: false,
         error: "VALIDATION_FAILED",
-        message: "Event data validation failed. Please check the provided fields.",
+        message: formatZodValidationError(
+          parseResult.error,
+          "Event data validation failed. Please check the provided fields."
+        ),
         details: parseResult.error.flatten().fieldErrors,
       };
     }
 
-    const validData = parseResult.data;
+    const parsed = parseResult.data;
+    const validData = {
+      ...parsed,
+      posterUrl: normalizeImageUrl(parsed.posterUrl),
+      heroImage: normalizeImageUrl(parsed.heroImage),
+      directoryImage: normalizeImageUrl(parsed.directoryImage),
+    };
 
     // 3. In Preview Mode without Supabase connection
     if (session.isPreview && SketchRepository.isPreview()) {
@@ -110,6 +137,8 @@ export async function createEventAction(
     const created = await SketchRepository.createEvent(
       {
         ...validData,
+        shortDescription: validData.shortDescription ?? undefined,
+        description: validData.description ?? undefined,
         posterUrl: validData.posterUrl || null,
         heroImage: validData.heroImage || null,
         directoryImage: validData.directoryImage || null,
@@ -172,12 +201,33 @@ export async function updateEventAction(
       return {
         success: false,
         error: "VALIDATION_FAILED",
-        message: "Event update data is invalid.",
+        message: formatZodValidationError(
+          parseResult.error,
+          "Event update data is invalid."
+        ),
         details: parseResult.error.flatten().fieldErrors,
       };
     }
 
-    const { id, ...updateFields } = parseResult.data;
+    const { id, shortDescription: rawShortDesc, description: rawDesc, ...restUpdateFields } = parseResult.data;
+    const updateFields = {
+      ...restUpdateFields,
+      ...(restUpdateFields.posterUrl !== undefined && {
+        posterUrl: normalizeImageUrl(restUpdateFields.posterUrl),
+      }),
+      ...(restUpdateFields.heroImage !== undefined && {
+        heroImage: normalizeImageUrl(restUpdateFields.heroImage),
+      }),
+      ...(restUpdateFields.directoryImage !== undefined && {
+        directoryImage: normalizeImageUrl(restUpdateFields.directoryImage),
+      }),
+      ...(rawShortDesc !== undefined && {
+        shortDescription: rawShortDesc ?? "",
+      }),
+      ...(rawDesc !== undefined && {
+        description: rawDesc ?? "",
+      }),
+    };
 
     // Preview Mode handling
     if (session.isPreview && SketchRepository.isPreview()) {

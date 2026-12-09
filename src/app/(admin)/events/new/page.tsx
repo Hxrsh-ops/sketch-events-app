@@ -52,6 +52,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { AccessDenied } from "@/components/auth/access-denied";
 import { SmilingSun, RetroRainbowPill } from "@/components/public/retro-elements";
 import { MemphisBrandStarburst, MemphisCornerAccent } from "@/components/theme/memphis-ui";
+import { MEMPHIS_COVER_PRESETS, normalizeImageUrl } from "@/lib/event-thumbnails";
 
 const CATEGORY_OPTIONS: SelectOption[] = [
   { value: "Design", label: "Design", description: "Design sprints, UI/UX hackathons, and creative design systems" },
@@ -72,24 +73,7 @@ const PARTICIPATION_OPTIONS: SelectOption[] = [
   { value: "team", label: "Team-Based Registration", description: "Groups with a designated team captain" },
 ];
 
-const CURATED_POSTERS = [
-  {
-    label: "Minimal Architectural",
-    url: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Digital Monochrome",
-    url: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Studio Workshop",
-    url: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Kinetic Typography",
-    url: "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800&auto=format&fit=crop&q=80",
-  },
-];
+const CURATED_POSTERS = MEMPHIS_COVER_PRESETS;
 
 interface RoundConfig {
   id: string;
@@ -555,10 +539,10 @@ export default function NewEventPage() {
       category: formData.category,
       shortDescription: formData.shortDescription.trim() || undefined,
       description: (formData.description || formData.shortDescription).trim() || undefined,
-      posterUrl: formData.directoryImage || formData.posterUrl || "",
-      heroImage: formData.heroImage || formData.directoryImage || formData.posterUrl || "",
+      posterUrl: normalizeImageUrl(formData.directoryImage || formData.posterUrl || ""),
+      heroImage: normalizeImageUrl(formData.heroImage || formData.directoryImage || formData.posterUrl || ""),
       heroImageFocalPoint: formData.heroImageFocalPoint || formData.directoryImageFocalPoint || formData.focalPoint || "center center",
-      directoryImage: formData.directoryImage || formData.posterUrl || "",
+      directoryImage: normalizeImageUrl(formData.directoryImage || formData.posterUrl || ""),
       directoryImageFocalPoint: formData.directoryImageFocalPoint || formData.focalPoint || "center center",
       startDate: toIsoString(formData.startDate),
       endDate: toIsoString(formData.endDate),
@@ -1018,10 +1002,10 @@ export default function NewEventPage() {
                       </div>
 
                       {directoryArtworkMode === "preset" ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div className="flex gap-2.5 overflow-x-auto pb-2 -mx-1 px-1">
                           {CURATED_POSTERS.map((poster) => (
                             <div
-                              key={poster.label}
+                              key={poster.id}
                               onClick={() => {
                                 setFormData({
                                   ...formData,
@@ -1031,26 +1015,26 @@ export default function NewEventPage() {
                                   directoryCustomFileName: "",
                                 });
                               }}
-                              className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
+                              className={`group relative w-32 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
                                 formData.directoryImage === poster.url && !formData.isDirectoryCustomUpload
-                                  ? "border-[#25292F] dark:border-[#E8EAED] shadow-sm ring-1 ring-[#25292F] dark:ring-[#E8EAED]"
-                                  : "border-transparent opacity-70 hover:opacity-100"
+                                  ? "border-[#172033] ring-1 ring-[#172033]"
+                                  : "border-transparent opacity-80 hover:opacity-100"
                               }`}
                             >
                               <img
                                 src={poster.url}
                                 alt={poster.label}
                                 style={{ objectPosition: formData.directoryImageFocalPoint }}
-                                className="h-16 w-full object-cover"
+                                className="h-18 w-full object-cover"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-1.5">
-                                <span className="text-[9.5px] font-bold text-white leading-tight">
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-1.5">
+                                <span className="text-[9.5px] font-bold text-white leading-tight truncate">
                                   {poster.label}
                                 </span>
                               </div>
                               {formData.directoryImage === poster.url && !formData.isDirectoryCustomUpload && (
-                                <div className="absolute top-1 right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315]">
-                                  <Check className="h-2 w-2 stroke-[3]" />
+                                <div className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#FFD600] text-[#172033]">
+                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
                                 </div>
                               )}
                             </div>
@@ -1166,10 +1150,10 @@ export default function NewEventPage() {
                       </div>
 
                       {heroArtworkMode === "preset" ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div className="flex gap-2.5 overflow-x-auto pb-2 -mx-1 px-1">
                           {CURATED_POSTERS.map((poster) => (
                             <div
-                              key={poster.label}
+                              key={poster.id}
                               onClick={() => {
                                 setFormData({
                                   ...formData,
@@ -1178,26 +1162,26 @@ export default function NewEventPage() {
                                   heroCustomFileName: "",
                                 });
                               }}
-                              className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
+                              className={`group relative w-32 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
                                 formData.heroImage === poster.url && !formData.isHeroCustomUpload
-                                  ? "border-[#25292F] dark:border-[#E8EAED] shadow-sm ring-1 ring-[#25292F] dark:ring-[#E8EAED]"
-                                  : "border-transparent opacity-70 hover:opacity-100"
+                                  ? "border-[#172033] ring-1 ring-[#172033]"
+                                  : "border-transparent opacity-80 hover:opacity-100"
                               }`}
                             >
                               <img
                                 src={poster.url}
                                 alt={poster.label}
                                 style={{ objectPosition: formData.heroImageFocalPoint }}
-                                className="h-16 w-full object-cover"
+                                className="h-18 w-full object-cover"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-1.5">
-                                <span className="text-[9.5px] font-bold text-white leading-tight">
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-1.5">
+                                <span className="text-[9.5px] font-bold text-white leading-tight truncate">
                                   {poster.label}
                                 </span>
                               </div>
                               {formData.heroImage === poster.url && !formData.isHeroCustomUpload && (
-                                <div className="absolute top-1 right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315]">
-                                  <Check className="h-2 w-2 stroke-[3]" />
+                                <div className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#FFD600] text-[#172033]">
+                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
                                 </div>
                               )}
                             </div>

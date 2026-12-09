@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, ArrowRight, Award } from "lucide-react";
+import { Search, ArrowRight, Award, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MemphisCornerAccent } from "@/components/theme/memphis-ui";
 
 export default function CertificateVerifySearchPage() {
   const router = useRouter();
@@ -23,34 +24,42 @@ export default function CertificateVerifySearchPage() {
   };
 
   return (
-    <div className="py-6 sm:py-10">
-      <div className="max-w-xl w-full mx-auto space-y-8">
-        <div className="text-center space-y-3">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white dark:bg-[#181B1E] border border-[#E5E7EA] dark:border-[#30353A] shadow-sm text-[#17191C] dark:text-[#F1F2F3]">
-            <Award className="h-7 w-7" />
+    <div className="py-2 sm:py-6">
+      <div className="max-w-xl w-full mx-auto space-y-6">
+        {/* Sunburst Memphis Hero Card */}
+        <section className="relative overflow-hidden rounded-2xl border border-[#E5C200] bg-[#FFD600] p-5 sm:p-7 text-[#172033]">
+          <MemphisCornerAccent variant="cobalt" className="h-14 w-14" />
+          <div className="relative z-10 space-y-2.5 pr-8">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#172033] text-[#FFFDF7] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider">
+              <Award className="h-3.5 w-3.5 text-[#FFD600]" />
+              <span>Public Credential Registry</span>
+            </div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#172033] leading-tight">
+                Verify Digital Certificate
+              </h1>
+              <span className="h-1.5 w-8 rounded-full bg-[#F04438] shrink-0" aria-hidden="true" />
+            </div>
+            <p className="text-xs sm:text-sm font-medium text-[#172033]/85 leading-relaxed max-w-md">
+              Validate the authenticity, recipient status, and issuance record of any official SketchHUB event credential.
+            </p>
           </div>
-          <span className="block text-[10px] font-mono font-bold tracking-widest text-[#656B73] dark:text-[#9CA3AF] uppercase">
-            PUBLIC CREDENTIAL REGISTRY
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#17191C] dark:text-[#F1F2F3] tracking-tight">
-            Verify Digital Certificate
-          </h1>
-          <p className="text-xs sm:text-sm text-[#656B73] dark:text-[#9CA3AF] max-w-md mx-auto leading-relaxed">
-            Validate the authenticity, recipient status, and issuance record of any official SketchHUB event credential.
-          </p>
-        </div>
+        </section>
 
-        <div className="rounded-[24px] border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#181B1E] p-5 sm:p-8 shadow-sm">
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Flat Memphis Verification Search Card */}
+        <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 sm:p-7 space-y-5">
+          <MemphisCornerAccent variant="coral" className="h-10 w-10" />
+
+          <form onSubmit={handleSubmit} noValidate className="relative z-10 space-y-4">
             <div className="space-y-1.5">
               <label
                 htmlFor="cert-number"
-                className="block text-xs font-bold text-[#17191C] dark:text-[#F1F2F3] uppercase tracking-wider"
+                className="block text-[11px] font-extrabold text-[#172033] uppercase tracking-wider"
               >
                 Certificate Identifier
               </label>
               <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#656B73] dark:text-[#9CA3AF] pointer-events-none" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C6475] pointer-events-none" />
                 <Input
                   id="cert-number"
                   type="text"
@@ -61,11 +70,11 @@ export default function CertificateVerifySearchPage() {
                     setCertInput(e.target.value);
                     if (error) setError(null);
                   }}
-                  className="pl-10 pr-3 h-12 text-xs sm:text-sm font-mono rounded-xl border-[#E5E7EA] dark:border-[#30353A] bg-[#F9FAFB] dark:bg-[#131518] text-[#17191C] dark:text-[#F1F2F3] placeholder:text-[#656B73]/70 dark:placeholder:text-[#9CA3AF]/60"
+                  className="pl-10 pr-3 h-12 text-xs sm:text-sm font-mono rounded-xl border-[#DDD6C5] bg-[#FFF9EF] text-[#172033] placeholder:text-[#7A8394] focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/20"
                 />
               </div>
               {error && (
-                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-medium">
+                <p role="alert" className="text-xs text-[#B91C1C] font-semibold">
                   {error}
                 </p>
               )}
@@ -74,16 +83,17 @@ export default function CertificateVerifySearchPage() {
             <Button
               type="submit"
               variant="default"
-              className="w-full rounded-full gap-2 text-xs font-semibold min-h-[44px] h-11 bg-[#17191C] text-white hover:bg-[#25292F] dark:bg-[#F1F2F3] dark:text-[#111315] dark:hover:bg-white shadow-sm"
+              className="w-full rounded-full gap-2 text-xs sm:text-sm font-bold min-h-[44px] h-11 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] shadow-none"
             >
               <span>Verify Credential</span>
               <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-[#E5E7EA] dark:border-[#262A2E] text-center">
-            <p className="text-[11px] text-[#656B73] dark:text-[#9CA3AF]">
-              Looking for event passes? Attendee QR passes are accessible via their individual ticket link.
+          <div className="relative z-10 pt-5 border-t border-[#E8E1D1] flex items-start gap-2.5 text-[11.5px] text-[#5C6475]">
+            <ShieldCheck className="h-4 w-4 text-[#22A06B] shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              Looking for event passes? Attendee QR passes are accessible via their individual ticket link sent by email.
             </p>
           </div>
         </div>

@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MemphisHeroBanner, MemphisFilterPill } from "@/components/theme/memphis-ui";
 import { getStoredEvents } from "@/lib/registration-store";
+import { resolveEventThumbnail } from "@/lib/event-thumbnails";
 import { formatDate } from "@/lib/utils";
 import { EventItem } from "@/types";
 
@@ -29,23 +30,6 @@ interface EventsDirectoryClientProps {
   initialEvents: EventItem[];
   initialError?: string | null;
   isPreview: boolean;
-}
-
-const REFERENCE_EVENT_THUMBNAILS: Record<string, string> = {
-  "demo event": "/images/events/event-demo-1.jpg",
-  "demo 2": "/images/events/event-demo-2.jpg",
-  "sketch": "/images/events/event-sketch.jpg",
-  "qa solo ui workshop 2026": "/images/events/event-qa-solo-ui.jpg",
-  "launch qa solo 2026": "/images/events/event-launch-qa-solo.jpg",
-  "launch qa team hack 2026": "/images/events/event-launch-qa-team.jpg",
-};
-
-function resolveEventCardThumbnail(event: EventItem): string {
-  const key = (event.title || "").trim().toLowerCase();
-  if (REFERENCE_EVENT_THUMBNAILS[key]) {
-    return REFERENCE_EVENT_THUMBNAILS[key];
-  }
-  return event.directoryImage || event.posterUrl || event.heroImage || "/images/events/event-demo-1.jpg";
 }
 
 const CATEGORIES = [
@@ -180,7 +164,7 @@ export default function EventsDirectoryClient({
   }, [events, activeTab, selectedCategory, searchQuery]);
 
   return (
-    <div className="flex flex-col space-y-5 pb-12 text-[#172033] min-w-0 overflow-x-hidden">
+    <div className="flex flex-col space-y-5 pb-12 text-[#172033] min-w-0">
       {/* Sunburst Memphis Hero Banner */}
       <MemphisHeroBanner
         title="Events"
@@ -356,7 +340,7 @@ export default function EventsDirectoryClient({
                   <div className="p-2.5 pb-0">
                     <div className="relative h-44 w-full overflow-hidden rounded-[12px] bg-[#FAF4E6]">
                       <img
-                        src={resolveEventCardThumbnail(event)}
+                        src={resolveEventThumbnail(event)}
                         alt={event.title}
                         style={{ objectPosition: event.directoryImageFocalPoint || event.focalPoint || "center center" }}
                         className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"

@@ -9,12 +9,12 @@ import {
   Check,
   Copy,
   Download,
-  Ticket as TicketIcon,
 } from "lucide-react";
 import { LiveTicketData } from "@/types";
 import { UnifiedTicketCard } from "@/components/ticket/unified-ticket-card";
 import { TicketDesignData } from "@/lib/validations/ticket-schemas";
 import { generateUnifiedTicketSvg } from "@/lib/ticket/ticket-renderer";
+import { MemphisCornerAccent } from "@/components/theme/memphis-ui";
 
 interface LiveTicketClientProps {
   ticket: LiveTicketData;
@@ -142,76 +142,76 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
 
   return (
     <div
-      className={`rounded-3xl py-6 px-3 sm:px-6 transition-colors duration-200 flex flex-col items-center justify-center ${
-        maxBrightnessMode ? "bg-white text-black" : "bg-[#0A0B0D] text-[#F3F4F6]"
+      className={`relative overflow-hidden rounded-2xl border p-4 sm:p-6 transition-colors duration-200 flex flex-col items-center justify-center ${
+        maxBrightnessMode
+          ? "bg-white border-neutral-300 text-black"
+          : "bg-[#FFFDF7] border-[#DDD6C5] text-[#172033]"
       }`}
     >
-      <div className="max-w-[840px] w-full space-y-4">
+      {!maxBrightnessMode && <MemphisCornerAccent variant="sunburst" className="h-12 w-12 print:hidden" />}
+
+      <div className="relative z-10 max-w-[840px] w-full space-y-5">
         {/* Top Utility Bar (Hidden when printing) */}
-        <div className="flex items-center justify-between px-2 text-xs print:hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E8E1D1] text-xs print:hidden">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-black tracking-widest text-xs text-amber-500 uppercase">
-              SKETCHHUB
+            <span className="inline-flex items-center rounded-full bg-[#FFD600] border border-[#E5C200] px-2.5 py-0.5 text-[10px] font-black tracking-wider text-[#172033] uppercase">
+              Verified Pass
             </span>
-            <span className="text-[#8E95A0]">•</span>
-            <span className="text-[#8E95A0] font-medium">Verified Admission Pass</span>
+            <span className="text-[#5C6475] font-semibold">
+              {ticket.eventTitle}
+            </span>
             {!isCheckedIn && !isRevoked && ticket.ticketStatus !== "cancelled" && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Confirmed · Not Checked In
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#DCFCE7] text-[#166534] border border-[#22A06B]/30">
+                Confirmed · Ready for Check-in
+              </span>
+            )}
+            {isCheckedIn && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#22A06B] text-[#FFFDF7]">
+                Checked In
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleDownloadSvg}
               disabled={isDownloadingSvg}
-              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
-                maxBrightnessMode
-                  ? "bg-neutral-100 border-neutral-300 text-black font-semibold"
-                  : "bg-[#181B1E] border-[#2C3136] text-[#A6ADB5] hover:text-white"
-              }`}
+              className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
               title="Download Ticket SVG"
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="text-[11px] hidden sm:inline">
-                {isDownloadingSvg ? "Exporting..." : "Download SVG"}
-              </span>
+              <span>{isDownloadingSvg ? "Exporting..." : "Download SVG"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMaxBrightnessMode(!maxBrightnessMode)}
-              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[40px] px-3.5 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-colors ${
                 maxBrightnessMode
-                  ? "bg-neutral-100 border-neutral-300 text-black font-semibold"
-                  : "bg-[#181B1E] border-[#2C3136] text-[#A6ADB5] hover:text-white"
+                  ? "bg-[#FFD600] border-[#E5C200] text-[#172033]"
+                  : "bg-[#FFF9EF] border-[#DDD6C5] text-[#172033] hover:bg-[#FAF4E6]"
               }`}
               title="Boost contrast for terminal camera scanning"
             >
               <Sun className="h-3.5 w-3.5" />
-              <span className="text-[11px] hidden sm:inline">Boost Contrast</span>
+              <span>{maxBrightnessMode ? "High Contrast On" : "Boost Contrast"}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
-              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs flex items-center gap-1.5 transition-colors ${
-                maxBrightnessMode
-                  ? "bg-neutral-100 border-neutral-300 text-black font-semibold"
-                  : "bg-[#181B1E] border-[#2C3136] text-[#A6ADB5] hover:text-white"
-              }`}
+              className="min-h-[40px] px-3.5 py-2 rounded-full border border-[#DDD6C5] bg-[#FFF9EF] text-[#172033] hover:bg-[#FAF4E6] text-xs font-bold flex items-center gap-1.5 transition-colors"
               title="Print Landscape Pass"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span className="text-[11px] hidden sm:inline">Print Pass</span>
+              <span className="hidden sm:inline">Print Pass</span>
             </button>
           </div>
         </div>
 
         {/* Central High-Fidelity Ticket Pass */}
-        <div className="w-full flex justify-center py-2 px-1">
+        <div className="w-full flex justify-center py-1">
           <UnifiedTicketCard
             responsive={true}
             design={resolvedDesign}
@@ -238,29 +238,43 @@ export default function LiveTicketClient({ ticket, bearerToken }: LiveTicketClie
           />
         </div>
 
-        {/* Official Gate Admission Banner (Static, Clean, No Timers) */}
+        {/* Official Gate Admission Banner */}
         {!isCheckedIn && !isRevoked && (
-          <div className="p-4 rounded-2xl bg-[#14171A] border border-[#23272C] flex items-start gap-3 text-xs text-[#8A9098] print:hidden">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-            <div className="leading-relaxed text-[11px]">
-              <strong className="text-white block mb-0.5">Verified Official Admission Pass</strong>
-              Your admission QR code is linked to pass ID <strong className="text-amber-400 font-mono">{ticket.ticketNumber}</strong>. Present this screen or a printed copy directly at the admission desk for express check-in.
+          <div className="p-4 rounded-2xl bg-[#FFF9EF] border border-[#DDD6C5] flex items-start gap-3 text-xs text-[#5C6475] print:hidden">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
+            <div className="leading-relaxed text-[11.5px]">
+              <strong className="text-[#172033] font-extrabold block mb-0.5">
+                Verified Official Admission Pass
+              </strong>
+              Your admission QR code is linked to pass ID{" "}
+              <strong className="text-[#172033] font-mono bg-[#FFFDF7] border border-[#DDD6C5] px-1.5 py-0.5 rounded">
+                {ticket.ticketNumber}
+              </strong>
+              . Present this screen or a printed copy directly at the admission desk for express check-in.
             </div>
           </div>
         )}
 
         {/* Footer Actions (Hidden when printing) */}
-        <div className="flex items-center justify-between text-xs text-[#8E95A0] px-2 pt-2 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C6475] pt-2 border-t border-[#E8E1D1] print:hidden">
           <button
             type="button"
             onClick={handleCopyLink}
-            className="min-h-[44px] flex items-center gap-1.5 px-2 hover:text-white transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full border border-[#DDD6C5] bg-[#FFF9EF] px-3.5 font-bold text-[#172033] hover:bg-[#FAF4E6] transition-colors"
           >
-            {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copiedLink ? "Link Copied" : "Copy Pass Link"}</span>
+            {copiedLink ? (
+              <Check className="h-3.5 w-3.5 text-[#22A06B]" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-[#5C6475]" />
+            )}
+            <span>{copiedLink ? "Link Copied!" : "Copy Pass Link"}</span>
           </button>
 
-          <span>SKETCHHUB Campus Operations</span>
+          <span className="font-bold text-[#172033]/75 text-[11px] uppercase tracking-wider">
+            SKETCHHUB Campus Operations
+          </span>
         </div>
       </div>
     </div>

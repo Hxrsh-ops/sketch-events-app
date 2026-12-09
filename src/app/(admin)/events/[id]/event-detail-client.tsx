@@ -31,6 +31,9 @@ import {
   RotateCcw,
   GraduationCap,
   Sparkles,
+  Upload,
+  Image as ImageIcon,
+  Link2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -50,6 +53,11 @@ import {
   cloneFormSchema,
 } from "@/lib/form-templates";
 import { MemphisBrandStarburst } from "@/components/theme/memphis-ui";
+import {
+  MEMPHIS_COVER_PRESETS,
+  normalizeImageUrl,
+  resolveEventHeroImage,
+} from "@/lib/event-thumbnails";
 import { updateEventAction, setEventLifecycleAction, deleteEventAction } from "@/app/actions/event-actions";
 import { toggleAttendanceAction } from "@/app/actions/participant-actions";
 import { batchRedispatchPassesAction, enqueueDispatchAction } from "@/app/actions/communication-actions";
@@ -102,6 +110,10 @@ export default function EventDetailClient({
   const [editDeptSearch, setEditDeptSearch] = useState("");
   const [editCustomDeptName, setEditCustomDeptName] = useState("");
   const [editCustomDeptGroup, setEditCustomDeptGroup] = useState("");
+  const [editUploadError, setEditUploadError] = useState<string | null>(null);
+  const [heroPreviewBroken, setHeroPreviewBroken] = useState(false);
+  const [directoryPreviewBroken, setDirectoryPreviewBroken] = useState(false);
+  const [normalizedHint, setNormalizedHint] = useState<{ field: "hero" | "directory"; text: string } | null>(null);
   const [editFormData, setEditFormData] = useState({
     title: event.title,
     category: event.category,
@@ -436,12 +448,107 @@ export default function EventDetailClient({
     }
   };
 
+  const handleEditImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: "hero" | "directory"
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
+    if (!validTypes.includes(file.type)) {
+      setEditUploadError("Unsupported format. Please upload JPEG, PNG, or WebP.");
+      return;
+    }
+
+    const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+    if (file.size > MAX_IMAGE_BYTES) {
+      setEditUploadError("Image exceeds the 4 MB limit. Please choose a smaller image.");
+      return;
+    }
+
+    setEditUploadError(null);
+    const reader = new FileReader();
+    reader.onload = (loadEvt) => {
+      const rawDataUrl = loadEvt.target?.result as string;
+      if (!rawDataUrl) return;
+
+      const applyFinal = (finalDataUrl: string) => {
+        if (target === "hero") {
+          setHeroPreviewBroken(false);
+          setEditFormData((prev) => ({ ...prev, heroImage: finalDataUrl }));
+        } else {
+          setDirectoryPreviewBroken(false);
+          setEditFormData((prev) => ({
+            ...prev,
+            directoryImage: finalDataUrl,
+            posterUrl: finalDataUrl,
+          }));
+        }
+      };
+
+      const img = new window.Image();
+      img.onload = () => {
+        try {
+          const maxDimension = 1600;
+          const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            applyFinal(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const outputMime = file.type === "image/png" ? "image/webp" : "image/jpeg";
+          const compressed = canvas.toDataURL(outputMime, 0.84);
+          applyFinal(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+        } catch {
+          applyFinal(rawDataUrl);
+        }
+      };
+      img.onerror = () => applyFinal(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const applyNormalizedImageInput = (target: "hero" | "directory", rawValue: string) => {
+    const normalized = normalizeImageUrl(rawValue);
+    if (rawValue.trim() && normalized && normalized !== rawValue.trim()) {
+      setNormalizedHint({
+        field: target,
+        text: "Auto-extracted direct image URL from search wrapper link.",
+      });
+    } else {
+      setNormalizedHint((prev) => (prev?.field === target ? null : prev));
+    }
+
+    if (target === "hero") {
+      setHeroPreviewBroken(false);
+      setEditFormData((prev) => ({ ...prev, heroImage: normalized }));
+    } else {
+      setDirectoryPreviewBroken(false);
+      setEditFormData((prev) => ({
+        ...prev,
+        directoryImage: normalized,
+        posterUrl: normalized || prev.posterUrl,
+      }));
+    }
+  };
+
   // ---------------------------------------------------------------------------
   // SERVER ACTION: Save Event Details (Slice 3.1 Persistence)
   // ---------------------------------------------------------------------------
   const handleSaveEventInfo = async () => {
     setIsSavingEdit(true);
     setEditActionError(null);
+
+    const normalizedHero = normalizeImageUrl(editFormData.heroImage);
+    const normalizedDirectory = normalizeImageUrl(editFormData.directoryImage);
+    const normalizedPoster = normalizeImageUrl(editFormData.posterUrl) || normalizedDirectory;
 
     try {
       const res = await updateEventAction({
@@ -455,10 +562,10 @@ export default function EventDetailClient({
         capacity: Number(editFormData.capacity),
         startDate: editFormData.startDate,
         endDate: editFormData.endDate,
-        posterUrl: editFormData.posterUrl || null,
-        heroImage: editFormData.heroImage || null,
+        posterUrl: normalizedPoster || null,
+        heroImage: normalizedHero || null,
         heroImageFocalPoint: editFormData.heroImageFocalPoint,
-        directoryImage: editFormData.directoryImage || null,
+        directoryImage: normalizedDirectory || null,
         directoryImageFocalPoint: editFormData.directoryImageFocalPoint,
         hasTeams: editFormData.hasTeams,
         minTeamSize: editFormData.hasTeams ? Number(editFormData.minTeamSize) : null,
@@ -670,6 +777,10 @@ export default function EventDetailClient({
               setEditDeptSearch("");
               setEditCustomDeptName("");
               setEditCustomDeptGroup("");
+              setEditUploadError(null);
+              setHeroPreviewBroken(false);
+              setDirectoryPreviewBroken(false);
+              setNormalizedHint(null);
               setEditActionError(null);
               setIsEditModalOpen(true);
             }}
@@ -774,7 +885,7 @@ export default function EventDetailClient({
       <div className="overflow-hidden rounded-xl border border-[#E5E7E9]  bg-white shadow-sm">
         <div className="relative min-h-[200px] sm:min-h-[260px] w-full overflow-hidden bg-[#17191C]">
           <img
-            src={event.heroImage || event.posterUrl || "/sketch-logo.png"}
+            src={resolveEventHeroImage(event)}
             alt={event.title}
             style={{ objectPosition: event.heroImageFocalPoint || event.focalPoint || "center" }}
             className="h-full w-full object-cover opacity-85"
@@ -1808,26 +1919,322 @@ export default function EventDetailClient({
                 </div>
               )}
 
-              {/* Independent Artwork Controls */}
-              <div className="pt-2 border-t border-[#E8E1D1] space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#858B93]  block">Artwork & Focal Points</span>
-
-                <div>
-                  <label className="text-xs font-semibold text-[#34383D]  block mb-1">Hero Image URL</label>
-                  <Input
-                    placeholder="https://..."
-                    value={editFormData.heroImage}
-                    onChange={(e) => setEditFormData({ ...editFormData, heroImage: e.target.value })}
-                  />
+              {/* Independent Artwork Controls: Upload + 14 Memphis Presets + Smart URL Paste + Live Preview */}
+              <div className="pt-3 border-t border-[#E8E1D1] space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#172033]">
+                    Event Artwork & Covers
+                  </span>
+                  <span className="text-[10.5px] font-medium text-[#5C6475]">
+                    Upload · 14 Memphis Presets · Auto-unwraps Google Images URLs
+                  </span>
                 </div>
 
-                <div>
-                  <label className="text-xs font-semibold text-[#34383D]  block mb-1">Directory Card Image URL</label>
-                  <Input
-                    placeholder="https://..."
-                    value={editFormData.directoryImage}
-                    onChange={(e) => setEditFormData({ ...editFormData, directoryImage: e.target.value })}
-                  />
+                {editUploadError && (
+                  <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800 flex items-center justify-between gap-2">
+                    <span>{editUploadError}</span>
+                    <button
+                      type="button"
+                      onClick={() => setEditUploadError(null)}
+                      className="text-rose-700 hover:text-rose-900"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* 1. HERO BANNER IMAGE */}
+                <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ImageIcon className="h-3.5 w-3.5 text-[#172033]" />
+                      <span className="text-xs font-extrabold text-[#172033]">Hero Banner Image</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] px-3 py-1 text-[11px] font-bold transition-colors">
+                        <Upload className="h-3 w-3" />
+                        <span>Upload Image</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => handleEditImageUpload(e, "hero")}
+                          className="hidden"
+                        />
+                      </label>
+                      {editFormData.heroImage && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHeroPreviewBroken(false);
+                            setEditFormData((prev) => ({ ...prev, heroImage: "" }));
+                          }}
+                          className="rounded-full border border-[#DDD6C5] bg-[#FFFDF7] px-2.5 py-1 text-[10.5px] font-semibold text-[#5C6475] hover:text-[#172033]"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Live Preview + URL Input */}
+                  <div className="flex flex-col sm:flex-row gap-3 items-start">
+                    <div className="relative h-20 w-full sm:w-36 shrink-0 overflow-hidden rounded-xl border border-[#DDD6C5] bg-[#FAF4E6] flex items-center justify-center">
+                      {editFormData.heroImage && !heroPreviewBroken ? (
+                        <img
+                          src={normalizeImageUrl(editFormData.heroImage)}
+                          alt="Hero banner preview"
+                          onError={() => setHeroPreviewBroken(true)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center p-2 text-center text-[#5C6475]">
+                          {heroPreviewBroken ? (
+                            <>
+                              <AlertTriangle className="h-4 w-4 text-[#F04438] mb-0.5" />
+                              <span className="text-[9.5px] font-bold text-[#B91C1C]">Image failed to load</span>
+                            </>
+                          ) : (
+                            <>
+                              <ImageIcon className="h-4 w-4 opacity-50 mb-0.5" />
+                              <span className="text-[9.5px] font-semibold">Auto Memphis cover</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 w-full space-y-1.5">
+                      <label className="text-[11px] font-bold text-[#5C6475] flex items-center gap-1">
+                        <Link2 className="h-3 w-3" />
+                        <span>Paste Image URL (direct or Google Images link)</span>
+                      </label>
+                      <Input
+                        placeholder="https://... or /images/events/..."
+                        value={editFormData.heroImage}
+                        onChange={(e) => {
+                          setHeroPreviewBroken(false);
+                          setEditFormData({ ...editFormData, heroImage: e.target.value });
+                        }}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData.getData("text");
+                          if (pasted && (pasted.includes("google.") || pasted.includes("bing."))) {
+                            e.preventDefault();
+                            applyNormalizedImageInput("hero", pasted);
+                          }
+                        }}
+                        onBlur={(e) => applyNormalizedImageInput("hero", e.target.value)}
+                        className="h-9 text-xs bg-[#FFFDF7]"
+                      />
+                      {heroPreviewBroken && (
+                        <p className="text-[10.5px] font-semibold text-[#B91C1C] flex items-center gap-1">
+                          <AlertTriangle className="h-3 w-3 shrink-0" />
+                          <span>This URL could not be loaded as an image. Upload a file, pick a preset, or paste a direct image URL.</span>
+                        </p>
+                      )}
+                      {normalizedHint?.field === "hero" && !heroPreviewBroken && (
+                        <p className="text-[10.5px] font-semibold text-[#166534]">
+                          {normalizedHint.text}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Horizontal Scrollable 14-Cover Memphis Preset Strip */}
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6475]">
+                      Memphis Cover Presets (14)
+                    </span>
+                    <div className="flex gap-2 overflow-x-auto pb-1.5 -mx-0.5 px-0.5">
+                      {MEMPHIS_COVER_PRESETS.map((preset) => {
+                        const isSelected = editFormData.heroImage === preset.url;
+                        return (
+                          <button
+                            key={`hero-preset-${preset.id}`}
+                            type="button"
+                            onClick={() => {
+                              setHeroPreviewBroken(false);
+                              setNormalizedHint(null);
+                              setEditFormData((prev) => ({ ...prev, heroImage: preset.url }));
+                            }}
+                            className={`relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-all text-left ${
+                              isSelected
+                                ? "border-[#172033] ring-1 ring-[#172033]"
+                                : "border-[#DDD6C5] opacity-80 hover:opacity-100"
+                            }`}
+                          >
+                            <img
+                              src={preset.url}
+                              alt={preset.label}
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-1">
+                              <span className="text-[9px] font-bold text-white truncate">
+                                {preset.label}
+                              </span>
+                            </div>
+                            {isSelected && (
+                              <span className="absolute top-1 right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#FFD600] text-[#172033]">
+                                <Check className="h-2 w-2 stroke-[3]" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. DIRECTORY CARD IMAGE */}
+                <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ImageIcon className="h-3.5 w-3.5 text-[#172033]" />
+                      <span className="text-xs font-extrabold text-[#172033]">Directory Card Image</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] px-3 py-1 text-[11px] font-bold transition-colors">
+                        <Upload className="h-3 w-3" />
+                        <span>Upload Image</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => handleEditImageUpload(e, "directory")}
+                          className="hidden"
+                        />
+                      </label>
+                      {editFormData.directoryImage && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDirectoryPreviewBroken(false);
+                            setEditFormData((prev) => ({
+                              ...prev,
+                              directoryImage: "",
+                              posterUrl: "",
+                            }));
+                          }}
+                          className="rounded-full border border-[#DDD6C5] bg-[#FFFDF7] px-2.5 py-1 text-[10.5px] font-semibold text-[#5C6475] hover:text-[#172033]"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Live Preview + URL Input */}
+                  <div className="flex flex-col sm:flex-row gap-3 items-start">
+                    <div className="relative h-20 w-full sm:w-36 shrink-0 overflow-hidden rounded-xl border border-[#DDD6C5] bg-[#FAF4E6] flex items-center justify-center">
+                      {editFormData.directoryImage && !directoryPreviewBroken ? (
+                        <img
+                          src={normalizeImageUrl(editFormData.directoryImage)}
+                          alt="Directory card preview"
+                          onError={() => setDirectoryPreviewBroken(true)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center p-2 text-center text-[#5C6475]">
+                          {directoryPreviewBroken ? (
+                            <>
+                              <AlertTriangle className="h-4 w-4 text-[#F04438] mb-0.5" />
+                              <span className="text-[9.5px] font-bold text-[#B91C1C]">Image failed to load</span>
+                            </>
+                          ) : (
+                            <>
+                              <ImageIcon className="h-4 w-4 opacity-50 mb-0.5" />
+                              <span className="text-[9.5px] font-semibold">Auto Memphis cover</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 w-full space-y-1.5">
+                      <label className="text-[11px] font-bold text-[#5C6475] flex items-center gap-1">
+                        <Link2 className="h-3 w-3" />
+                        <span>Paste Image URL (direct or Google Images link)</span>
+                      </label>
+                      <Input
+                        placeholder="https://... or /images/events/..."
+                        value={editFormData.directoryImage}
+                        onChange={(e) => {
+                          setDirectoryPreviewBroken(false);
+                          setEditFormData({
+                            ...editFormData,
+                            directoryImage: e.target.value,
+                            posterUrl: e.target.value,
+                          });
+                        }}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData.getData("text");
+                          if (pasted && (pasted.includes("google.") || pasted.includes("bing."))) {
+                            e.preventDefault();
+                            applyNormalizedImageInput("directory", pasted);
+                          }
+                        }}
+                        onBlur={(e) => applyNormalizedImageInput("directory", e.target.value)}
+                        className="h-9 text-xs bg-[#FFFDF7]"
+                      />
+                      {directoryPreviewBroken && (
+                        <p className="text-[10.5px] font-semibold text-[#B91C1C] flex items-center gap-1">
+                          <AlertTriangle className="h-3 w-3 shrink-0" />
+                          <span>This URL could not be loaded as an image. Upload a file, pick a preset, or paste a direct image URL.</span>
+                        </p>
+                      )}
+                      {normalizedHint?.field === "directory" && !directoryPreviewBroken && (
+                        <p className="text-[10.5px] font-semibold text-[#166534]">
+                          {normalizedHint.text}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Horizontal Scrollable 14-Cover Memphis Preset Strip */}
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6475]">
+                      Memphis Cover Presets (14)
+                    </span>
+                    <div className="flex gap-2 overflow-x-auto pb-1.5 -mx-0.5 px-0.5">
+                      {MEMPHIS_COVER_PRESETS.map((preset) => {
+                        const isSelected = editFormData.directoryImage === preset.url;
+                        return (
+                          <button
+                            key={`dir-preset-${preset.id}`}
+                            type="button"
+                            onClick={() => {
+                              setDirectoryPreviewBroken(false);
+                              setNormalizedHint(null);
+                              setEditFormData((prev) => ({
+                                ...prev,
+                                directoryImage: preset.url,
+                                posterUrl: preset.url,
+                              }));
+                            }}
+                            className={`relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-all text-left ${
+                              isSelected
+                                ? "border-[#172033] ring-1 ring-[#172033]"
+                                : "border-[#DDD6C5] opacity-80 hover:opacity-100"
+                            }`}
+                          >
+                            <img
+                              src={preset.url}
+                              alt={preset.label}
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-1">
+                              <span className="text-[9px] font-bold text-white truncate">
+                                {preset.label}
+                              </span>
+                            </div>
+                            {isSelected && (
+                              <span className="absolute top-1 right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#FFD600] text-[#172033]">
+                                <Check className="h-2 w-2 stroke-[3]" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

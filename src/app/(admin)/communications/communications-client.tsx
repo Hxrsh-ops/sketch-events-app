@@ -33,7 +33,7 @@ import { EmptyState } from "@/components/feedback/feedback-states";
 import { MOCK_COMMUNICATIONS, MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-data";
 import { CommunicationJob, EventItem, Participant } from "@/types";
 import { cn } from "@/lib/utils";
-import { ModuleHeroBanner } from "@/components/theme/memphis-ui";
+import { MemphisHeroBanner } from "@/components/theme/memphis-ui";
 import {
   enqueueDispatchAction,
   retryFailedDispatchAction,
@@ -531,17 +531,16 @@ export default function CommunicationsClient({
   }, [activeTab]);
 
   return (
-    <div className="flex flex-col space-y-6 pb-16 max-w-[1400px] mx-auto">
-      {/* Header with Breadcrumb */}
+    <div className="flex flex-col space-y-5 pb-16 text-[#172033] min-w-0">
       {/* Sunburst Memphis Hero Banner */}
-      <ModuleHeroBanner
+      <MemphisHeroBanner
         title="Communications & Outbox"
         description="Email delivery history, event announcements, and outbox status."
         badge={
           isPreview ? (
             <Badge
               variant="outline"
-              className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-white/90 border-[#172033]/20 text-[#172033]"
+              className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-[#FFFDF7] border-[#172033]/20 text-[#172033]"
             >
               Preview
             </Badge>
@@ -550,11 +549,11 @@ export default function CommunicationsClient({
         action={
           <Button
             variant="default"
-            className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-sm h-10 px-4 bg-[#172033] text-white hover:bg-[#24304A] transition-all shrink-0"
+            className="rounded-xl gap-2 text-xs sm:text-sm font-bold shadow-none h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] transition-colors shrink-0"
             onClick={() => setIsComposeOpen(true)}
             disabled={events.length === 0}
           >
-            <Plus className="h-4 w-4 stroke-[2.25] text-white" />
+            <Plus className="h-4 w-4 stroke-[2.25] text-[#FFFDF7]" />
             <span>New Dispatch</span>
           </Button>
         }
@@ -590,14 +589,14 @@ export default function CommunicationsClient({
 
       {/* Empty State Banner when no events exist */}
       {!error && events.length === 0 && (
-        <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-white p-8 text-center shadow-xs space-y-3">
-          <Mail className="mx-auto h-8 w-8 text-[#9CA3AF]" />
-          <h3 className="text-sm font-bold text-[#111827]">No Active Events Available</h3>
-          <p className="text-xs text-[#6B7280] max-w-md mx-auto">
+        <div className="rounded-2xl border border-dashed border-[#DDD6C5] bg-[#FFFDF7] p-8 text-center shadow-none space-y-3">
+          <Mail className="mx-auto h-8 w-8 text-[#5C6475]" />
+          <h3 className="text-sm font-extrabold text-[#172033]">No Active Events Available</h3>
+          <p className="text-xs text-[#5C6475] max-w-md mx-auto">
             Broadcasting communications requires at least one active event to target recipients.
           </p>
           <Link href="/events/new">
-            <Button variant="charcoal" size="sm" className="rounded-lg text-xs font-semibold mt-2 gap-1.5">
+            <Button variant="default" size="sm" className="rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold mt-2 gap-1.5 shadow-none">
               <Plus className="h-3.5 w-3.5" />
               <span>Create Event</span>
             </Button>
@@ -615,9 +614,9 @@ export default function CommunicationsClient({
             layoutId="commFilterPill"
           />
         </div>
-        <div className="text-xs text-[#6B7280] font-medium flex items-center gap-2 shrink-0">
+        <div className="text-xs text-[#5C6475] font-medium flex items-center gap-2 shrink-0">
           <span>
-            Showing <strong className="text-[#111827]">{filteredJobs.length}</strong>{" "}
+            Showing <strong className="text-[#172033] font-bold">{filteredJobs.length}</strong>{" "}
             {activeTab === "archived" ? "archived" : "active"} dispatch(es)
           </span>
         </div>
@@ -625,7 +624,7 @@ export default function CommunicationsClient({
 
       {/* Selection Toolbar & Bulk Operations Bar */}
       {filteredJobs.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] px-4 py-2.5 text-xs">
           <div className="flex items-center gap-4">
             <CustomCheckbox
               id="select-all-visible"
@@ -759,10 +758,10 @@ export default function CommunicationsClient({
                   }
                 }}
                 className={cn(
-                  "group cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between rounded-xl border bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#18181B]/20 select-none",
+                  "group cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between rounded-2xl border bg-[#FFFDF7] p-4 sm:p-5 shadow-none transition-colors duration-150 gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/25 select-none",
                   isSelected
-                    ? "border-[#18181B] ring-1 ring-[#18181B]/10 bg-[#FAFAFA]"
-                    : "border-[#E5E7EB] hover:border-[#D1D5DB] hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)]"
+                    ? "border-[#172033] ring-1 ring-[#172033]/15 bg-[#FFF9EF]"
+                    : "border-[#DDD6C5] hover:border-[#C9C0AC]"
                 )}
               >
                 <div className="flex items-start gap-3.5 min-w-0">
@@ -778,27 +777,27 @@ export default function CommunicationsClient({
                     />
                   </div>
 
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4F5F6] border border-[#E5E7EB] text-[#374151] group-hover:bg-[#EAECEF] group-hover:text-[#111827] transition-colors">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF9EF] border border-[#DDD6C5] text-[#172033] group-hover:bg-[#FFD600]/30 transition-colors">
                     <Mail className="h-[18px] w-[18px]" />
                   </div>
 
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm sm:text-[15px] font-semibold text-[#111827] group-hover:text-black transition-colors leading-snug">
+                      <h3 className="text-sm sm:text-[15px] font-extrabold text-[#172033] leading-snug break-words">
                         {job.subject}
                       </h3>
                       {isArchived && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] font-medium px-2 py-0 rounded-full bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]"
+                          className="text-[10px] font-bold px-2 py-0 rounded-full bg-[#FAF4E6] border-[#DDD6C5] text-[#5C6475]"
                         >
                           Archived
                         </Badge>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
-                      <span className="text-[#9CA3AF]">Event:</span>
-                      <span className="text-[#374151] font-medium">{job.eventTitle}</span>
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#5C6475]">
+                      <span className="text-[#7A8394]">Event:</span>
+                      <span className="text-[#172033] font-semibold truncate">{job.eventTitle}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#6B7280] pt-1">
                       <span>
@@ -1016,7 +1015,7 @@ export default function CommunicationsClient({
       >
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xl space-y-4">
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-6 shadow-2xl space-y-4 text-[#172033]">
             {confirmDialogSummary && (
               <>
                 <div className="flex items-start gap-3">
@@ -1194,7 +1193,7 @@ export default function CommunicationsClient({
       >
         {selectedJob && (
           <div className="space-y-5 text-xs">
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 space-y-2.5">
+            <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFF9EF] p-4 space-y-2.5">
               <div className="flex justify-between items-center">
                 <span className="text-[#6B7280]">Target Event:</span>
                 <span className="font-semibold text-[#111827]">{selectedJob.eventTitle}</span>
@@ -1342,7 +1341,7 @@ export default function CommunicationsClient({
                 )}
             </div>
 
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 space-y-2">
+            <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 space-y-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
                 Broadcast Content Preview
               </span>
