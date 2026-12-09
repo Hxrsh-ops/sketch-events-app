@@ -27,6 +27,7 @@ import {
   LiveTicketData,
 } from "@/types";
 import { hashBearerToken } from "@/lib/ticket/rotating-qr";
+import { DEFAULT_UNIFIED_TICKET_DESIGN } from "@/lib/ticket/ticket-renderer";
 import { Database, RegistrationMode } from "@/types/database";
 import { isValidUuid, isValidPublicRegistrationId } from "@/lib/validations/identifiers";
 import {
@@ -3931,42 +3932,88 @@ export class SketchRepository {
     const tokenHash = hashBearerToken(cleanToken);
 
     if (this.isPreview()) {
-      return {
-        ticketId: "preview-ticket-001",
-        ticketNumber: "TKT-2026-9999",
-        eventId: "preview-event-001",
-        eventTitle: "Sketch Premiere Summit 2026",
-        eventSlug: "sketch-premiere-summit-2026",
-        venue: "Grand Hall, Innovation Centre",
-        venueMode: "in-person",
-        startDate: new Date(Date.now() + 86400000).toISOString(),
-        endDate: new Date(Date.now() + 172800000).toISOString(),
-        attendeeName: "Sample Attendee",
-        teamName: "Sample Team",
-        ticketStatus: "active",
-        attendanceStatus: "not_checked_in",
-        templateDesign: {
-          layout: "cinematic-horizontal",
-          theme: {
-            background: "#111315",
-            surface: "#181B1E",
-            accent: "#E2B857",
-            textColor: "#F3F4F6",
-            secondaryTextColor: "#9CA3AF",
-            borderColor: "#2C3136",
-          },
-          stub: {
-            perforationPosition: "right",
-            stubWidth: 240,
-            badgeText: "ENTRY PASS",
-          },
-          qr: {
-            size: 180,
-            label: "SCAN TO VERIFY",
-            rotating: true,
-            refreshIntervalSec: 30,
-          },
+      const previewPrefix = "PREVIEW-TKT-";
+      const isPreviewToken =
+        cleanToken.startsWith(previewPrefix) && cleanToken.length > previewPrefix.length;
+      const lookupKey = isPreviewToken
+        ? cleanToken.slice(previewPrefix.length)
+        : cleanToken;
+
+      const allParticipants = getAllParticipants();
+      const matchedParticipant = allParticipants.find(
+        (p) =>
+          p.registrationId === lookupKey ||
+          p.registrationId === cleanToken ||
+          p.qrCredentialId === lookupKey ||
+          p.qrCredentialId === cleanToken ||
+          p.ticketNumber === lookupKey ||
+          p.ticketNumber === cleanToken ||
+          p.id === lookupKey ||
+          p.id === cleanToken
+      );
+
+      // Do not blindly return a mock ticket for arbitrary/unknown tokens; return null so /tickets/[token] yields 404.
+      if (!isPreviewToken && !matchedParticipant) {
+        return null;
+      }
+
+      const events = getStoredEvents();
+      const matchedEvent =
+        (matchedParticipant
+          ? events.find((e) => e.id === matchedParticipant.eventId)
+          : undefined) ||
+        events.find((e) => e.lifecycle === "published" || e.lifecycle === "live") ||
+        events[0];
+
+      const customDesign = matchedEvent?.ticketDesign || {};
+      const mergedDesign = {
+        ...DEFAULT_UNIFIED_TICKET_DESIGN,
+        ...customDesign,
+        canvas: {
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.canvas,
+          ...(customDesign.canvas || {}),
         },
+        theme: {
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.theme,
+          ...(customDesign.theme || {}),
+        },
+        stub: {
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.stub,
+          ...(customDesign.stub || {}),
+        },
+        qr: {
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.qr,
+          ...(customDesign.qr || {}),
+        },
+        elements: Array.isArray(customDesign.elements)
+          ? customDesign.elements
+          : [...(DEFAULT_UNIFIED_TICKET_DESIGN.elements || [])],
+      };
+
+      const derivedTicketNumber =
+        matchedParticipant?.ticketNumber ||
+        (lookupKey ? `TKT-${lookupKey.replace(/^TKT-/i, "")}` : "TKT-2026-9999");
+
+      return {
+        ticketId: matchedParticipant?.id || `preview-ticket-${lookupKey}`,
+        ticketNumber: derivedTicketNumber,
+        qrCredentialId: matchedParticipant?.qrCredentialId || cleanToken,
+        eventId: matchedEvent?.id || "evt-diet-code",
+        eventTitle:
+          matchedParticipant?.eventTitle ||
+          matchedEvent?.title ||
+          "Sketch Premiere Summit 2026",
+        eventSlug: matchedEvent?.slug || "diet-code-2026",
+        venue: matchedEvent?.venue || "Grand Hall, Innovation Centre",
+        venueMode: matchedEvent?.venueMode || "in-person",
+        startDate: matchedEvent?.startDate || new Date(Date.now() + 86400000).toISOString(),
+        endDate: matchedEvent?.endDate || new Date(Date.now() + 172800000).toISOString(),
+        attendeeName: matchedParticipant?.name || "Preview Attendee",
+        teamName: matchedParticipant?.teamName || undefined,
+        ticketStatus: matchedParticipant?.status === "cancelled" ? "cancelled" : "active",
+        attendanceStatus: matchedParticipant?.attendanceStatus || "not_checked_in",
+        checkedInAt: matchedParticipant?.checkedInAt,
+        templateDesign: mergedDesign,
       };
     }
 

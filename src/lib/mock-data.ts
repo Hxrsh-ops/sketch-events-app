@@ -104,6 +104,32 @@ export const MOCK_UPCOMING_OPERATIONS: UpcomingOperation[] = [
   },
 ];
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function futureIso(daysFromNow: number, hourUtc = 10): string {
+  const date = new Date(Date.now() + daysFromNow * DAY_MS);
+  date.setUTCHours(hourUtc, 0, 0, 0);
+  return date.toISOString();
+}
+
+function formatBubbleDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+const DIET_CODE_START = futureIso(14, 10);
+const DIET_CODE_END = futureIso(14, 13);
+const DESIGN_SPRINT_START = futureIso(21, 9);
+const DESIGN_SPRINT_END = futureIso(23, 18);
+const PROMPT_HACK_START = futureIso(28, 10);
+const PROMPT_HACK_END = futureIso(29, 18);
+const TYPOGRAPHY_EXPO_START = futureIso(35, 10);
+const TYPOGRAPHY_EXPO_END = futureIso(36, 19);
+
 export const MOCK_EVENTS: EventItem[] = [
   {
     id: "evt-diet-code",
@@ -113,8 +139,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "A 3-hour beginner-friendly technology challenge turning ideas into digital solutions with no-code/low-code.",
     description: "Diet CODE is a 3-hour beginner-friendly technology event where participants learn how to turn ideas into digital solutions and build functional websites using no-code/low-code platforms. With an interactive learning session followed by a time-bound website-building challenge, the event encourages creativity, teamwork, problem-solving, and innovation. No prior coding experience is required.",
     posterUrl: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&auto=format&fit=crop&q=80",
-    startDate: "2026-09-26T10:00:00Z",
-    endDate: "2026-09-26T13:00:00Z",
+    startDate: DIET_CODE_START,
+    endDate: DIET_CODE_END,
     venue: "Tech Park Lab 3, Campus Main",
     venueMode: "in-person",
     capacity: 120,
@@ -132,7 +158,7 @@ export const MOCK_EVENTS: EventItem[] = [
     communityLink: "https://chat.whatsapp.com/Bx0YDxNSG595VhfaqWycgT?mode=gi_t",
     heroCardConfig: {
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
-      bubbleText: "Nov 15, 2026 • Lab 3",
+      bubbleText: `${formatBubbleDate(DIET_CODE_START)} • Tech Park Lab 3`,
       buttonText: "Get Pass Now",
       photoBadge: "Free Entry",
       photoCaption: "SKETCH Official",
@@ -150,8 +176,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "A 48-hour intensive sprint solving real-world design problems for campus initiatives.",
     description: "Join fellow creators and designers for the annual flagship Sketch Design Sprint. Teams work through research, wireframing, high-fidelity prototypes, and pitch their concepts before our industry panel.",
     posterUrl: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80",
-    startDate: "2026-10-15T09:00:00Z",
-    endDate: "2026-10-17T18:00:00Z",
+    startDate: DESIGN_SPRINT_START,
+    endDate: DESIGN_SPRINT_END,
     venue: "Design Lab Studio A & B",
     venueMode: "in-person",
     capacity: 250,
@@ -166,7 +192,7 @@ export const MOCK_EVENTS: EventItem[] = [
     maxTeamSize: 4,
     heroCardConfig: {
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
-      bubbleText: "Nov 15, 2026 • Lab 3",
+      bubbleText: `${formatBubbleDate(DESIGN_SPRINT_START)} • Design Lab Studio A & B`,
       buttonText: "Get Pass Now",
       photoBadge: "Free Entry",
       photoCaption: "SKETCH Official",
@@ -184,8 +210,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "Rapid generative UI prototyping competition across mobile and web interfaces.",
     description: "Bring your best agentic design techniques to life. Build responsive and visually compelling web applications in 24 hours.",
     posterUrl: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&auto=format&fit=crop&q=80",
-    startDate: "2026-10-22T10:00:00Z",
-    endDate: "2026-10-23T18:00:00Z",
+    startDate: PROMPT_HACK_START,
+    endDate: PROMPT_HACK_END,
     venue: "Auditorium Hall 2",
     venueMode: "in-person",
     capacity: 180,
@@ -200,7 +226,7 @@ export const MOCK_EVENTS: EventItem[] = [
     maxTeamSize: 4,
     heroCardConfig: {
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
-      bubbleText: "Nov 15, 2026 • Lab 3",
+      bubbleText: `${formatBubbleDate(PROMPT_HACK_START)} • Auditorium Hall 2`,
       buttonText: "Get Pass Now",
       photoBadge: "Free Entry",
       photoCaption: "SKETCH Official",
@@ -240,8 +266,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "Annual exhibition showcasing kinetic typography and student visual archives.",
     description: "Explore dynamic type experiments, screen-printed posters, and interactive installation pieces.",
     posterUrl: "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800&auto=format&fit=crop&q=80",
-    startDate: "2026-11-05T10:00:00Z",
-    endDate: "2026-11-06T19:00:00Z",
+    startDate: TYPOGRAPHY_EXPO_START,
+    endDate: TYPOGRAPHY_EXPO_END,
     venue: "Main Art Gallery",
     venueMode: "in-person",
     capacity: 500,
@@ -479,7 +505,7 @@ export const MOCK_ROUNDS: Round[] = [
     eventTitle: "Sketch Design Sprint 2026",
     name: "Round 1 — Idea Pitch & Wireframes",
     order: 1,
-    startTime: "2026-10-15T11:00:00Z",
+    startTime: futureIso(21, 11),
     venue: "Hall 1",
     status: "upcoming",
     eligibleCount: 58,
@@ -491,7 +517,7 @@ export const MOCK_ROUNDS: Round[] = [
     eventTitle: "Sketch Design Sprint 2026",
     name: "Round 2 — Prototype Defense & Finals",
     order: 2,
-    startTime: "2026-10-17T14:00:00Z",
+    startTime: futureIso(23, 14),
     venue: "Main Stage Auditorium",
     status: "upcoming",
     eligibleCount: 20,
