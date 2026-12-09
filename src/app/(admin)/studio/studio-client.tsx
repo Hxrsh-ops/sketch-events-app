@@ -550,7 +550,6 @@ export default function StudioClient({
       }));
       setSelectedElementId("el-title");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editorMode]);
 
   // Helper to get current text of an element (handles dynamic vs custom text)
