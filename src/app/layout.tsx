@@ -36,37 +36,18 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INITIALIZER_SCRIPT = `
-  (function() {
-    try {
-      var theme = localStorage.getItem('sketch-theme-v2') || 'light';
-      var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-        document.documentElement.style.colorScheme = 'dark';
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.style.colorScheme = 'light';
-      }
-    } catch(e) {}
-  })();
-`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${manrope.variable} ${inter.variable}`}>
-      <head>
-        <script
-          id="sketch-theme-initializer"
-          dangerouslySetInnerHTML={{
-            __html: THEME_INITIALIZER_SCRIPT,
-          }}
-        />
-      </head>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${manrope.variable} ${inter.variable}`}
+      style={{ colorScheme: "light" }}
+    >
       <body className="font-sans min-h-screen bg-[#FFF9EF] text-[#172033] selection:bg-[#FFD600] selection:text-[#172033] antialiased transition-colors duration-200">
         <PwaRegistrar />
         <ThemeProvider>
