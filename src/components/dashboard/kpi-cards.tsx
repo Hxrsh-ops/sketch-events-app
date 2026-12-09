@@ -47,7 +47,7 @@ export function KpiCard({
       role="region"
       aria-label={`${title}: ${displayValue}`}
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-150 select-none cursor-default border shadow-none",
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl p-3.5 sm:p-5 transition-colors duration-150 select-none cursor-default border shadow-none",
         isFeatured
           ? "border-[#E5C200] bg-[#FFFDF7] text-[#172033] hover:border-[#D4B200]"
           : "border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:border-[#C9C0AC]",
@@ -56,26 +56,26 @@ export function KpiCard({
     >
       <div>
         {/* Top Header: Icon, Label & Status Pill */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             {Icon && (
               <div
                 className={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                  "flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl",
                   ICON_TONE_CLASSES[tone]
                 )}
               >
-                <Icon className="h-[18px] w-[18px] stroke-[2]" />
+                <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[2]" />
               </div>
             )}
-            <span className="text-xs font-bold text-[#5C6475] truncate">
+            <span className="text-[11px] sm:text-xs font-bold text-[#5C6475] truncate">
               {title}
             </span>
           </div>
           {displayBadge && (
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums shrink-0",
+                "hidden sm:inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums shrink-0",
                 isFeatured
                   ? "bg-[#FEF08A] text-[#854D0E]"
                   : !isConnected
@@ -89,12 +89,12 @@ export function KpiCard({
         </div>
 
         {/* Dynamic Statistic */}
-        <div className="mt-3 flex items-baseline gap-1.5">
-          <span className="text-2xl sm:text-[28px] font-black tracking-tight tabular-nums text-[#172033] leading-none">
+        <div className="mt-2.5 sm:mt-3 flex items-baseline gap-1 sm:gap-1.5">
+          <span className="text-xl sm:text-[28px] font-black tracking-tight tabular-nums text-[#172033] leading-none">
             {displayValue}
           </span>
           {capacity !== undefined && isConnected && (
-            <span className="text-xs font-semibold tabular-nums text-[#5C6475]">
+            <span className="text-[11px] sm:text-xs font-semibold tabular-nums text-[#5C6475]">
               / {capacity.toLocaleString()}
             </span>
           )}
@@ -103,8 +103,8 @@ export function KpiCard({
 
       {/* Progress or Contextual Description */}
       {progressPercent !== undefined && isConnected ? (
-        <div className="mt-3.5 space-y-1.5 border-t border-[#E8E1D1] pt-2.5">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
+        <div className="mt-2.5 sm:mt-3.5 space-y-1.5 border-t border-[#E8E1D1] pt-2 sm:pt-2.5">
+          <div className="h-1.5 sm:h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
             <div
               style={{ width: `${progressPercent}%` }}
               className={cn(
@@ -114,17 +114,17 @@ export function KpiCard({
             />
           </div>
           {subtext && (
-            <div className="flex items-center justify-between text-[11px] text-[#5C6475] font-medium">
+            <div className="flex items-center justify-between text-[10.5px] sm:text-[11px] text-[#5C6475] font-medium">
               <span className="truncate">{subtext}</span>
-              <span className="tabular-nums font-bold text-[#172033] ml-2">
+              <span className="tabular-nums font-bold text-[#172033] ml-1.5 sm:ml-2">
                 {progressPercent}%
               </span>
             </div>
           )}
         </div>
       ) : subtext ? (
-        <div className="mt-3 border-t border-[#E8E1D1] pt-2.5">
-          <span className="text-[11px] font-medium text-[#5C6475] line-clamp-1">
+        <div className="mt-2.5 sm:mt-3 border-t border-[#E8E1D1] pt-2 sm:pt-2.5">
+          <span className="text-[10.5px] sm:text-[11px] font-medium text-[#5C6475] line-clamp-1">
             {subtext}
           </span>
         </div>
@@ -169,7 +169,7 @@ export function DashboardKpiRow({
   const certsIssued = metrics?.certificatesIssued ?? (isPreview ? 620 : 0);
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
       {/* 1. Participants */}
       <KpiCard
         title="Participants"
@@ -220,7 +220,7 @@ export function DashboardKpiRow({
         isConnected={isConnected}
       />
 
-      {/* 5. Certificates — spans 2 cols on sm/md/lg 2-col grid so it's never orphaned */}
+      {/* 5. Certificates — spans 2 cols on mobile/tablet 2-col grid so it's never orphaned */}
       <KpiCard
         title="Certificates"
         value={certsIssued.toLocaleString()}
@@ -229,7 +229,7 @@ export function DashboardKpiRow({
         tone="mint"
         badge={isConnected && certsIssued > 0 ? "Issued" : undefined}
         isConnected={isConnected}
-        className="sm:col-span-2 xl:col-span-1"
+        className="col-span-2 xl:col-span-1"
       />
     </div>
   );

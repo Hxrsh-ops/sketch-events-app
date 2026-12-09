@@ -141,11 +141,12 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "flex flex-col h-screen sticky top-0 bg-[#FFFDF7] border-r border-[#E8E1D1] pt-5 pb-3 px-3.5 select-none w-[256px] shrink-0 justify-between overflow-y-auto overflow-x-hidden transition-colors duration-150",
+        "flex flex-col h-full lg:h-screen lg:sticky lg:top-0 bg-[#FFFDF7] border-r border-[#E8E1D1] pt-4 pb-0 px-3.5 select-none w-[256px] shrink-0 overflow-hidden transition-colors duration-150",
         className
       )}
     >
-      <div className="flex flex-col space-y-3.5">
+      {/* Top Fixed Brand + Workspace Switcher + Create Event */}
+      <div className="flex flex-col space-y-2.5 pb-2.5 shrink-0">
         {/* Top Brand Header: Coral 8-Petal Starburst + SketchHUB */}
         <div className="px-1.5 pt-0.5">
           <Link
@@ -153,7 +154,7 @@ export function Sidebar({
             onClick={onNavigate}
             className="flex items-center gap-2.5 group transition-opacity hover:opacity-90"
           >
-            <MemphisBrandStarburst size={32} />
+            <MemphisBrandStarburst size={30} />
             <div className="flex flex-col">
               <span className="font-black text-[18px] text-[#172033] tracking-tight leading-none">
                 SketchHUB
@@ -171,7 +172,7 @@ export function Sidebar({
             href="/events"
             prefetch={true}
             onClick={onNavigate}
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-xs shadow-none hover:border-[#C9C0AC] hover:bg-[#FAF4E6] transition-colors"
+            className="flex items-center justify-between px-3 py-2 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-xs shadow-none hover:border-[#C9C0AC] hover:bg-[#FAF4E6] transition-colors"
           >
             <div className="flex items-center gap-2.5 overflow-hidden pr-2">
               <Layers className="h-4 w-4 stroke-[2] text-[#172033] shrink-0" />
@@ -195,74 +196,74 @@ export function Sidebar({
           <Link href="/events/new" prefetch={true} onClick={onNavigate} className="block">
             <Button
               variant="default"
-              className="w-full h-10 rounded-xl font-bold gap-2 text-[13px] justify-center bg-[#FFD600] text-[#172033] hover:bg-[#F2CB00] active:bg-[#E5C000] border border-[#E5C200] shadow-none active:scale-[0.99] transition-all duration-150 px-4"
+              className="w-full h-9 rounded-xl font-bold gap-2 text-[13px] justify-center bg-[#FFD600] text-[#172033] hover:bg-[#F2CB00] active:bg-[#E5C000] border border-[#E5C200] shadow-none active:scale-[0.99] transition-all duration-150 px-4"
             >
               <Plus className="h-4 w-4 stroke-[2.5] text-[#172033] shrink-0" />
               <span>Create Event</span>
             </Button>
           </Link>
         </div>
-
-        {/* Navigation Core Modules */}
-        <div className="flex flex-col space-y-1 pt-1.5">
-          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#5C6475]">
-            Platform Modules
-          </div>
-          <nav className="flex flex-col space-y-0.5">
-            {CORE_MODULES.filter((item) => isItemVisible(item.href)).map((item) => {
-              const active = isItemActive(item.href);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch={true}
-                  onClick={onNavigate}
-                  className={cn(
-                    "group flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30",
-                    active
-                      ? "bg-[#FFD600] text-[#172033] font-bold shadow-none"
-                      : "text-[#172033]/85 font-medium hover:text-[#172033] hover:bg-[#F4EDE0]"
-                  )}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon
-                      className={cn(
-                        "w-4 h-4 shrink-0 transition-colors stroke-[2]",
-                        active
-                          ? "text-[#172033]"
-                          : "text-[#5C6475] group-hover:text-[#172033]"
-                      )}
-                    />
-                    <span>{item.label}</span>
-                  </div>
-                  {(() => {
-                    const badge = item.badge ?? getBadgeForItem(item.href);
-                    if (badge === undefined || badge === null) return null;
-                    return (
-                      <span
-                        data-testid={`sidebar-badge-${item.label.toLowerCase()}`}
-                        title={isPreview ? "Preview event count" : "Authoritative event count"}
-                        className={cn(
-                          "text-[11px] min-w-[22px] text-center px-1.5 py-0.5 rounded-full font-bold tabular-nums",
-                          active
-                            ? "bg-[#172033]/15 text-[#172033]"
-                            : "bg-[#EFE8D8] text-[#172033]"
-                        )}
-                      >
-                        {badge}
-                      </span>
-                    );
-                  })()}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
       </div>
 
-      {/* Bottom Memphis Brand Footer (SRM RMP SKETCH CLUB) */}
-      <SidebarMemphisFooter />
+      {/* Scrollable Middle Navigation Core Modules */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col space-y-1 pt-1 pb-2">
+        <div className="px-3 pb-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#5C6475] shrink-0">
+          Platform Modules
+        </div>
+        <nav className="flex flex-col space-y-0.5">
+          {CORE_MODULES.filter((item) => isItemVisible(item.href)).map((item) => {
+            const active = isItemActive(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch={true}
+                onClick={onNavigate}
+                className={cn(
+                  "group flex items-center justify-between px-3 py-1.5 rounded-xl text-[13px] transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30",
+                  active
+                    ? "bg-[#FFD600] text-[#172033] font-bold shadow-none"
+                    : "text-[#172033]/85 font-medium hover:text-[#172033] hover:bg-[#F4EDE0]"
+                )}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={cn(
+                      "w-4 h-4 shrink-0 transition-colors stroke-[2]",
+                      active
+                        ? "text-[#172033]"
+                        : "text-[#5C6475] group-hover:text-[#172033]"
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </div>
+                {(() => {
+                  const badge = item.badge ?? getBadgeForItem(item.href);
+                  if (badge === undefined || badge === null) return null;
+                  return (
+                    <span
+                      data-testid={`sidebar-badge-${item.label.toLowerCase()}`}
+                      title={isPreview ? "Preview event count" : "Authoritative event count"}
+                      className={cn(
+                        "text-[11px] min-w-[22px] text-center px-1.5 py-0.5 rounded-full font-bold tabular-nums shrink-0",
+                        active
+                          ? "bg-[#172033]/15 text-[#172033]"
+                          : "bg-[#EFE8D8] text-[#172033]"
+                      )}
+                    >
+                      {badge}
+                    </span>
+                  );
+                })()}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Bottom Memphis Brand Footer (SRM RMP SKETCH CLUB) — Pinned, never cut off */}
+      <SidebarMemphisFooter className="shrink-0" />
     </aside>
   );
 }

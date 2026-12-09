@@ -96,33 +96,33 @@ export function MemphisHeroBanner({
       )}
     >
       {/* Zero-Collision 3-Zone Flex Layout: Left Title/Sub | Middle Geometric Art | Right Actions */}
-      <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between px-5 py-5 sm:px-7 sm:py-6 lg:px-8">
+      <div className="relative z-10 flex flex-col gap-3.5 sm:gap-4 md:flex-row md:items-center md:justify-between px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
         {/* Left Zone */}
-        <div className="min-w-0 flex-1 max-w-2xl space-y-1.5">
+        <div className="min-w-0 flex-1 max-w-2xl space-y-1 sm:space-y-1.5">
           {kicker && (
             <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#172033]/80">
               {kicker}
             </span>
           )}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {icon && (
               <span className="inline-flex items-center justify-center text-[#172033] shrink-0">
                 {icon}
               </span>
             )}
-            <h1 className="text-[28px] sm:text-[34px] lg:text-[38px] font-black tracking-tight text-[#172033] leading-[1.08]">
+            <h1 className="text-[24px] sm:text-[32px] lg:text-[38px] font-black tracking-tight text-[#172033] leading-[1.08]">
               {title}
             </h1>
             {showAccentDash && (
               <span
-                className="h-[5px] w-10 rounded-full bg-[#F04438] shrink-0 self-end mb-1.5"
+                className="h-[4px] sm:h-[5px] w-8 sm:w-10 rounded-full bg-[#F04438] shrink-0 self-end mb-1 sm:mb-1.5"
                 aria-hidden="true"
               />
             )}
             {badge && <div className="shrink-0">{badge}</div>}
           </div>
           {description && (
-            <p className="text-[13px] sm:text-[14px] font-medium text-[#172033]/85 leading-snug pt-0.5">
+            <p className="text-[12.5px] sm:text-[14px] font-medium text-[#172033]/85 leading-snug pt-0.5">
               {description}
             </p>
           )}
@@ -366,32 +366,32 @@ export function KpiMetricCard({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-5 shadow-none transition-colors hover:border-[#C9C0AC]",
+        "relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-3.5 sm:p-5 shadow-none transition-colors hover:border-[#C9C0AC]",
         className
       )}
     >
-      {corner && <MemphisCornerAccent variant={corner} />}
-      <div className="relative z-10 flex items-center gap-4">
+      {corner && <MemphisCornerAccent variant={corner} className="h-9 w-9 sm:h-11 sm:w-11" />}
+      <div className="relative z-10 flex items-center gap-3 sm:gap-4">
         <div
           className={cn(
-            "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl",
+            "flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl",
             PASTEL_STYLES[tone]
           )}
         >
-          <Icon className="h-5 w-5 stroke-[2]" />
+          <Icon className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2]" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#5C6475] truncate">{label}</span>
+            <span className="text-[11px] sm:text-xs font-semibold text-[#5C6475] truncate">{label}</span>
           </div>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-[28px] font-black tracking-tight text-[#172033] tabular-nums leading-tight">
+          <div className="mt-0.5 flex items-baseline gap-1.5 sm:gap-2">
+            <span className="text-xl sm:text-[28px] font-black tracking-tight text-[#172033] tabular-nums leading-tight">
               {value}
             </span>
             {trend && (
               <span
                 className={cn(
-                  "text-xs font-bold tabular-nums",
+                  "text-[11px] sm:text-xs font-bold tabular-nums",
                   trendPositive ? "text-[#22A06B]" : "text-[#F04438]"
                 )}
               >
@@ -400,7 +400,7 @@ export function KpiMetricCard({
             )}
           </div>
           {subtitle && (
-            <span className="mt-0.5 block text-[11px] font-medium text-[#5C6475] truncate">
+            <span className="mt-0.5 block text-[10.5px] sm:text-[11px] font-medium text-[#5C6475] truncate">
               {subtitle}
             </span>
           )}
@@ -408,7 +408,7 @@ export function KpiMetricCard({
       </div>
 
       {typeof progressPercent === "number" && (
-        <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
+        <div className="mt-3 sm:mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EFE9DA]">
           <div
             className="h-full rounded-full bg-[#22A06B] transition-all duration-500"
             style={{ width: `${Math.max(0, Math.min(100, progressPercent))}%` }}
@@ -421,14 +421,14 @@ export function KpiMetricCard({
 
 export function SidebarMemphisFooter({ className }: { className?: string }) {
   return (
-    <div className={cn("relative overflow-hidden pt-4 mt-3 -mx-3.5 -mb-3", className)}>
-      <div className="relative flex items-end justify-between pl-0 pr-4 pt-2 pb-0">
+    <div className={cn("relative shrink-0 overflow-hidden border-t border-[#E8E1D1]/70 bg-[#FFFDF7] pt-2 -mx-3.5", className)}>
+      <div className="relative flex items-end justify-between pl-0 pr-4 pt-1 pb-0">
         {/* Bottom-left Memphis geometric cluster bleeding cleanly into the corner */}
         <svg
           aria-hidden="true"
           viewBox="0 0 116 92"
           fill="none"
-          className="h-[84px] w-[108px] shrink-0 select-none block"
+          className="h-[72px] w-[94px] shrink-0 select-none block"
         >
           {/* Coral quarter-circle top-left */}
           <path d="M 0 0 L 48 0 A 48 48 0 0 1 0 48 Z" fill="#F04438" />
@@ -450,7 +450,7 @@ export function SidebarMemphisFooter({ className }: { className?: string }) {
           )}
         </svg>
 
-        <div className="text-left pb-4 pl-1">
+        <div className="text-left pb-3 pl-1 shrink-0">
           <span className="block text-[11px] font-black tracking-[0.04em] uppercase text-[#172033] leading-tight">
             SRM RMP
           </span>

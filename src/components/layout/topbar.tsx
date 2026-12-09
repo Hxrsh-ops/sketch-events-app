@@ -101,24 +101,24 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[#FFFDF7]/95 backdrop-blur-sm px-5 sm:px-6 lg:px-8 border-b border-[#E8E1D1] transition-colors duration-150">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 bg-[#FFFDF7]/95 backdrop-blur-sm px-3 sm:px-6 lg:px-8 border-b border-[#E8E1D1] transition-colors duration-150">
       {/* Mobile Drawer Trigger & Brand */}
-      <div className="flex items-center gap-3 lg:hidden">
+      <div className="flex items-center gap-2.5 lg:hidden min-w-0">
         <Button
           variant="outline"
           size="icon-sm"
           onClick={onOpenMobileMenu}
-          className="rounded-xl border-[#DDD6C5] bg-[#FFFDF7] h-10 w-10 text-[#172033] hover:bg-[#F7F1E3] shadow-none"
+          className="rounded-xl border-[#DDD6C5] bg-[#FFFDF7] min-h-[40px] min-w-[40px] h-10 w-10 shrink-0 text-[#172033] hover:bg-[#F7F1E3] shadow-none"
           aria-label="Open mobile menu"
         >
           <Menu className="h-4 w-4 stroke-[2]" />
         </Button>
-        <div className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-2 min-w-0">
           <MemphisBrandStarburst size={24} />
-          <span className="font-black text-[15px] tracking-tight text-[#172033]">
+          <span className="font-black text-[15px] tracking-tight text-[#172033] truncate">
             SketchHUB
           </span>
-        </div>
+        </Link>
       </div>
 
       {/* Global Search / Command Bar */}
@@ -141,32 +141,32 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
       </div>
 
       {/* Right Utilities: Settings, Communications, Notifications & Profile */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         {/* Mobile Search Button */}
         <button
           type="button"
           onClick={() => setIsSearchOpen(true)}
-          className="sm:hidden flex h-10 w-10 items-center justify-center rounded-full border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#F7F1E3]"
+          className="sm:hidden flex min-h-[40px] min-w-[40px] h-10 w-10 items-center justify-center rounded-full border border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] hover:bg-[#F7F1E3]"
           title="Search"
           aria-label="Search"
         >
           <Search className="h-4 w-4 stroke-[2]" />
         </button>
 
-        {/* Quick Settings */}
+        {/* Quick Settings (Desktop/Tablet — accessible in mobile drawer on <sm) */}
         <Link
           href="/settings"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
+          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
           title="Settings"
           aria-label="Settings"
         >
           <Settings className="h-[19px] w-[19px] stroke-[2]" />
         </Link>
 
-        {/* Communications Outbox */}
+        {/* Communications Outbox (Desktop/Tablet — accessible in mobile drawer on <sm) */}
         <Link
           href="/communications"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
+          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
           title="Communications Outbox"
           aria-label="Communications Outbox"
         >
@@ -174,7 +174,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         </Link>
 
         {/* Notifications Trigger */}
-        <div className="relative" ref={notificationsRef}>
+        <div className="relative hidden sm:block" ref={notificationsRef}>
           <button
             type="button"
             className="relative flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
@@ -196,7 +196,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
             <div
               role="region"
               aria-label="Operational Alerts"
-              className="absolute right-0 mt-2.5 w-[21rem] rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 shadow-lg z-50"
+              className="absolute right-0 mt-2.5 w-[calc(100vw-1.5rem)] max-w-[21rem] rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 shadow-lg z-50"
             >
               <div className="flex items-center justify-between pb-3 border-b border-[#E8E1D1]">
                 <span className="text-xs font-bold text-[#172033]">Operational Alerts</span>
@@ -228,7 +228,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         </div>
 
         {/* Vertical Hairline Divider */}
-        <div className="h-6 w-px bg-[#E8E1D1] mx-1.5" aria-hidden="true" />
+        <div className="hidden sm:block h-6 w-px bg-[#E8E1D1] mx-1.5" aria-hidden="true" />
 
         {/* User Profile & Dropdown Menu */}
         <div className="relative" ref={profileRef}>
@@ -241,7 +241,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
             aria-expanded={showProfileMenu}
             aria-haspopup="menu"
             aria-label="Account menu"
-            className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-[#FFF9EF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
+            className="flex items-center gap-2 rounded-full py-1 pl-1 pr-1 sm:pr-2 hover:bg-[#FFF9EF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
           >
             <Avatar className="h-9 w-9 rounded-full bg-[#172033] text-white">
               <AvatarFallback className="bg-[#172033] text-white text-xs font-bold">
@@ -258,7 +258,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
             </div>
             <ChevronDown
               className={cn(
-                "h-4 w-4 stroke-[2] text-[#5C6475] transition-transform duration-150",
+                "hidden sm:block h-4 w-4 stroke-[2] text-[#5C6475] transition-transform duration-150",
                 showProfileMenu && "rotate-180 text-[#172033]"
               )}
             />

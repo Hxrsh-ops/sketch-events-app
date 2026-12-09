@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useCallback } from "react";
 
 export type Theme = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
@@ -15,92 +15,37 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const STORAGE_KEY = "sketch-theme-v2";
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
+function enforceLightThemeOnDom() {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.classList.remove("dark");
+  root.style.colorScheme = "light";
+  try {
+    localStorage.setItem(STORAGE_KEY, "light");
+  } catch {
+    // Storage unavailable in private mode
+  }
+}
 
-  // Initialize theme from localStorage on client mount
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  // Permanently lock to Memphis Light Theme on mount, overriding any stored
+  // "dark" or "system" preference so dark UI can never activate on any device.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-      if (stored === "dark" || stored === "light" || stored === "system") {
-        setThemeState(stored);
-      } else {
-        // Default to light as specified in design system
-        setThemeState("light");
-      }
-    } catch {
-      setThemeState("light");
-    }
-    setMounted(true);
+    enforceLightThemeOnDom();
   }, []);
 
-  // Compute resolved theme
-  const resolvedTheme = useMemo<ResolvedTheme>(() => {
-    if (!mounted) {
-      // Return light during SSR / before mount for deterministic initial hydration
-      return "light";
-    }
-    if (theme === "system") {
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    }
-    return theme;
-  }, [theme, mounted]);
+  const setTheme = useCallback((_newTheme: Theme) => {
+    // No-op: Memphis Light Theme is permanently locked.
+    enforceLightThemeOnDom();
+  }, []);
 
-  // Synchronize DOM class and localStorage
-  useEffect(() => {
-    if (!mounted) return;
-
-    const root = document.documentElement;
-    const isDark = resolvedTheme === "dark";
-
-    if (isDark) {
-      root.classList.add("dark");
-      root.style.colorScheme = "dark";
-    } else {
-      root.classList.remove("dark");
-      root.style.colorScheme = "light";
-    }
-
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // Storage unavailable in private mode
-    }
-  }, [theme, resolvedTheme, mounted]);
-
-  // Listen to OS system theme changes when theme is "system"
-  useEffect(() => {
-    if (!mounted || theme !== "system") return;
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = () => {
-      const isDark = mediaQuery.matches;
-      const root = document.documentElement;
-      if (isDark) {
-        root.classList.add("dark");
-        root.style.colorScheme = "dark";
-      } else {
-        root.classList.remove("dark");
-        root.style.colorScheme = "light";
-      }
-    };
-
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, [theme, mounted]);
-
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-  };
-
-  const contextValue = useMemo(
+  const contextValue = useMemo<ThemeContextType>(
     () => ({
-      theme,
-      resolvedTheme,
+      theme: "light",
+      resolvedTheme: "light",
       setTheme,
     }),
-    [theme, resolvedTheme]
+    [setTheme]
   );
 
   return <ThemeContext.Provider value={contextValue}>{children}</ThemeContext.Provider>;

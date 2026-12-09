@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DashboardKpiRow, DashboardKpiMetrics } from "@/components/dashboard/kpi-cards";
 import { ActiveEventsOverview } from "@/components/dashboard/active-events-overview";
 import { UpcomingOperations } from "@/components/dashboard/upcoming-operations";
-import { OrganizerActivity } from "@/components/dashboard/organizer-activity";
+import { OperationsPulse } from "@/components/dashboard/operations-pulse";
 import { DeskGatewayCard } from "@/components/dashboard/desk-gateway-card";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { SketchRepository } from "@/lib/supabase/repository";
@@ -17,20 +17,25 @@ export default async function AdminDashboardPage() {
   let metrics: DashboardKpiMetrics | undefined = undefined;
   let events: any[] = [];
   let participants: any[] = [];
-  let admins: any[] = [];
   let eventBreakdown: string | null = null;
+  let pulseData = {
+    activeEventsCount: 0,
+    draftEventsCount: 0,
+    totalRegistrations: 0,
+    checkedInCount: 0,
+    checkInRate: 0,
+    certificatesIssued: 0,
+  };
 
   try {
-    const [fetchedEvents, fetchedParticipants, certs, fetchedAdmins] = await Promise.all([
+    const [fetchedEvents, fetchedParticipants, certs] = await Promise.all([
       SketchRepository.listEvents(),
       SketchRepository.listParticipants(),
       SketchRepository.listCertificates(),
-      SketchRepository.listAdminProfiles(),
     ]);
 
     events = fetchedEvents;
     participants = fetchedParticipants;
-    admins = fetchedAdmins;
 
     const activeParticipants = participants.filter((p) => p.status !== "cancelled");
     const totalRegistrations =
@@ -59,6 +64,15 @@ export default async function AdminDashboardPage() {
       isConnected: true,
     };
 
+    pulseData = {
+      activeEventsCount,
+      draftEventsCount,
+      totalRegistrations,
+      checkedInCount,
+      checkInRate: checkInConversion,
+      certificatesIssued,
+    };
+
     eventBreakdown = `${activeEventsCount} published/live · ${draftEventsCount} draft · ${completedEventsCount} completed`;
   } catch (err) {
     console.warn("[AdminDashboardPage] Metrics calculation fallback:", err);
@@ -69,8 +83,7 @@ export default async function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-8 max-w-[1440px] mx-auto text-[#172033]">
-      <span className="sr-only">SKETCHHUB WORKSPACE / OVERVIEW — Overview</span>
+    <div className="flex flex-col gap-5 sm:gap-6 pb-8 max-w-[1440px] mx-auto text-[#172033]">
       <MemphisHeroBanner
         title="Good things happen here."
         description={
@@ -101,8 +114,9 @@ export default async function AdminDashboardPage() {
           </Link>
         }
       />
+      <span className="sr-only">SKETCHHUB WORKSPACE / OVERVIEW — Overview</span>
 
-      {/* Row 1: Five Flat Memphis KPI Cards (Balanced Responsive Grid) */}
+      {/* Row 1: Five Flat Memphis KPI Cards (Compact 2-Col on Mobile, 5-Col on XL) */}
       <DashboardKpiRow metrics={metrics} isPreview={isPreview} />
 
       {/* Row 2: Two-column Main Dashboard Content */}
@@ -112,10 +126,18 @@ export default async function AdminDashboardPage() {
           <ActiveEventsOverview events={events} isPreview={isPreview} />
         </div>
 
-        {/* Right Column (5 cols): Quick Actions, Recent Activity & Operations */}
+        {/* Right Column (5 cols): Quick Actions, Operations Pulse & Dispatch */}
         <div className="lg:col-span-5 flex flex-col space-y-5">
           <QuickActions />
-          <OrganizerActivity admins={admins} events={events} isPreview={isPreview} />
+          <OperationsPulse
+            activeEventsCount={pulseData.activeEventsCount}
+            draftEventsCount={pulseData.draftEventsCount}
+            totalRegistrations={pulseData.totalRegistrations}
+            checkedInCount={pulseData.checkedInCount}
+            checkInRate={pulseData.checkInRate}
+            certificatesIssued={pulseData.certificatesIssued}
+            isConnected={isConnected}
+          />
           <UpcomingOperations events={events} isPreview={isPreview} />
           <DeskGatewayCard />
         </div>

@@ -53,6 +53,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     /* Petal Pop x Memphis — Locked SketchHUB Theme Tokens */
     --background: #FFF9EF;
     --foreground: #172033;
@@ -175,13 +176,15 @@
 /* Full-bleed edge-to-edge hero banner inside admin shell */
 .admin-shell-canvas {
   container-type: inline-size;
+  overflow-x: clip;
 }
 
 .admin-shell-canvas .memphis-hero-bleed {
   width: 100cqw;
+  max-width: none;
   margin-left: calc(50% - 50cqw);
   margin-right: calc(50% - 50cqw);
-  margin-top: -1.5rem;
+  margin-top: -1.5rem !important;
 }
 
 /* Flat Petal Pop x Memphis Card Standards (Zero SaaS drop shadows in Light Theme) */
