@@ -5,7 +5,7 @@ export interface EventCoverPreset {
 }
 
 /**
- * All 14 high-resolution Memphis event cover presets stored in public/images/events/.
+ * All 13 high-resolution Memphis event cover presets stored in public/images/events/.
  */
 export const MEMPHIS_COVER_PRESETS: EventCoverPreset[] = [
   { id: "demo-1", label: "Sunburst Studio", url: "/images/events/event-demo-1.jpg" },
@@ -21,7 +21,6 @@ export const MEMPHIS_COVER_PRESETS: EventCoverPreset[] = [
   { id: "cover-11", label: "Pixel Arch 11", url: "/images/events/event-cover-11.jpg" },
   { id: "cover-12", label: "Campus Jam 12", url: "/images/events/event-cover-12.jpg" },
   { id: "cover-13", label: "Creator Deck 13", url: "/images/events/event-cover-13.jpg" },
-  { id: "cover-14", label: "Design Expo 14", url: "/images/events/event-cover-14.jpg" },
 ];
 
 export const MEMPHIS_FALLBACK_THUMBNAILS: string[] = MEMPHIS_COVER_PRESETS.map((p) => p.url);
@@ -134,7 +133,7 @@ export interface EventThumbnailSource {
  *    (non-empty and not a broken Google wrapper), ALWAYS return that normalized image.
  * 2. Otherwise, map the 6 canonical demo titles to their iconic covers.
  * 3. Otherwise, deterministically hash `event.id || event.slug || event.title` into the
- *    14-cover `MEMPHIS_FALLBACK_THUMBNAILS` pool.
+ *    13-cover `MEMPHIS_FALLBACK_THUMBNAILS` pool.
  */
 export function resolveEventThumbnail(event: EventThumbnailSource): string {
   const candidates = [event.directoryImage, event.posterUrl, event.heroImage];
