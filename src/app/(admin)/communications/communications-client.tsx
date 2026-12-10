@@ -22,7 +22,7 @@ import {
   CheckSquare,
 } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
 import { SlideOver } from "@/components/ui/slide-over";
@@ -595,11 +595,15 @@ export default function CommunicationsClient({
           <p className="text-xs text-[#5C6475] max-w-md mx-auto">
             Broadcasting communications requires at least one active event to target recipients.
           </p>
-          <Link href="/events/new">
-            <Button variant="default" size="sm" className="rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold mt-2 gap-1.5 shadow-none">
-              <Plus className="h-3.5 w-3.5" />
-              <span>Create Event</span>
-            </Button>
+          <Link
+            href="/events/new"
+            className={cn(
+              buttonVariants({ variant: "default", size: "sm" }),
+              "rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] text-xs font-bold mt-2 gap-1.5 shadow-none"
+            )}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create Event</span>
           </Link>
         </div>
       )}

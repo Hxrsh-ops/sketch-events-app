@@ -17,6 +17,49 @@ const flexibleIsoDate = (label: string) =>
     })
     .transform((val) => new Date(val).toISOString());
 
+const safeHeroUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "URL is too long")
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith("/") && !val.startsWith("//")) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL must be an http(s) URL or relative path starting with /" }
+  );
+
+export const HeroCardConfigSchema = z
+  .object({
+    kicker: z.string().trim().max(80).optional(),
+    bubbleText: z.string().trim().max(120).optional(),
+    buttonText: z.string().trim().max(60).optional(),
+    photoBadge: z.string().trim().max(80).optional(),
+    photoCaption: z.string().trim().max(160).optional(),
+    polaroidUrl: safeHeroUrlSchema.optional(),
+    bgColor: z.string().trim().max(64).optional(),
+    bgImageUrl: safeHeroUrlSchema.optional(),
+    showMascot: z.boolean().optional(),
+    customBadges: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
+    theme: z.string().trim().max(64).optional(),
+    accentColor: z.string().trim().max(64).optional(),
+  })
+  .strict();
+
+export const CreateEventRoundSchema = z.object({
+  name: z.string().trim().min(1, "Stage name is required").max(120, "Stage name cannot exceed 120 characters"),
+  venue: z.string().trim().max(160).optional(),
+  advancementCriteria: z.string().trim().max(240).optional(),
+  order: z.number().int().positive().optional(),
+  status: z.enum(["upcoming", "in_progress", "completed"]).default("upcoming"),
+});
+
 export const CreateEventSchema = z
   .object({
     title: z.string().trim().min(2, "Title must be at least 2 characters").max(120, "Title cannot exceed 120 characters"),
@@ -40,11 +83,12 @@ export const CreateEventSchema = z
     minTeamSize: z.number().int().positive().optional().nullable(),
     maxTeamSize: z.number().int().positive().optional().nullable(),
     hasRounds: z.boolean().default(false),
+    rounds: z.array(CreateEventRoundSchema).max(20).optional(),
     featured: z.boolean().default(false),
     contactEmail: z.string().email("Contact email must be valid").optional().nullable().or(z.literal("")),
     contactPhone: z.string().optional().nullable(),
     communityLink: z.string().optional().nullable().or(z.literal("")),
-    heroCardConfig: z.record(z.string(), z.unknown()).optional().nullable(),
+    heroCardConfig: HeroCardConfigSchema.optional().nullable(),
     registrationForm: z.record(z.string(), z.unknown()).optional(),
   })
   .refine(
@@ -66,6 +110,18 @@ export const CreateEventSchema = z
     {
       message: "Maximum team size cannot be less than minimum team size",
       path: ["maxTeamSize"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.hasRounds && data.rounds !== undefined) {
+        return data.rounds.length > 0;
+      }
+      return true;
+    },
+    {
+      message: "At least one round or stage must be configured when multi-round evaluation is enabled",
+      path: ["rounds"],
     }
   );
 
@@ -95,8 +151,8 @@ export const UpdateEventSchema = z
     featured: z.boolean().optional(),
     contactEmail: z.string().email("Contact email must be valid").optional().nullable().or(z.literal("")),
     contactPhone: z.string().optional().nullable(),
-    communityLink: z.string().optional().nullable().or(z.literal("")),
-    heroCardConfig: z.record(z.string(), z.unknown()).optional().nullable(),
+    communityLink: z.string().url().optional().nullable().or(z.literal("")),
+    heroCardConfig: HeroCardConfigSchema.optional().nullable(),
     registrationForm: z.record(z.string(), z.unknown()).optional(),
   })
   .refine(

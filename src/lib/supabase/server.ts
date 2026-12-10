@@ -5,10 +5,18 @@ import { Database } from "@/types/database";
 import { getAppEnv } from "@/lib/env";
 import { getServerEnv } from "@/lib/env.server";
 
+export type BufferedCookie = {
+  name: string;
+  value: string;
+  options?: Record<string, unknown>;
+};
+
 /**
  * Standard server client scoped to current user session (RLS enforced)
  */
-export async function createClient() {
+export async function createClient(options?: {
+  onSetCookies?: (cookies: BufferedCookie[]) => void;
+}) {
   const env = getAppEnv();
 
   if (env.mode === "preview" || !env.supabaseUrl || !env.supabaseAnonKey) {
@@ -31,6 +39,7 @@ export async function createClient() {
         return cookieStore.getAll();
       },
       setAll(cookiesToSet: Array<{ name: string; value: string; options?: Record<string, unknown> }>) {
+        options?.onSetCookies?.(cookiesToSet);
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
             cookieStore.set(name, value, options as any)

@@ -34,7 +34,8 @@ import {
   ScanLine,
 } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/custom-select";
@@ -59,6 +60,7 @@ import { MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-data";
 import { Participant, EventItem } from "@/types";
 import { toggleAttendanceAction } from "@/app/actions/participant-actions";
 import { verifyRotatingQrAction, getLiveTicketAction } from "@/app/actions/ticket-actions";
+import { isPreviewMode } from "@/lib/env";
 
 interface ScanOutcome {
   status: "idle" | "accepted" | "already_checked_in" | "not_found";
@@ -118,6 +120,7 @@ export default function AttendanceClient({
   initialError = null,
   isPreview,
 }: AttendanceClientProps) {
+  const allowSimulation = Boolean(isPreview) && isPreviewMode();
   const [events, setEvents] = useState<EventItem[]>(
     initialEvents.length > 0 ? initialEvents : (isPreview ? MOCK_EVENTS : [])
   );
@@ -334,6 +337,9 @@ export default function AttendanceClient({
   ) => {
     const trimmedCode = code.trim();
     if (!trimmedCode || isVerifyingRef.current) return;
+    if (method === "simulation" && !allowSimulation) {
+      return;
+    }
 
     if (
       method === "camera" &&
@@ -823,11 +829,15 @@ export default function AttendanceClient({
           <p className="text-xs text-[#5C6475] max-w-md mx-auto">
             Attendance check-in requires at least one active event. Create an event to begin check-in operations.
           </p>
-          <Link href="/events/new">
-            <Button variant="charcoal" size="sm" className="rounded-full text-xs font-semibold mt-2 gap-1.5 bg-[#172033] text-[#FFFDF7]">
-              <Plus className="h-3.5 w-3.5" />
-              <span>Create Event</span>
-            </Button>
+          <Link
+            href="/events/new"
+            className={cn(
+              buttonVariants({ variant: "charcoal", size: "sm" }),
+              "rounded-full text-xs font-semibold mt-2 gap-1.5 bg-[#172033] text-[#FFFDF7]"
+            )}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create Event</span>
           </Link>
         </MemphisCard>
       )}
@@ -1185,37 +1195,39 @@ export default function AttendanceClient({
               </button>
             </div>
 
-            {/* Quick Test Simulation Pass Scans */}
-            <div className="mt-4 pt-4 border-t border-[#E8E1D1]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C6475] flex items-center gap-1">
-                  <Sparkles className="h-3 w-3 text-[#172033]" />
-                  Simulate QR Pass Scan (Testing Action)
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {eventParticipants.slice(0, 3).map((p) => (
+            {/* Quick Test Simulation Pass Scans (Preview Mode Only) */}
+            {allowSimulation && (
+              <div className="mt-4 pt-4 border-t border-[#E8E1D1]">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C6475] flex items-center gap-1">
+                    <Sparkles className="h-3 w-3 text-[#172033]" />
+                    Simulate QR Pass Scan (Testing Action)
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {eventParticipants.slice(0, 3).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleCodeDetected(p.registrationId, "simulation")}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#DDD6C5] bg-[#FFFBF2] px-3 py-1 text-xs font-semibold text-[#172033] hover:bg-[#FAF4E6] transition-colors"
+                    >
+                      <span>{p.name.split(" ")[0]}</span>
+                      <span className="font-mono text-[10px] text-[#5C6475]">
+                        ({p.registrationId.replace("REG-2026-", "")})
+                      </span>
+                    </button>
+                  ))}
                   <button
-                    key={p.id}
                     type="button"
-                    onClick={() => handleCodeDetected(p.registrationId, "simulation")}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#DDD6C5] bg-[#FFFBF2] px-3 py-1 text-xs font-semibold text-[#172033] hover:bg-[#FAF4E6] transition-colors"
+                    onClick={() => handleCodeDetected("REG-INVALID-9999", "simulation")}
+                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#C9C0AC] bg-[#FFFDF7] px-3 py-1 text-xs font-medium text-[#5C6475] hover:bg-[#FAF4E6] transition-colors"
                   >
-                    <span>{p.name.split(" ")[0]}</span>
-                    <span className="font-mono text-[10px] text-[#5C6475]">
-                      ({p.registrationId.replace("REG-2026-", "")})
-                    </span>
+                    <span>Test Invalid Ticket</span>
                   </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => handleCodeDetected("REG-INVALID-9999", "simulation")}
-                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#C9C0AC] bg-[#FFFDF7] px-3 py-1 text-xs font-medium text-[#5C6475] hover:bg-[#FAF4E6] transition-colors"
-                >
-                  <span>Test Invalid Ticket</span>
-                </button>
+                </div>
               </div>
-            </div>
+            )}
           </MemphisCard>
 
           {/* Real-time Verification Outcome Card */}

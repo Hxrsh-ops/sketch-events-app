@@ -1,5 +1,44 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, RGB } from "pdf-lib";
 import QRCode from "qrcode";
+import type { TicketDesignData } from "@/lib/validations/ticket-schemas";
+import {
+  DEFAULT_CERTIFICATE_DESIGN,
+  type CertificateDesignData,
+} from "@/types/certificate-template";
+
+function hexToPdfRgb(hex: string | undefined, fallback: RGB): RGB {
+  if (!hex) return fallback;
+  const clean = hex.trim().replace(/^#/, "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean.slice(0, 6);
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return fallback;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  return rgb(r, g, b);
+}
+
+function isDarkPdfColor(hex?: string): boolean {
+  if (!hex) return false;
+  const clean = hex.trim().replace(/^#/, "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean.slice(0, 6);
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 <= 0.55;
+}
 
 function sanitizePdfText(input: string, maxLen = 120): string {
   // Standard Helvetica/Courier support WinAnsi (ASCII + basic Latin-1); replace unsupported glyphs safely
@@ -30,6 +69,7 @@ export async function generateTicketPassPdf(params: {
   teamName?: string | null;
   badgeText?: string;
   qrPayload: string;
+  design?: TicketDesignData;
 }): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([600, 285]);
@@ -37,14 +77,34 @@ export async function generateTicketPassPdf(params: {
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const mono = await pdf.embedFont(StandardFonts.CourierBold);
 
-  const ink = rgb(0.07, 0.08, 0.09);
-  const muted = rgb(0.38, 0.41, 0.46);
-  const border = rgb(0.86, 0.88, 0.90);
-  const surface = rgb(0.97, 0.975, 0.98);
+  const design = params.design;
   const white = rgb(1, 1, 1);
+  const cardBg = design?.theme?.background
+    ? hexToPdfRgb(design.theme.background, white)
+    : white;
+  const darkBg = isDarkPdfColor(design?.theme?.background);
+  const ink = design?.theme?.textColor
+    ? hexToPdfRgb(design.theme.textColor, darkBg ? white : rgb(0.07, 0.08, 0.09))
+    : darkBg
+      ? white
+      : rgb(0.07, 0.08, 0.09);
+  const muted = design?.theme?.secondaryTextColor
+    ? hexToPdfRgb(design.theme.secondaryTextColor, rgb(0.38, 0.41, 0.46))
+    : rgb(0.38, 0.41, 0.46);
+  const border = design?.theme?.borderColor
+    ? hexToPdfRgb(design.theme.borderColor, rgb(0.86, 0.88, 0.90))
+    : rgb(0.86, 0.88, 0.90);
+  const accent = design?.theme?.accent
+    ? hexToPdfRgb(design.theme.accent, ink)
+    : ink;
+  const surface = design?.theme?.surface
+    ? hexToPdfRgb(design.theme.surface, rgb(0.97, 0.975, 0.98))
+    : rgb(0.97, 0.975, 0.98);
+  const stubInk = isDarkPdfColor(design?.theme?.surface) ? white : rgb(0.07, 0.08, 0.09);
+  const stubMuted = isDarkPdfColor(design?.theme?.surface) ? rgb(0.75, 0.78, 0.82) : rgb(0.38, 0.41, 0.46);
 
   // Outer card background & border
-  page.drawRectangle({ x: 0, y: 0, width: 600, height: 285, color: white });
+  page.drawRectangle({ x: 0, y: 0, width: 600, height: 285, color: cardBg });
   page.drawRectangle({
     x: 10,
     y: 10,
@@ -52,8 +112,10 @@ export async function generateTicketPassPdf(params: {
     height: 265,
     borderColor: border,
     borderWidth: 1.5,
-    color: white,
+    color: cardBg,
   });
+  // Top accent bar
+  page.drawRectangle({ x: 10, y: 270, width: 580, height: 5, color: accent });
 
   // Right QR Stub Panel
   const stubX = 415;
@@ -61,7 +123,7 @@ export async function generateTicketPassPdf(params: {
     x: stubX,
     y: 11,
     width: 174,
-    height: 263,
+    height: 259,
     color: surface,
   });
 
@@ -225,7 +287,7 @@ export async function generateTicketPassPdf(params: {
     y: 66,
     size: 8.5,
     font: mono,
-    color: ink,
+    color: stubInk,
   });
 
   if (params.qrCredentialId) {
@@ -236,7 +298,7 @@ export async function generateTicketPassPdf(params: {
       y: 50,
       size: 7,
       font: mono,
-      color: muted,
+      color: stubMuted,
     });
   }
 
@@ -247,16 +309,73 @@ export async function generateTicketPassPdf(params: {
     y: 26,
     size: 7.5,
     font: regular,
-    color: muted,
+    color: stubMuted,
   });
 
   const bytes = await pdf.save();
   return Buffer.from(bytes);
 }
 
+async function embedDesignBackgroundImage(
+  pdf: PDFDocument,
+  url: string
+): Promise<Awaited<ReturnType<PDFDocument["embedPng"]>> | null> {
+  try {
+    let bytes: Uint8Array | null = null;
+    let isJpg = false;
+    let isPng = false;
+
+    if (url.startsWith("data:image/")) {
+      const match = url.match(/^data:image\/(png|jpeg|jpg);base64,(.+)$/i);
+      if (!match) return null;
+      isPng = match[1].toLowerCase() === "png";
+      isJpg = !isPng;
+      bytes = Uint8Array.from(Buffer.from(match[2], "base64"));
+    } else if (url.startsWith("/") && !url.startsWith("//")) {
+      const [{ readFile }, pathMod] = await Promise.all([
+        import("fs/promises"),
+        import("path"),
+      ]);
+      const publicRoot = pathMod.resolve(process.cwd(), "public");
+      const targetPath = pathMod.resolve(publicRoot, url.replace(/^\/+/, ""));
+      if (!targetPath.startsWith(publicRoot + pathMod.sep)) return null;
+      const buf = new Uint8Array(await readFile(targetPath));
+      if (buf[0] === 0x89 && buf[1] === 0x50) {
+        isPng = true;
+      } else if (buf[0] === 0xff && buf[1] === 0xd8) {
+        isJpg = true;
+      } else {
+        return null;
+      }
+      bytes = buf;
+    } else if (/^https?:\/\//i.test(url)) {
+      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      if (!res.ok) return null;
+      const contentType = (res.headers.get("content-type") || "").toLowerCase();
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (contentType.includes("png") || (buf[0] === 0x89 && buf[1] === 0x50)) {
+        isPng = true;
+      } else if (contentType.includes("jpeg") || contentType.includes("jpg") || (buf[0] === 0xff && buf[1] === 0xd8)) {
+        isJpg = true;
+      } else {
+        return null;
+      }
+      bytes = buf;
+    }
+
+    if (!bytes) return null;
+    if (isPng) return await pdf.embedPng(bytes);
+    if (isJpg) return await pdf.embedJpg(bytes);
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Generates an official vector A4 Landscape Certificate PDF (842x595 pt)
- * with embedded StandardFonts + public QR verification code.
+ * Generates an official vector Certificate PDF matching the Certificate Studio design
+ * and canvas orientation (A4 Landscape 842x595 pt or Portrait 595x842 pt, filling the full page
+ * with zero unused sidebars), with embedded StandardFonts and verification QR code.
  */
 export async function generateCertificatePdf(params: {
   recipientName: string;
@@ -267,134 +386,278 @@ export async function generateCertificatePdf(params: {
   awardHeading?: string;
   certificateType?: "participation" | "winner" | "merit";
   awardTitle?: string | null;
+  design?: CertificateDesignData;
 }): Promise<Buffer> {
-  const pdf = await PDFDocument.create();
-  const page = pdf.addPage([842, 595]);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const dark = rgb(0.09, 0.1, 0.12);
-  const muted = rgb(0.4, 0.42, 0.45);
-  const gold = rgb(0.72, 0.53, 0.14);
   const isWinner =
     params.certificateType === "winner" ||
     params.certificateType === "merit" ||
     Boolean(params.awardTitle);
 
-  page.drawRectangle({
-    x: 20,
-    y: 20,
-    width: 802,
-    height: 555,
-    borderColor: isWinner ? gold : dark,
-    borderWidth: isWinner ? 3.5 : 3,
-  });
-  page.drawRectangle({
-    x: 30,
-    y: 30,
-    width: 782,
-    height: 535,
-    borderColor: isWinner ? rgb(0.88, 0.78, 0.52) : rgb(0.82, 0.84, 0.86),
-    borderWidth: 1.25,
-  });
+  const baseDesign: CertificateDesignData = params.design
+    ? params.design
+    : {
+        ...DEFAULT_CERTIFICATE_DESIGN,
+        theme: isWinner
+          ? {
+              ...DEFAULT_CERTIFICATE_DESIGN.theme,
+              background: "#0B0E13",
+              accentColor: "#E5B84B",
+              borderColor: "#8A6D29",
+            }
+          : DEFAULT_CERTIFICATE_DESIGN.theme,
+        elements: DEFAULT_CERTIFICATE_DESIGN.elements.map((el) => {
+          if (el.id === "cert-headline") {
+            return {
+              ...el,
+              text:
+                params.awardHeading ||
+                (isWinner ? "CERTIFICATE OF ACHIEVEMENT" : "CERTIFICATE OF PARTICIPATION"),
+              color: isWinner ? "#E5B84B" : el.color,
+            };
+          }
+          if (el.id === "cert-for-label" && isWinner) {
+            return {
+              ...el,
+              text: params.awardTitle
+                ? `${params.awardTitle.toUpperCase()} - IN RECOGNITION OF OUTSTANDING PERFORMANCE`
+                : "IN RECOGNITION OF OUTSTANDING PERFORMANCE AT",
+            };
+          }
+          return el;
+        }),
+      };
 
-  const centered = (text: string, y: number, size: number, font = regular, color = dark) => {
-    const safe = sanitizePdfText(text, 140);
-    const width = font.widthOfTextAtSize(safe, size);
-    page.drawText(safe, {
-      x: Math.max(40, (842 - width) / 2),
-      y,
-      size,
-      font,
-      color,
-    });
-  };
+  const canvasW = Math.max(300, baseDesign.canvas?.width || 842);
+  const canvasH = Math.max(300, baseDesign.canvas?.height || 595);
+  const isLandscape = canvasW >= canvasH;
+  const pageW = isLandscape ? 842 : 595;
+  const pageH = Math.max(240, Math.round((pageW * canvasH) / canvasW));
+  const scaleX = pageW / canvasW;
+  const scaleY = pageH / canvasH;
+  const scale = Math.min(scaleX, scaleY);
 
-  centered("SKETCHHUB OFFICIAL CREDENTIAL", 508, 12, bold, isWinner ? gold : muted);
-  centered(
-    params.awardHeading ||
-      (isWinner ? "CERTIFICATE OF ACHIEVEMENT" : "CERTIFICATE OF PARTICIPATION"),
-    452,
-    27,
-    bold
-  );
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([pageW, pageH]);
 
-  if (isWinner && params.awardTitle) {
-    const badgeText = sanitizePdfText(params.awardTitle.toUpperCase(), 64);
-    const badgeWidth = Math.min(540, bold.widthOfTextAtSize(badgeText, 12.5) + 44);
-    page.drawRectangle({
-      x: (842 - badgeWidth) / 2,
-      y: 404,
-      width: badgeWidth,
-      height: 28,
-      color: rgb(0.99, 0.96, 0.89),
-      borderColor: gold,
-      borderWidth: 1,
-    });
-    centered(badgeText, 414, 12.5, bold, gold);
-  }
+  const sansRegular = await pdf.embedFont(StandardFonts.Helvetica);
+  const sansBold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const serifRegular = await pdf.embedFont(StandardFonts.TimesRoman);
+  const serifBold = await pdf.embedFont(StandardFonts.TimesRomanBold);
+  const monoRegular = await pdf.embedFont(StandardFonts.Courier);
+  const monoBold = await pdf.embedFont(StandardFonts.CourierBold);
 
-  centered("THIS CERTIFICATE IS PRESENTED TO", isWinner && params.awardTitle ? 372 : 395, 11.5, regular, muted);
-  centered(params.recipientName, isWinner && params.awardTitle ? 320 : 335, 29, bold);
+  const bgRgb = hexToPdfRgb(baseDesign.theme?.background, rgb(0.05, 0.067, 0.09));
+  const accentRgb = hexToPdfRgb(baseDesign.theme?.accentColor, rgb(0.886, 0.722, 0.341));
+  const textRgb = hexToPdfRgb(baseDesign.theme?.textColor, rgb(1, 1, 1));
+  const borderRgb = hexToPdfRgb(baseDesign.theme?.borderColor, rgb(0.188, 0.212, 0.239));
 
-  page.drawLine({
-    start: { x: 220, y: isWinner && params.awardTitle ? 305 : 320 },
-    end: { x: 622, y: isWinner && params.awardTitle ? 305 : 320 },
-    thickness: 1,
-    color: isWinner ? gold : dark,
-  });
+  // Full-bleed canvas background filling entire PDF page
+  page.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: bgRgb });
 
-  centered(
-    isWinner ? "IN RECOGNITION OF OUTSTANDING PERFORMANCE AT" : "FOR ATTENDING AND PARTICIPATING IN",
-    isWinner && params.awardTitle ? 268 : 282,
-    11.5,
-    regular,
-    muted
-  );
-  centered(params.eventTitle, isWinner && params.awardTitle ? 230 : 242, 20, bold);
-
-  const issuedDate = new Date(params.issuedAt);
-  const dateText = Number.isNaN(issuedDate.getTime())
-    ? "Date unavailable"
-    : issuedDate.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "Asia/Kolkata",
+  // Optional background artwork
+  if (baseDesign.backgroundImage?.url) {
+    const embeddedImg = await embedDesignBackgroundImage(pdf, baseDesign.backgroundImage.url);
+    if (embeddedImg) {
+      const imgDims = embeddedImg.scale(1);
+      const imgAspect = imgDims.width / Math.max(1, imgDims.height);
+      const pageAspect = pageW / pageH;
+      let drawW = pageW;
+      let drawH = pageH;
+      if (baseDesign.backgroundImage.fit === "contain") {
+        if (imgAspect > pageAspect) {
+          drawW = pageW;
+          drawH = pageW / imgAspect;
+        } else {
+          drawH = pageH;
+          drawW = pageH * imgAspect;
+        }
+      } else {
+        if (imgAspect > pageAspect) {
+          drawH = pageH;
+          drawW = pageH * imgAspect;
+        } else {
+          drawW = pageW;
+          drawH = pageW / imgAspect;
+        }
+      }
+      page.drawImage(embeddedImg, {
+        x: (pageW - drawW) / 2,
+        y: (pageH - drawH) / 2,
+        width: drawW,
+        height: drawH,
       });
 
-  page.drawText(`ISSUED: ${sanitizePdfText(dateText, 40)}`, {
-    x: 85,
-    y: 105,
-    size: 11,
-    font: regular,
-    color: muted,
+      const overlayOpacity = baseDesign.backgroundImage.overlayOpacity ?? 0.2;
+      if (overlayOpacity > 0) {
+        const overlayRgb = hexToPdfRgb(baseDesign.backgroundImage.overlayColor, rgb(0, 0, 0));
+        page.drawRectangle({
+          x: 0,
+          y: 0,
+          width: pageW,
+          height: pageH,
+          color: overlayRgb,
+          opacity: Math.max(0, Math.min(0.95, overlayOpacity)),
+        });
+      }
+    }
+  }
+
+  // Double certificate border frame within safe margins
+  const outerInset = Math.round(20 * scale);
+  const innerInset = Math.round(28 * scale);
+  page.drawRectangle({
+    x: outerInset,
+    y: outerInset,
+    width: pageW - outerInset * 2,
+    height: pageH - outerInset * 2,
+    borderColor: accentRgb,
+    borderWidth: 2 * scale,
+    borderOpacity: 0.8,
   });
-  page.drawText(`CERTIFICATE ID: ${sanitizePdfText(params.certificateNumber, 48)}`, {
-    x: 85,
-    y: 80,
-    size: 11,
-    font: bold,
-    color: dark,
+  page.drawRectangle({
+    x: innerInset,
+    y: innerInset,
+    width: pageW - innerInset * 2,
+    height: pageH - innerInset * 2,
+    borderColor: borderRgb,
+    borderWidth: 1 * scale,
+    borderOpacity: 0.5,
   });
 
+  const issuedDate = new Date(params.issuedAt);
+  const displayDate = Number.isNaN(issuedDate.getTime())
+    ? params.issuedAt || "November 21, 2026"
+    : issuedDate.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      });
+
+  let qrImg: Awaited<ReturnType<PDFDocument["embedPng"]>> | null = null;
   try {
     const qrBuffer = await QRCode.toBuffer(params.verifyUrl, {
       type: "png",
-      width: 200,
+      width: 220,
       margin: 1,
-      color: { dark: "#17191C", light: "#FFFFFF" },
+      color: { dark: "#0D1117", light: "#FFFFFF" },
     });
-    const qrImg = await pdf.embedPng(qrBuffer);
-    page.drawImage(qrImg, { x: 655, y: 65, width: 105, height: 105 });
-    page.drawText("SCAN TO VERIFY", {
-      x: 666,
-      y: 50,
-      size: 8.5,
-      font: bold,
-      color: muted,
-    });
+    qrImg = await pdf.embedPng(qrBuffer);
   } catch {
-    // Non-fatal
+    qrImg = null;
+  }
+
+  const pickPdfFont = (family?: string, weight?: string) => {
+    const isBold = weight === "bold" || weight === "extrabold" || weight === "semibold";
+    if (family === "serif") return isBold ? serifBold : serifRegular;
+    if (family === "mono") return isBold ? monoBold : monoRegular;
+    return isBold ? sansBold : sansRegular;
+  };
+
+  const safeMargin = innerInset + 8;
+
+  for (const el of baseDesign.elements || []) {
+    if (el.isVisible === false) continue;
+
+    const elX = Math.max(safeMargin, Math.min(pageW - safeMargin - 20, el.x * scaleX));
+    const elW = Math.max(20, Math.min(pageW - elX - safeMargin, el.width * scaleX));
+    const elH = Math.max(12, el.height * scaleY);
+    const pdfBottomY = Math.max(safeMargin, Math.min(pageH - safeMargin - elH, pageH - (el.y + el.height) * scaleY));
+
+    if (el.type === "mask") {
+      const maskRgb = hexToPdfRgb(el.backgroundColor || el.color, rgb(1, 1, 1));
+      page.drawRectangle({
+        x: el.x * scaleX,
+        y: pageH - (el.y + el.height) * scaleY,
+        width: el.width * scaleX,
+        height: el.height * scaleY,
+        color: maskRgb,
+        opacity: el.opacity ?? 1,
+      });
+      continue;
+    }
+
+    if (el.type === "qr") {
+      const qrBoxSize = Math.min(elW, elH);
+      const qrBoxX = Math.max(safeMargin, Math.min(pageW - safeMargin - qrBoxSize, el.x * scaleX));
+      const qrBoxY = Math.max(safeMargin, Math.min(pageH - safeMargin - qrBoxSize, pageH - (el.y + el.height) * scaleY));
+      page.drawRectangle({
+        x: qrBoxX,
+        y: qrBoxY,
+        width: qrBoxSize,
+        height: qrBoxSize,
+        color: rgb(1, 1, 1),
+        borderColor: borderRgb,
+        borderWidth: 0.75,
+      });
+      if (qrImg) {
+        const pad = Math.max(4, Math.round(qrBoxSize * 0.08));
+        page.drawImage(qrImg, {
+          x: qrBoxX + pad,
+          y: qrBoxY + pad,
+          width: Math.max(16, qrBoxSize - pad * 2),
+          height: Math.max(16, qrBoxSize - pad * 2),
+        });
+      }
+      continue;
+    }
+
+    let rawValue = typeof el.text === "string" ? el.text : "";
+    if (el.bindingKey === "recipient_name") {
+      rawValue = params.recipientName || el.sampleValue || rawValue;
+    } else if (el.bindingKey === "event_title") {
+      rawValue = params.eventTitle || el.sampleValue || rawValue;
+    } else if (el.bindingKey === "certificate_number") {
+      const num = params.certificateNumber || el.sampleValue || rawValue;
+      rawValue = num ? (num.startsWith("ID:") ? num : `ID: ${num}`) : "";
+    } else if (el.bindingKey === "issue_date") {
+      rawValue = displayDate;
+    } else if (el.bindingKey === "event_date") {
+      rawValue = displayDate;
+    }
+
+    const textValue = sanitizePdfText(rawValue, 160);
+    if (!textValue) continue;
+
+    if (el.backgroundColor) {
+      const bgBoxRgb = hexToPdfRgb(el.backgroundColor, rgb(1, 1, 1));
+      page.drawRectangle({
+        x: el.x * scaleX,
+        y: pageH - (el.y + el.height) * scaleY,
+        width: el.width * scaleX,
+        height: el.height * scaleY,
+        color: bgBoxRgb,
+        opacity: el.opacity ?? 1,
+      });
+    }
+
+    const font = pickPdfFont(el.fontFamily, el.fontWeight);
+    const elColor = hexToPdfRgb(el.color, textRgb);
+    const targetSize = Math.max(8, (el.fontSize || 14) * scale);
+    let fittedSize = targetSize;
+    let textWidth = font.widthOfTextAtSize(textValue, fittedSize);
+
+    while (textWidth > elW && fittedSize > 8.5) {
+      fittedSize -= 0.5;
+      textWidth = font.widthOfTextAtSize(textValue, fittedSize);
+    }
+
+    let drawX = elX;
+    if (el.alignment === "center") {
+      drawX = elX + Math.max(0, (elW - textWidth) / 2);
+    } else if (el.alignment === "right") {
+      drawX = elX + Math.max(0, elW - textWidth);
+    }
+    drawX = Math.max(safeMargin, Math.min(pageW - safeMargin - textWidth, drawX));
+
+    const baselineY = pdfBottomY + Math.max(2, (elH - fittedSize * 0.75) / 2);
+
+    page.drawText(textValue, {
+      x: drawX,
+      y: baselineY,
+      size: fittedSize,
+      font,
+      color: elColor,
+    });
   }
 
   const bytes = await pdf.save();

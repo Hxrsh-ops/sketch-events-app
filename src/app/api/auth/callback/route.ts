@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient, BufferedCookie } from "@/lib/supabase/server";
 import { getAppEnv } from "@/lib/env";
 import { sanitizeInternalRedirect } from "@/lib/auth/redirect";
 import {
@@ -61,7 +61,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = await createClient();
+    const pendingCookies: BufferedCookie[] = [];
+    const supabase = await createClient({
+      onSetCookies: (cookiesToSet) => pendingCookies.push(...cookiesToSet),
+    });
     if (!supabase) {
       const errorUrl = new URL("/ops/gateway", origin);
       errorUrl.searchParams.set("error", "auth_client_unavailable");
@@ -70,6 +73,8 @@ export async function GET(request: NextRequest) {
 
     let exchangeData: { user: { id: string; email?: string | null } | null } | null = null;
     let exchangeError: { message?: string; status?: number; code?: string } | null = null;
+
+    const issParam = searchParams.get("iss");
 
     if (hasTxCookie) {
       // Direct Google OAuth transaction path (Option B):
@@ -120,6 +125,16 @@ export async function GET(request: NextRequest) {
       });
       exchangeData = idTokenRes.data as any;
       exchangeError = idTokenRes.error as any;
+    } else if (issParam === "https://accounts.google.com") {
+      // Direct Google OAuth returned an authorization code, but the transaction cookie is missing/expired.
+      // Do not pass Google's authorization code into Supabase PKCE (which causes pkce_code_verifier_not_found).
+      const errorUrl = new URL("/ops/gateway", origin);
+      errorUrl.searchParams.set("error", "auth_exchange_failed");
+      errorUrl.searchParams.set(
+        "details",
+        "Google OAuth transaction state cookie is missing or expired. Please restart sign-in on the same host."
+      );
+      return NextResponse.redirect(errorUrl);
     } else {
       // Standard Supabase PKCE OAuth path:
       // Safe diagnostic: log endpoint origin, key prefix and presence of code (NO secrets/tokens logged)
@@ -267,9 +282,13 @@ export async function GET(request: NextRequest) {
       return clearTxCookieIfPresent(redirectRes, hasTxCookie);
     }
 
-    // 4. Authorized Administrator Confirmed. Redirect to destination!
+    // 4. Authorized Administrator Confirmed. Redirect to destination with buffered session cookies!
     const successUrl = new URL(redirectTarget, origin);
-    return clearTxCookieIfPresent(NextResponse.redirect(successUrl), hasTxCookie);
+    const successRes = NextResponse.redirect(successUrl);
+    pendingCookies.forEach(({ name, value, options }) => {
+      successRes.cookies.set(name, value, options as any);
+    });
+    return clearTxCookieIfPresent(successRes, hasTxCookie);
   } catch (err: any) {
     const errMessage = err?.message || String(err);
     const isNetworkOrDns =

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { StealthGateTrigger } from "@/components/navigation/stealth-gate-trigger";
 import { MemphisBrandStarburst } from "@/components/theme/memphis-ui";
 
 export default function PublicLayout({
@@ -9,13 +8,11 @@ export default function PublicLayout({
 }) {
   return (
     <div className="min-h-screen bg-[#FFF9EF] text-[#172033] flex flex-col justify-between">
-      <StealthGateTrigger />
-
       {/* Memphis Public Topbar */}
       <header className="border-b border-[#E8E1D1] bg-[#FFFDF7] sticky top-0 z-30 print:hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
-            href="/"
+            href="/explore"
             className="inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 rounded-xl"
           >
             <MemphisBrandStarburst

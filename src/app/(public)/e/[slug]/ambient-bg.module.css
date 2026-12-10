@@ -6,6 +6,11 @@
   overflow-x: clip;
 }
 
+:global(.dark) .ambientWrapper {
+  background-color: #111316;
+  color: #F4EFE6;
+}
+
 .ambientBackground {
   position: fixed;
   inset: 0;

@@ -1,5 +1,12 @@
 import crypto from "crypto";
-import { AdminUser } from "@/types";
+import { AdminRole, AdminUser } from "@/types";
+
+const VALID_ADMIN_ROLES: ReadonlySet<AdminRole> = new Set([
+  "master_admin",
+  "event_manager",
+  "attendance_staff",
+  "analyst",
+]);
 
 // Maximum failed login attempts allowed before temporary lockout
 const MAX_FAILED_ATTEMPTS = 5;
@@ -193,8 +200,24 @@ export function verifySignedSessionToken(token: string): (AdminUser & { exp: num
     const jsonStr = Buffer.from(serialized, "base64url").toString("utf8");
     const parsed = JSON.parse(jsonStr);
 
-    // Verify expiration
-    if (typeof parsed.exp === "number" && Date.now() / 1000 > parsed.exp) {
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
+
+    // Require valid numeric expiration and fail closed on expired tokens
+    if (typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp) || Date.now() / 1000 >= parsed.exp) {
+      return null;
+    }
+
+    // Validate required identity and role claims
+    if (
+      typeof parsed.id !== "string" ||
+      !parsed.id.trim() ||
+      typeof parsed.email !== "string" ||
+      !parsed.email.trim() ||
+      typeof parsed.name !== "string" ||
+      !VALID_ADMIN_ROLES.has(parsed.role)
+    ) {
       return null;
     }
 

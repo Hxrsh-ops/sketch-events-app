@@ -379,7 +379,7 @@ export async function issueWinnerCertificatesAction(
         event_id: reg.event_id,
         recipient_email: reg.email,
         recipient_name: reg.attendee_name,
-        email_type: "certificate",
+        template_type: "certificate",
         subject: `Congratulations! Your ${awardTitle} Certificate — ${eventTitle}`,
         payload: {
           certificate_number: certNum,
@@ -389,7 +389,6 @@ export async function issueWinnerCertificatesAction(
           award_title: awardTitle,
         },
         status: "queued",
-        idempotency_key: `winner-cert:${reg.event_id}:${String(reg.email).toLowerCase()}:${certNum}`,
       });
 
       issuedRecords.push({

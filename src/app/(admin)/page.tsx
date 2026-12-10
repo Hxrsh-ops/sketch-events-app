@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { MemphisHeroBanner } from "@/components/theme/memphis-ui";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { DashboardKpiRow, DashboardKpiMetrics } from "@/components/dashboard/kpi-cards";
 import { ActiveEventsOverview } from "@/components/dashboard/active-events-overview";
 import { UpcomingOperations } from "@/components/dashboard/upcoming-operations";
@@ -72,7 +73,6 @@ export default async function AdminDashboardPage() {
       checkInRate: checkInConversion,
       certificatesIssued,
     };
-
     eventBreakdown = `${activeEventsCount} published/live · ${draftEventsCount} draft · ${completedEventsCount} completed`;
   } catch (err) {
     console.warn("[AdminDashboardPage] Metrics calculation fallback:", err);
@@ -102,15 +102,15 @@ export default async function AdminDashboardPage() {
           ) : undefined
         }
         action={
-          <Link href="/events/new">
-            <Button
-              variant="default"
-              size="default"
-              className="rounded-xl px-5 h-10 gap-2 text-xs sm:text-sm font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] shadow-none"
-            >
-              <Plus className="h-4 w-4 text-[#FFFDF7] shrink-0 stroke-[2.5]" />
-              <span>Create Event</span>
-            </Button>
+          <Link
+            href="/events/new"
+            className={cn(
+              buttonVariants({ variant: "default", size: "default" }),
+              "rounded-xl px-5 h-10 gap-2 text-xs sm:text-sm font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] shadow-none"
+            )}
+          >
+            <Plus className="h-4 w-4 text-[#FFFDF7] shrink-0 stroke-[2.5]" />
+            <span>Create Event</span>
           </Link>
         }
       />

@@ -1,15 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useStealthClickTrigger } from "./stealth-gate-trigger";
+import Link from "next/link";
 
 export function PublicHeaderLogo() {
-  const { onSecretClick } = useStealthClickTrigger(5, 2000);
-
   return (
-    <div
-      className="flex items-center gap-3 select-none cursor-default"
-      onClick={onSecretClick}
+    <Link
+      href="/explore"
+      className="flex items-center gap-3 select-none group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
     >
       <div className="relative h-8 w-8 rounded-xl overflow-hidden bg-[#F0F1F2] dark:bg-[#22262B] p-1 border border-[#E5E7EA] dark:border-[#30353A] flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform">
         <Image
@@ -21,9 +19,9 @@ export function PublicHeaderLogo() {
           priority
         />
       </div>
-      <span className="font-bold text-base tracking-tight text-[#17191C] dark:text-[#F1F2F3]">
+      <span className="font-bold text-base tracking-tight text-[#17191C] dark:text-[#F1F2F3] group-hover:opacity-85 transition-opacity">
         SketchHUB
       </span>
-    </div>
+    </Link>
   );
 }

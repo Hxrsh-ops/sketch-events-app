@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { getAppEnv } from "@/lib/env";
 import {
   Upload,
   Trash2,
@@ -36,6 +37,8 @@ import {
   HelpCircle,
   ExternalLink,
   Trophy,
+  Printer,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -111,6 +114,12 @@ export function CertificateStudio({
 
   const [history, setHistory] = useState<CertificateDesignData[]>([design]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
+  const designRef = useRef<CertificateDesignData>(design);
+  const historyRef = useRef<CertificateDesignData[]>(history);
+  const historyIdxRef = useRef<number>(historyIdx);
+  designRef.current = design;
+  historyRef.current = history;
+  historyIdxRef.current = historyIdx;
   const [selectedElementId, setSelectedElementId] = useState<string | null>("cert-recipient-name");
   const [zoomLevel, setZoomLevel] = useState<number>(0.9);
   const [showSyntheticData, setShowSyntheticData] = useState<boolean>(true);
@@ -197,36 +206,49 @@ export function CertificateStudio({
     [design.elements, selectedElementId]
   );
 
-  // Push design changes to history
+  // Push design changes to history using pure refs so stale closures never lose edits
   const commitDesignToHistory = useCallback((nextDesign: CertificateDesignData) => {
+    const nextHistory = historyRef.current.slice(0, historyIdxRef.current + 1);
+    nextHistory.push(nextDesign);
+    if (nextHistory.length > 25) nextHistory.shift();
+    const nextIdx = nextHistory.length - 1;
+    designRef.current = nextDesign;
+    historyRef.current = nextHistory;
+    historyIdxRef.current = nextIdx;
     setDesign(nextDesign);
-    setHistory((prev) => {
-      const slice = prev.slice(0, historyIdx + 1);
-      return [...slice, nextDesign];
-    });
-    setHistoryIdx((prev) => prev + 1);
-  }, [historyIdx]);
+    setHistory(nextHistory);
+    setHistoryIdx(nextIdx);
+  }, []);
 
-  const updateDesign = (updater: (prev: CertificateDesignData) => CertificateDesignData) => {
-    commitDesignToHistory(updater(design));
-  };
+  const updateDesign = useCallback(
+    (updater: (prev: CertificateDesignData) => CertificateDesignData) => {
+      commitDesignToHistory(updater(designRef.current));
+    },
+    [commitDesignToHistory]
+  );
 
   // Undo / Redo
   const handleUndo = useCallback(() => {
-    if (historyIdx > 0) {
-      const prevIdx = historyIdx - 1;
+    if (historyIdxRef.current > 0) {
+      const prevIdx = historyIdxRef.current - 1;
+      const prevDesign = historyRef.current[prevIdx];
+      historyIdxRef.current = prevIdx;
+      designRef.current = prevDesign;
       setHistoryIdx(prevIdx);
-      setDesign(history[prevIdx]);
+      setDesign(prevDesign);
     }
-  }, [historyIdx, history]);
+  }, []);
 
   const handleRedo = useCallback(() => {
-    if (historyIdx < history.length - 1) {
-      const nextIdx = historyIdx + 1;
+    if (historyIdxRef.current < historyRef.current.length - 1) {
+      const nextIdx = historyIdxRef.current + 1;
+      const nextDesign = historyRef.current[nextIdx];
+      historyIdxRef.current = nextIdx;
+      designRef.current = nextDesign;
       setHistoryIdx(nextIdx);
-      setDesign(history[nextIdx]);
+      setDesign(nextDesign);
     }
-  }, [historyIdx, history]);
+  }, []);
 
   // Keyboard Navigation & Shortcuts
   useEffect(() => {
@@ -309,18 +331,7 @@ export function CertificateStudio({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedElementId, handleUndo, handleRedo]);
 
-  // Focus properties text input when an element is selected
-  useEffect(() => {
-    if (selectedElement && selectedElement.type !== "qr" && selectedElement.type !== "mask") {
-      // Gentle delayed focus if not already focused
-      const timer = setTimeout(() => {
-        if (document.activeElement?.tagName?.toLowerCase() !== "input") {
-          textInputRef.current?.focus();
-        }
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [selectedElementId]);
+  // Do NOT auto-focus sidebar textInputRef on element selection so canvas keyboard nudging & Delete remain active
 
   // Text Content getter
   const getElementCurrentText = (el: CertificateElement): string => {
@@ -352,12 +363,11 @@ export function CertificateStudio({
     return typeof el.text === "string" ? el.text : "";
   };
 
-  // Immediate Text Content Updater
+  // Immediate Text Content Updater (with history support)
   const handleUpdateElementText = (elId: string, newText: string) => {
-    const el = design.elements.find((item) => item.id === elId);
-    if (!el) return;
-
-    setDesign((prev) => {
+    updateDesign((prev) => {
+      const el = prev.elements.find((item) => item.id === elId);
+      if (!el) return prev;
       const nextSampleData = { ...(prev.sampleData || {}) };
 
       if (el.bindingKey === "recipient_name") {
@@ -392,7 +402,7 @@ export function CertificateStudio({
 
   // Binding Key Changer
   const handleBindingChange = (elId: string, newBinding: CertificateBindingKey) => {
-    setDesign((prev) => {
+    updateDesign((prev) => {
       const nextElements = prev.elements.map((item) => {
         if (item.id === elId) {
           let sampleVal = item.sampleValue;
@@ -646,8 +656,8 @@ export function CertificateStudio({
     }
   };
 
-  // Canvas Mouse Down: Selection & Smooth Dragging
-  const handleElementMouseDown = (e: React.MouseEvent, elId: string) => {
+  // Canvas Pointer Down: Selection & Smooth Dragging (mouse + touch)
+  const handleElementPointerDown = (e: React.PointerEvent, elId: string) => {
     e.stopPropagation();
     if (inlineEditingId) return;
 
@@ -655,8 +665,8 @@ export function CertificateStudio({
     isDraggingRef.current = false;
     hasMovedRef.current = false;
 
-    const el = design.elements.find((item) => item.id === elId);
-    if (!el) return;
+    const el = designRef.current.elements.find((item) => item.id === elId);
+    if (!el || el.isLocked) return;
 
     dragStartPosRef.current = {
       mouseX: e.clientX,
@@ -665,7 +675,7 @@ export function CertificateStudio({
       elY: el.y,
     };
 
-    const handleMouseMove = (moveEvent: MouseEvent) => {
+    const handlePointerMove = (moveEvent: PointerEvent) => {
       if (!dragStartPosRef.current) return;
       const dx = (moveEvent.clientX - dragStartPosRef.current.mouseX) / zoomLevel;
       const dy = (moveEvent.clientY - dragStartPosRef.current.mouseY) / zoomLevel;
@@ -681,7 +691,7 @@ export function CertificateStudio({
 
         const snap = computeSmartSnaps({
           active: { id: el.id, x: rawX, y: rawY, width: el.width, height: el.height },
-          siblings: design.elements
+          siblings: designRef.current.elements
             .filter((s) => s.isVisible !== false)
             .map((s) => ({
               id: s.id,
@@ -690,44 +700,42 @@ export function CertificateStudio({
               width: s.width,
               height: s.height,
             })),
-          canvasWidth: design.canvas.width,
-          canvasHeight: design.canvas.height,
+          canvasWidth: designRef.current.canvas.width,
+          canvasHeight: designRef.current.canvas.height,
           safeMargin: 36,
           threshold: 6,
         });
 
-        const clampedX = Math.max(0, Math.min(design.canvas.width - el.width, snap.x));
-        const clampedY = Math.max(0, Math.min(design.canvas.height - el.height, snap.y));
+        const clampedX = Math.max(0, Math.min(designRef.current.canvas.width - el.width, snap.x));
+        const clampedY = Math.max(0, Math.min(designRef.current.canvas.height - el.height, snap.y));
 
         setActiveGuides(snap.guides);
-        setDesign((prev) => ({
-          ...prev,
-          elements: prev.elements.map((item) =>
+        const nextDesign: CertificateDesignData = {
+          ...designRef.current,
+          elements: designRef.current.elements.map((item) =>
             item.id === elId ? { ...item, x: clampedX, y: clampedY } : item
           ),
-        }));
+        };
+        designRef.current = nextDesign;
+        setDesign(nextDesign);
       }
     };
 
-    const handleMouseUp = () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+    const handlePointerUp = () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
       setActiveGuides([]);
 
       if (hasMovedRef.current) {
-        setDesign((current) => {
-          setHistory((prev) => [...prev.slice(0, historyIdx + 1), current]);
-          setHistoryIdx((prev) => prev + 1);
-          return current;
-        });
+        commitDesignToHistory(designRef.current);
       }
 
       isDraggingRef.current = false;
       hasMovedRef.current = false;
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
   };
 
   // Canvas Background Click: Hit-test overlapping elements or clear selection
@@ -764,8 +772,8 @@ export function CertificateStudio({
     }
   };
 
-  // Interactive Resizing on Canvas
-  const handleResizeMouseDown = (e: React.MouseEvent, handle: string, el: CertificateElement) => {
+  // Interactive Resizing on Canvas (mouse + touch)
+  const handleResizePointerDown = (e: React.PointerEvent, handle: string, el: CertificateElement) => {
     e.stopPropagation();
     isResizingRef.current = true;
     resizeStartRef.current = {
@@ -778,7 +786,7 @@ export function CertificateStudio({
       h: el.height,
     };
 
-    const handleMouseMove = (moveEvent: MouseEvent) => {
+    const handlePointerMove = (moveEvent: PointerEvent) => {
       if (!isResizingRef.current || !resizeStartRef.current) return;
       const dx = (moveEvent.clientX - resizeStartRef.current.mouseX) / zoomLevel;
       const dy = (moveEvent.clientY - resizeStartRef.current.mouseY) / zoomLevel;
@@ -814,30 +822,27 @@ export function CertificateStudio({
       newX = Math.round(newX);
       newY = Math.round(newY);
 
-      setDesign((prev) => ({
-        ...prev,
-        elements: prev.elements.map((item) =>
+      const nextDesign: CertificateDesignData = {
+        ...designRef.current,
+        elements: designRef.current.elements.map((item) =>
           item.id === el.id
             ? { ...item, x: newX, y: newY, width: newW, height: newH }
             : item
         ),
-      }));
+      };
+      designRef.current = nextDesign;
+      setDesign(nextDesign);
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       isResizingRef.current = false;
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-
-      setDesign((current) => {
-        setHistory((prev) => [...prev.slice(0, historyIdx + 1), current]);
-        setHistoryIdx((prev) => prev + 1);
-        return current;
-      });
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      commitDesignToHistory(designRef.current);
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
   };
 
   // Save template configuration to localStorage and onSave
@@ -872,11 +877,9 @@ export function CertificateStudio({
           eventDate: sampleValues.eventDate,
         },
         verificationBaseUrl:
-          typeof window !== "undefined" && !window.location.origin.includes("localhost")
+          typeof window !== "undefined" && window.location.origin
             ? window.location.origin
-            : (process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes("localhost")
-                ? process.env.NEXT_PUBLIC_APP_URL
-                : "https://sketchhub-liard.vercel.app"),
+            : getAppEnv().appUrl,
       });
 
       const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -899,6 +902,67 @@ export function CertificateStudio({
     } finally {
       setIsExporting(false);
       setTimeout(() => setFeedback(null), 4000);
+    }
+  };
+
+  // Download Sample Certificate PDF via server generator matching exact design & page orientation
+  const handleDownloadSamplePdf = async () => {
+    setIsExporting(true);
+    setFeedback(null);
+    try {
+      const response = await fetch("/api/certificates/preview/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          design,
+          certificate: {
+            recipientName: sampleValues.recipientName || "Sample Recipient",
+            eventTitle: sampleValues.eventTitle || "SketchHUB Event",
+            certificateNumber: sampleValues.certificateNumber || "CERT-PREVIEW-001",
+            issuedAt: new Date().toISOString(),
+            eventDate: sampleValues.eventDate,
+            certificateType: templateVariant,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const errPayload = await response.json().catch(() => null);
+        throw new Error(
+          errPayload?.error || `Certificate PDF generation failed (${response.status})`
+        );
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const filenameBase =
+        sampleValues.recipientName && sampleValues.recipientName.trim()
+          ? sampleValues.recipientName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")
+          : "template";
+      a.download = `certificate-${filenameBase}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      setFeedback({
+        type: "success",
+        text: "Sample certificate PDF exported matching current canvas proportions and orientation.",
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to generate certificate PDF.";
+      setFeedback({ type: "error", text: msg });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handlePrintSample = () => {
+    if (typeof window !== "undefined") {
+      window.print();
     }
   };
 
@@ -951,6 +1015,30 @@ export function CertificateStudio({
               <span>Winner / Merit</span>
             </button>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadSamplePdf}
+            disabled={isExporting}
+            className="rounded-full text-xs font-bold h-9 px-4 bg-[#FFFDF7] border-[#DDD6C5] text-[#172033] hover:bg-[#FAF4E6] gap-1.5 shadow-none"
+            title="Export PDF matching exact certificate design and page size"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Export PDF</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePrintSample}
+            disabled={isExporting}
+            className="rounded-full text-xs font-bold h-9 px-3.5 bg-[#FFFDF7] border-[#DDD6C5] text-[#172033] hover:bg-[#FAF4E6] gap-1.5 shadow-none"
+            title="Print certificate full-page"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>Print</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -1014,7 +1102,7 @@ export function CertificateStudio({
                   label="Background Color"
                   value={design.theme?.background || "#0D1117"}
                   onChange={(hex) =>
-                    setDesign((prev) => ({
+                    updateDesign((prev) => ({
                       ...prev,
                       theme: { ...prev.theme, background: hex },
                     }))
@@ -1024,7 +1112,7 @@ export function CertificateStudio({
                   label="Text Color"
                   value={design.theme?.textColor || "#FFFFFF"}
                   onChange={(hex) =>
-                    setDesign((prev) => ({
+                    updateDesign((prev) => ({
                       ...prev,
                       theme: { ...prev.theme, textColor: hex },
                     }))
@@ -1038,7 +1126,7 @@ export function CertificateStudio({
                   label="Accent Color"
                   value={design.theme?.accentColor || "#E2B857"}
                   onChange={(hex) =>
-                    setDesign((prev) => ({
+                    updateDesign((prev) => ({
                       ...prev,
                       theme: { ...prev.theme, accentColor: hex },
                     }))
@@ -1048,7 +1136,7 @@ export function CertificateStudio({
                   label="Border Color"
                   value={design.theme?.borderColor || "#30363D"}
                   onChange={(hex) =>
-                    setDesign((prev) => ({
+                    updateDesign((prev) => ({
                       ...prev,
                       theme: { ...prev.theme, borderColor: hex },
                     }))
@@ -1105,7 +1193,7 @@ export function CertificateStudio({
             </CardHeader>
             <CardContent className="px-5 py-4 text-xs">
               {selectedElement ? (
-                <div className="max-h-[720px] overflow-y-auto pr-1 space-y-4">
+                <div className="max-h-[720px] overflow-y-auto overflow-x-hidden pr-1 space-y-4 min-w-0">
                   {/* 1. TEXT CONTENT / PREVIEW VALUE (PROMINENT AT TOP) */}
                   {selectedElement.type !== "qr" && selectedElement.type !== "mask" && (
                     <div className="p-3.5 rounded-xl bg-amber-500/10 border-2 border-amber-500/60 space-y-2">
@@ -1350,13 +1438,14 @@ export function CertificateStudio({
                       />
 
                       {/* 8. ALIGNMENT */}
-                      <div>
+                      <div className="min-w-0">
                         <label className="text-[10px] font-bold uppercase text-[#8A9098] block mb-1">
                           8. Text Alignment
                         </label>
-                        <div className="flex rounded-lg border border-[#E5E7EA] dark:border-[#30353A] p-0.5">
+                        <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#E5E7EA] dark:border-[#30353A] p-0.5 w-full min-w-0">
                           <button
                             type="button"
+                            aria-label="Align Text Left"
                             onClick={() => {
                               setDesign((prev) => ({
                                 ...prev,
@@ -1365,14 +1454,15 @@ export function CertificateStudio({
                                 ),
                               }));
                             }}
-                            className={`flex-1 py-1 rounded flex items-center justify-center ${
+                            className={`h-7 rounded flex items-center justify-center min-w-0 ${
                               selectedElement.alignment === "left" ? "bg-amber-500 text-black font-bold" : ""
                             }`}
                           >
-                            <AlignLeft className="h-3.5 w-3.5" />
+                            <AlignLeft className="h-3.5 w-3.5 shrink-0" />
                           </button>
                           <button
                             type="button"
+                            aria-label="Align Text Center"
                             onClick={() => {
                               setDesign((prev) => ({
                                 ...prev,
@@ -1381,14 +1471,15 @@ export function CertificateStudio({
                                 ),
                               }));
                             }}
-                            className={`flex-1 py-1 rounded flex items-center justify-center ${
+                            className={`h-7 rounded flex items-center justify-center min-w-0 ${
                               selectedElement.alignment === "center" ? "bg-amber-500 text-black font-bold" : ""
                             }`}
                           >
-                            <AlignCenter className="h-3.5 w-3.5" />
+                            <AlignCenter className="h-3.5 w-3.5 shrink-0" />
                           </button>
                           <button
                             type="button"
+                            aria-label="Align Text Right"
                             onClick={() => {
                               setDesign((prev) => ({
                                 ...prev,
@@ -1397,11 +1488,11 @@ export function CertificateStudio({
                                 ),
                               }));
                             }}
-                            className={`flex-1 py-1 rounded flex items-center justify-center ${
+                            className={`h-7 rounded flex items-center justify-center min-w-0 ${
                               selectedElement.alignment === "right" ? "bg-amber-500 text-black font-bold" : ""
                             }`}
                           >
-                            <AlignRight className="h-3.5 w-3.5" />
+                            <AlignRight className="h-3.5 w-3.5 shrink-0" />
                           </button>
                         </div>
                       </div>
@@ -1832,14 +1923,14 @@ export function CertificateStudio({
               <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
                 {design.elements.map((el) => {
                   const isSelected = el.id === selectedElementId;
-                  const label =
-                    el.type === "mask"
-                      ? "Mask Box"
-                      : el.type === "qr"
-                      ? "Verification QR"
-                      : el.bindingKey !== "custom"
-                      ? `${el.bindingKey.replace(/_/g, " ")}`
-                      : el.text || "Custom Text";
+                    const label =
+                      el.type === "mask"
+                        ? "Mask Box"
+                        : el.type === "qr"
+                        ? "Verification QR"
+                        : (el.bindingKey || "custom") !== "custom"
+                        ? `${(el.bindingKey || "custom").replace(/_/g, " ")}`
+                        : el.text || "Custom Text";
 
                   return (
                     <div
@@ -2123,7 +2214,7 @@ export function CertificateStudio({
                     return (
                       <div
                         key={`handle-${el.id}`}
-                        onMouseDown={(e) => handleElementMouseDown(e, el.id)}
+                        onPointerDown={(e) => handleElementPointerDown(e, el.id)}
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedElementId(el.id);
@@ -2140,6 +2231,7 @@ export function CertificateStudio({
                           top: `${el.y}px`,
                           width: `${el.width}px`,
                           height: `${el.height}px`,
+                          touchAction: "none",
                           transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
                           transformOrigin: "center center",
                           pointerEvents: "auto",
@@ -2205,42 +2297,50 @@ export function CertificateStudio({
                             {/* 8 Resize Handles */}
                             {/* Top-Left */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "nw", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "nw", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nwse-resize z-40"
                             />
                             {/* Top-Right */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "ne", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "ne", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nesw-resize z-40"
                             />
                             {/* Bottom-Left */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "sw", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "sw", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nesw-resize z-40"
                             />
                             {/* Bottom-Right */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "se", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "se", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-nwse-resize z-40"
                             />
                             {/* Top-Center */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "n", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "n", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ns-resize z-40"
                             />
                             {/* Bottom-Center */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "s", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "s", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ns-resize z-40"
                             />
                             {/* Left-Center */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "w", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "w", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ew-resize z-40"
                             />
                             {/* Right-Center */}
                             <div
-                              onMouseDown={(e) => handleResizeMouseDown(e, "e", el)}
+                              onPointerDown={(e) => handleResizePointerDown(e, "e", el)}
+                              style={{ touchAction: "none" }}
                               className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-amber-500 border border-black rounded-sm cursor-ew-resize z-40"
                             />
                           </>

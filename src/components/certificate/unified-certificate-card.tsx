@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
+import { getAppEnv } from "@/lib/env";
 import { QrCode, Award, ShieldCheck } from "lucide-react";
 import { CertificateDesignData, CertificateElement } from "@/types/certificate-template";
-import { getAppEnv } from "@/lib/env";
 
 export interface UnifiedCertificateCardProps {
   design: CertificateDesignData;
@@ -19,6 +19,7 @@ export interface UnifiedCertificateCardProps {
   selectedElementId?: string | null;
   onSelectElement?: (id: string) => void;
   interactive?: boolean;
+  responsive?: boolean;
   className?: string;
 }
 
@@ -29,17 +30,25 @@ export function UnifiedCertificateCard({
   selectedElementId,
   onSelectElement,
   interactive = false,
+  responsive = false,
   className = "",
 }: UnifiedCertificateCardProps) {
   const [bgFailed, setBgFailed] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    setBgFailed(false);
+  }, [design.backgroundImage?.url]);
 
   useEffect(() => {
     const certNumber = certificate.certificateNumber || "SKETCH-CERT-SAMPLE";
-    const baseUrl =
+    const baseUrl = (
       typeof window !== "undefined" && window.location.origin
         ? window.location.origin
-        : getAppEnv().appUrl;
+        : getAppEnv().appUrl
+    ).replace(/\/+$/, "");
     const verifyUrl = `${baseUrl}/certificates/verify/${encodeURIComponent(certNumber)}`;
 
     let isMounted = true;
@@ -65,6 +74,34 @@ export function UnifiedCertificateCard({
 
   const canvasWidth = design.canvas?.width || 842;
   const canvasHeight = design.canvas?.height || 595;
+
+  useEffect(() => {
+    if (!responsive || !outerRef.current) {
+      setScale(1);
+      return;
+    }
+    const updateScale = () => {
+      const el = outerRef.current;
+      if (!el) return;
+      const availableW = el.clientWidth;
+      if (availableW > 0 && availableW < canvasWidth) {
+        setScale(Math.max(0.28, availableW / canvasWidth));
+      } else {
+        setScale(1);
+      }
+    };
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    if (typeof ResizeObserver === "undefined") {
+      return () => window.removeEventListener("resize", updateScale);
+    }
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(outerRef.current);
+    return () => {
+      window.removeEventListener("resize", updateScale);
+      observer.disconnect();
+    };
+  }, [responsive, canvasWidth]);
   const bg = design.theme?.background || "#0D1117";
   const accent = design.theme?.accentColor || "#E2B857";
   const textColor = design.theme?.textColor || "#FFFFFF";
@@ -140,14 +177,21 @@ export function UnifiedCertificateCard({
     }
   };
 
-  return (
+  const cardNode = (
     <div
+      data-orientation={canvasWidth >= canvasHeight ? "landscape" : "portrait"}
       className={`unified-certificate-root relative select-none shrink-0 overflow-hidden rounded-2xl shadow-2xl transition-all ${className}`}
       style={{
         width: `${canvasWidth}px`,
         height: `${canvasHeight}px`,
         backgroundColor: bg,
         borderColor,
+        ...(responsive && scale < 1
+          ? {
+              transform: `scale(${scale})`,
+              transformOrigin: "top center",
+            }
+          : {}),
       }}
     >
       {/* Background Artwork Layer */}
@@ -161,6 +205,12 @@ export function UnifiedCertificateCard({
             backgroundRepeat: "no-repeat",
           }}
         >
+          <img
+            src={design.backgroundImage!.url}
+            alt=""
+            className="hidden"
+            onError={() => setBgFailed(true)}
+          />
           {/* Readability Contrast Overlay */}
           <div
             className="absolute inset-0"
@@ -296,6 +346,20 @@ export function UnifiedCertificateCard({
           );
         })}
       </div>
+    </div>
+  );
+
+  if (!responsive) {
+    return cardNode;
+  }
+
+  return (
+    <div
+      ref={outerRef}
+      className="w-full flex justify-center overflow-hidden"
+      style={scale < 1 ? { height: `${Math.round(canvasHeight * scale)}px` } : undefined}
+    >
+      {cardNode}
     </div>
   );
 }

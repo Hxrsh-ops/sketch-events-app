@@ -59,6 +59,7 @@ export interface UnifiedTicketCardProps {
     onRefresh?: () => void;
   };
   showVariableKeys?: boolean;
+  previewMode?: boolean;
   className?: string;
   responsive?: boolean;
 }
@@ -69,6 +70,7 @@ export function UnifiedTicketCard({
   attendee,
   qr,
   showVariableKeys = false,
+  previewMode = false,
   className = "",
   responsive = false,
 }: UnifiedTicketCardProps) {
@@ -77,8 +79,25 @@ export function UnifiedTicketCard({
   const [scale, setScale] = useState(1);
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
 
-  const canvasW = design.canvas.width || 800;
-  const canvasH = design.canvas.height || 380;
+  useEffect(() => {
+    setImageFailed(false);
+  }, [design.backgroundImage?.url]);
+
+  const canvasW = design?.canvas?.width || 800;
+  const canvasH = design?.canvas?.height || 380;
+  const stubConfig = design?.stub || {
+    perforationPosition: "right" as const,
+    stubWidth: 240,
+    badgeText: "ENTRY PASS",
+    showPerforationDots: true,
+  };
+  const qrConfig = design?.qr || {
+    size: 180,
+    label: "SCAN TO VERIFY",
+    rotating: false,
+    refreshIntervalSec: 0,
+  };
+  const elementsList = Array.isArray(design?.elements) ? design.elements : [];
 
   useEffect(() => {
     if (!outerRef.current) return;
@@ -124,19 +143,21 @@ export function UnifiedTicketCard({
   const trimmedBgUrl = design.backgroundImage?.url?.trim() || "";
   const hasBgImage = Boolean(trimmedBgUrl && !imageFailed);
 
-  // Formatted date string
-  const displayDate = showVariableKeys
-    ? "{{start_date}}"
-    : event.startDate
-    ? new Date(event.startDate).toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "Saturday, Nov 21 • 10:00 AM";
+  // Formatted date string (safe against non-ISO preview text)
+  const displayDate = (() => {
+    if (showVariableKeys) return "{{start_date}}";
+    if (!event.startDate) return "Saturday, Nov 21 • 10:00 AM";
+    const parsed = new Date(event.startDate);
+    if (Number.isNaN(parsed.getTime())) return event.startDate;
+    return parsed.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  })();
 
   const displayTitle = showVariableKeys
     ? "{{event_title}}"
@@ -160,11 +181,14 @@ export function UnifiedTicketCard({
   const isCheckedIn = attendee.attendanceStatus === "checked_in";
   const isRevoked = attendee.ticketStatus === "revoked";
 
-  const accentColor = design.theme.accent || "#E63946";
-  const bgColor = design.theme.background || "#FAF8F3";
-  const borderColor = design.theme.borderColor || "#E7E0D3";
-  const textColor = design.theme.textColor || "#1C1917";
+  const accentColor = design?.theme?.accent || "#E63946";
+  const rawBg = design?.theme?.background?.trim();
+  const bgColor = !rawBg || rawBg === "transparent" ? "#FAF8F3" : rawBg;
+  const borderColor = design?.theme?.borderColor || "#E7E0D3";
   const isLightTheme = isLightHexColor(bgColor);
+  const textColor = design?.theme?.textColor || (isLightTheme ? "#172033" : "#F3F4F6");
+  const secondaryTextColor = design?.theme?.secondaryTextColor || (isLightTheme ? "#5C6475" : "#D1D5DB");
+  const accentTextColor = isLightHexColor(accentColor) ? "#172033" : "#FFFFFF";
 
   const admissionLabel = event.venueMode
     ? event.venueMode === "in-person"
@@ -172,11 +196,15 @@ export function UnifiedTicketCard({
       : event.venueMode.toUpperCase()
     : "CONFIRMED";
 
-  const hasCustomElements = design.elements && design.elements.length > 0;
+  const hasCustomElements = elementsList.length > 0;
 
   const getCustomElementValue = (el: any) => {
-    if (showVariableKeys && el.bindingKey && el.bindingKey !== "custom") {
+    const isBound = Boolean(el.bindingKey && el.bindingKey !== "custom");
+    if (showVariableKeys && isBound) {
       return `{{${el.bindingKey}}}`;
+    }
+    if (previewMode && isBound && typeof el.sampleValue === "string") {
+      return el.sampleValue;
     }
     switch (el.bindingKey) {
       case "event_title":
@@ -288,8 +316,12 @@ export function UnifiedTicketCard({
             <div
               className="absolute inset-0"
               style={{
-                backgroundColor: design.backgroundImage!.overlayColor || "#000000",
-                opacity: design.backgroundImage!.overlayOpacity ?? 0.25,
+                backgroundColor:
+                  design.backgroundImage!.overlayColor ||
+                  (isLightTheme ? "#FFFDF7" : "#0B0D11"),
+                opacity:
+                  design.backgroundImage!.overlayOpacity ??
+                  (isLightTheme ? 0.68 : 0.45),
               }}
             />
           </div>
@@ -305,7 +337,7 @@ export function UnifiedTicketCard({
         {/* Layer 1: MAIN PASS (Custom Elements or Starter Pass Layout) */}
         {hasCustomElements ? (
           <div className="custom-elements-container flex-1 relative z-10 overflow-hidden">
-            {design.elements.map((el) => {
+            {elementsList.map((el) => {
               const val = getCustomElementValue(el);
               return (
                 <div
@@ -317,7 +349,7 @@ export function UnifiedTicketCard({
                     width: `${el.width}px`,
                     height: `${el.height}px`,
                     zIndex: el.zIndex,
-                    color: el.color || design.theme.textColor || "#F3F4F6",
+                    color: el.color || textColor,
                     fontSize: `${el.fontSize || 14}px`,
                     fontWeight: el.fontWeight || "normal",
                     textAlign: el.alignment || "left",
@@ -344,7 +376,7 @@ export function UnifiedTicketCard({
           <div
             className="main-pass flex-1 p-7 sm:p-8 flex flex-col justify-between relative z-10 overflow-hidden"
             style={{
-              backgroundColor: hasBgImage ? "transparent" : design.theme.surface || bgColor,
+              backgroundColor: hasBgImage ? "transparent" : design?.theme?.surface || bgColor,
               color: textColor,
             }}
           >
@@ -394,7 +426,10 @@ export function UnifiedTicketCard({
 
             {/* Top Kicker + Coral Accent Dash */}
             <div className="relative z-10 flex items-center gap-3">
-              <span className="text-[12px] font-black uppercase tracking-[0.14em] text-[#172033]">
+              <span
+                className="text-[12px] font-black uppercase tracking-[0.14em]"
+                style={{ color: textColor }}
+              >
                 {showVariableKeys ? "{{category}}" : (event.category || "HACKATHON")}
               </span>
               <span
@@ -410,9 +445,9 @@ export function UnifiedTicketCard({
                 style={{
                   color: textColor,
                   fontFamily:
-                    design.theme.fontFamily === "serif"
+                    design?.theme?.fontFamily === "serif"
                       ? "Georgia, serif"
-                      : design.theme.fontFamily === "mono"
+                      : design?.theme?.fontFamily === "mono"
                       ? "monospace"
                       : "inherit",
                 }}
@@ -420,13 +455,13 @@ export function UnifiedTicketCard({
                 {displayTitle}
               </h1>
 
-              <div className="space-y-1.5 text-[13px] font-semibold text-[#172033]">
+              <div className="space-y-1.5 text-[13px] font-semibold" style={{ color: secondaryTextColor }}>
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 shrink-0 text-[#172033]" />
+                  <Calendar className="h-4 w-4 shrink-0" style={{ color: secondaryTextColor }} />
                   <span className="truncate">{displayDate}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#172033]" />
+                  <MapPin className="h-4 w-4 shrink-0" style={{ color: secondaryTextColor }} />
                   <span className="truncate max-w-[260px]">{displayVenue}</span>
                 </div>
               </div>
@@ -448,7 +483,7 @@ export function UnifiedTicketCard({
                       cx={6 + c * 15}
                       cy={6 + r * 13}
                       r="2.2"
-                      fill="#172033"
+                      fill={textColor}
                     />
                   ))
                 )}
@@ -456,8 +491,8 @@ export function UnifiedTicketCard({
 
               <div className="flex items-center gap-2.5">
                 <span
-                  className="inline-flex items-center rounded-xl px-4 py-1.5 text-xs font-extrabold text-white tracking-tight shadow-xs max-w-[240px] truncate"
-                  style={{ backgroundColor: accentColor }}
+                  className="inline-flex items-center rounded-xl px-4 py-1.5 text-xs font-extrabold tracking-tight shadow-xs max-w-[240px] truncate"
+                  style={{ backgroundColor: accentColor, color: accentTextColor }}
                 >
                   {hasTeam ? displayTeam : displayAttendee}
                 </span>
@@ -473,7 +508,7 @@ export function UnifiedTicketCard({
           <div
             className={`main-pass flex-1 p-7 sm:p-8 flex flex-col justify-between relative z-10 ${
               hasBgImage
-                ? "bg-gradient-to-r from-black/65 via-black/45 to-black/55 backdrop-blur-[1px]"
+                ? "bg-gradient-to-r from-black/75 via-black/55 to-black/65 backdrop-blur-[1px]"
                 : "bg-transparent"
             }`}
           >
@@ -486,7 +521,10 @@ export function UnifiedTicketCard({
                     alt="SKETCH"
                     className="h-6 w-6 rounded-md object-contain bg-white/10 p-0.5 border border-white/15"
                   />
-                  <span className="text-xs font-extrabold tracking-[0.22em] uppercase text-white">
+                  <span
+                    className="text-xs font-extrabold tracking-[0.22em] uppercase"
+                    style={{ color: textColor }}
+                  >
                     {event.organizerName || "SKETCH"}
                   </span>
                 </div>
@@ -504,7 +542,10 @@ export function UnifiedTicketCard({
                 )}
               </div>
 
-              <div className="font-mono text-[11px] font-semibold tracking-wider text-white/75 bg-white/[0.06] px-2.5 py-1 rounded-md border border-white/10 shrink-0">
+              <div
+                className="font-mono text-[11px] font-semibold tracking-wider bg-white/[0.08] px-2.5 py-1 rounded-md border border-white/15 shrink-0"
+                style={{ color: textColor }}
+              >
                 {displayTicketNumber}
               </div>
             </div>
@@ -512,12 +553,13 @@ export function UnifiedTicketCard({
             {/* Event Title & Schedule/Venue Row */}
             <div className="my-auto py-4 space-y-3">
               <h1
-                className="text-2xl sm:text-[30px] font-extrabold tracking-tight leading-[1.12] line-clamp-2 text-white"
+                className="text-2xl sm:text-[30px] font-extrabold tracking-tight leading-[1.12] line-clamp-2"
                 style={{
+                  color: textColor,
                   fontFamily:
-                    design.theme.fontFamily === "serif"
+                    design?.theme?.fontFamily === "serif"
                       ? "Georgia, serif"
-                      : design.theme.fontFamily === "mono"
+                      : design?.theme?.fontFamily === "mono"
                       ? "monospace"
                       : "inherit",
                 }}
@@ -525,7 +567,10 @@ export function UnifiedTicketCard({
                 {displayTitle}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-y-1.5 gap-x-5 text-xs text-white/80">
+              <div
+                className="flex flex-wrap items-center gap-y-1.5 gap-x-5 text-xs"
+                style={{ color: secondaryTextColor }}
+              >
                 <div className="flex items-center gap-2">
                   <Calendar
                     className="h-3.5 w-3.5 shrink-0"
@@ -549,28 +594,43 @@ export function UnifiedTicketCard({
             {/* Bottom Attendee & Meta Row */}
             <div className="pt-3.5 border-t border-white/15 flex items-end justify-between gap-4">
               <div className="min-w-0">
-                <span className="text-[9px] uppercase tracking-[0.18em] font-semibold text-white/50 block mb-0.5">
+                <span
+                  className="text-[9px] uppercase tracking-[0.18em] font-semibold block mb-0.5 opacity-75"
+                  style={{ color: secondaryTextColor }}
+                >
                   Holder
                 </span>
-                <span className="font-bold text-sm sm:text-base text-white tracking-tight truncate block">
+                <span
+                  className="font-bold text-sm sm:text-base tracking-tight truncate block"
+                  style={{ color: textColor }}
+                >
                   {displayAttendee}
                 </span>
               </div>
 
               {hasTeam && (
                 <div className="min-w-0">
-                  <span className="text-[9px] uppercase tracking-[0.18em] font-semibold text-white/50 block mb-0.5">
+                  <span
+                    className="text-[9px] uppercase tracking-[0.18em] font-semibold block mb-0.5 opacity-75"
+                    style={{ color: secondaryTextColor }}
+                  >
                     Team
                   </span>
-                  <span className="font-semibold text-xs sm:text-sm text-white/90 truncate flex items-center gap-1.5">
-                    <Users className="h-3 w-3 shrink-0 text-white/50" />
+                  <span
+                    className="font-semibold text-xs sm:text-sm truncate flex items-center gap-1.5"
+                    style={{ color: textColor }}
+                  >
+                    <Users className="h-3 w-3 shrink-0" style={{ color: secondaryTextColor }} />
                     {displayTeam}
                   </span>
                 </div>
               )}
 
               <div className="text-right shrink-0">
-                <span className="text-[9px] uppercase tracking-[0.18em] font-semibold text-white/50 block mb-0.5">
+                <span
+                  className="text-[9px] uppercase tracking-[0.18em] font-semibold block mb-0.5 opacity-75"
+                  style={{ color: secondaryTextColor }}
+                >
                   Access
                 </span>
                 <span
@@ -585,7 +645,7 @@ export function UnifiedTicketCard({
         )}
 
         {/* Layer 2: Perforated Divider (Notches & Perforation Line) */}
-        {design.stub.perforationPosition === "right" && (
+        {stubConfig.perforationPosition === "right" && (
           <>
             {/* Desktop / Landscape Vertical Divider */}
             <div className={`perforated-divider relative w-0 ${responsive ? "hidden md:flex" : "flex"} flex-col justify-between items-center py-0 z-20`}>
@@ -644,7 +704,7 @@ export function UnifiedTicketCard({
         )}
 
         {/* Layer 3: DETACHABLE VERIFICATION STUB */}
-        {design.stub.perforationPosition === "right" && (
+        {stubConfig.perforationPosition === "right" && (
           <div
             className={`verification-stub p-5 sm:p-6 flex flex-col items-center justify-between text-center relative z-10 overflow-hidden ${
               responsive
@@ -654,14 +714,14 @@ export function UnifiedTicketCard({
               isLightTheme
                 ? "bg-[#FFD600] text-[#172033]"
                 : hasBgImage
-                ? "bg-black/70 backdrop-blur-md border-l border-white/10"
-                : "bg-black/25 border-l border-white/10"
+                ? "bg-[#111315]/90 backdrop-blur-md border-l border-white/15"
+                : "bg-[#181B1E] border-l border-white/15"
             }`}
             style={
               responsive
                 ? undefined
                 : {
-                    width: `${design.stub.stubWidth || 240}px`,
+                    width: `${stubConfig.stubWidth || 240}px`,
                   }
             }
           >
@@ -684,7 +744,7 @@ export function UnifiedTicketCard({
                   <MemphisBrandStarburst size={22} />
                   <div className="text-left">
                     <span className="text-[12px] font-black uppercase tracking-[0.06em] text-[#172033] block leading-tight">
-                      {design.stub.badgeText || "SUBMIT PASS"}
+                      {stubConfig.badgeText || "SUBMIT PASS"}
                     </span>
                     <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#172033]/80 block">
                       Check-In Pass
@@ -702,10 +762,13 @@ export function UnifiedTicketCard({
                       style={{ color: accentColor }}
                       className="text-[10px] font-extrabold uppercase tracking-[0.18em] block"
                     >
-                      {design.stub.badgeText || "ADMIT ONE"}
+                      {stubConfig.badgeText || "ADMIT ONE"}
                     </span>
                   </div>
-                  <span className="text-[9px] text-white/45 block font-mono tracking-widest uppercase">
+                  <span
+                    className="text-[9px] block font-mono tracking-widest uppercase"
+                    style={{ color: secondaryTextColor }}
+                  >
                     Check-In Pass
                   </span>
                 </div>
@@ -762,21 +825,44 @@ export function UnifiedTicketCard({
                 </span>
               )}
               <span
-                className={`text-[10px] block font-semibold ${
-                  isLightTheme ? "text-[#172033]/80" : "text-white/60"
-                }`}
+                className="text-[10px] block font-semibold"
+                style={{ color: isLightTheme ? "rgba(23,32,51,0.8)" : secondaryTextColor }}
               >
                 {isCheckedIn ? "Verified Entry" : isRevoked ? "Pass Revoked" : "Present at venue desk"}
               </span>
 
               <span
-                className={`text-[10px] block font-mono font-bold truncate ${
-                  isLightTheme ? "text-[#172033]" : "text-white/40"
-                }`}
+                className="text-[10px] block font-mono font-bold truncate"
+                style={{ color: isLightTheme ? "#172033" : textColor }}
               >
                 {displayTicketNumber}
               </span>
             </div>
+          </div>
+        )}
+
+        {/* Seamless Card Inline QR Badge when stub perforation is disabled */}
+        {stubConfig.perforationPosition === "none" && (
+          <div className="relative z-20 flex flex-col items-center justify-center p-5 sm:p-6 shrink-0">
+            <div className="p-2.5 bg-white rounded-2xl border border-[#172033]/10 shadow-sm flex flex-col items-center justify-center">
+              {(qr.type === "live" || qr.type === "static") && qr.qrDataUrl ? (
+                <img
+                  src={qr.qrDataUrl}
+                  alt="Ticket QR Code"
+                  className="w-24 h-24 sm:w-28 sm:h-28 object-contain"
+                />
+              ) : (
+                <div className="w-24 h-24 sm:w-28 sm:h-28 bg-white flex items-center justify-center p-1">
+                  <QrCode className="h-full w-full text-[#172033]" />
+                </div>
+              )}
+            </div>
+            <span
+              className="mt-2 text-[9.5px] font-mono font-bold truncate max-w-[120px]"
+              style={{ color: isLightTheme ? "#172033" : textColor }}
+            >
+              {displayTicketNumber}
+            </span>
           </div>
         )}
       </div>

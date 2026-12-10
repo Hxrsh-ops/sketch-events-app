@@ -1,6 +1,7 @@
 import { TicketPassPayload, TicketPassPayloadSchema } from "./types";
 import { TicketDesignData } from "@/lib/validations/ticket-schemas";
 import { buildSignedQrUrl } from "@/lib/qr/sign-qr-url";
+import { renderTicketPassEmailHtml } from "./ticket-email-renderer";
 
 export interface RenderedEmail {
   html: string;
@@ -8,8 +9,8 @@ export interface RenderedEmail {
 }
 
 /**
- * Validates the job payload and renders clean, authentic monochrome editorial HTML
- * and plaintext for ticket passes (with Gmail-native HTTPS signed QR image URL).
+ * Validates the job payload and renders email-client-compatible HTML and plaintext
+ * for ticket passes (with Gmail-native HTTPS signed QR image URL and assigned template design).
  */
 export function renderTicketPassEmail(
   rawPayload: Record<string, unknown>,
@@ -23,19 +24,6 @@ export function renderTicketPassEmail(
   }
 
   const payload: TicketPassPayload = parseResult.data;
-  const badgeText = design?.stub?.badgeText || "ADMISSION PASS";
-
-  const formattedDate = new Date(payload.start_date).toLocaleString("en-IN", {
-    weekday: "short",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: "Asia/Kolkata",
-  }) + " IST";
-
   const canonicalQrPayload =
     payload.qr_credential_id || payload.registration_id || payload.ticket_number || "";
   const qrImageUrl =
@@ -45,151 +33,29 @@ export function renderTicketPassEmail(
         ? buildSignedQrUrl(canonicalQrPayload)
         : payload.qr_code_data_url || "";
 
-  const ticketFileName = `${payload.ticket_number || payload.registration_id}_pass.pdf`;
-  const passTypeLabel = payload.team_name ? `Team: ${payload.team_name}` : "Individual Entry";
   const whatsappLink =
     typeof (rawPayload as any)?.whatsapp_link === "string" &&
     /^https?:\/\//i.test((rawPayload as any).whatsapp_link.trim())
       ? (rawPayload as any).whatsapp_link.trim()
       : "";
 
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pass Confirmed — ${escapeHtml(payload.event_title)}</title>
-</head>
-<body style="margin:0;padding:28px 14px;background-color:#F4F5F7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111315;-webkit-font-smoothing:antialiased;">
-  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:540px;margin:0 auto;">
-    <tr>
-      <td style="padding:0 0 14px 2px;">
-        <span style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#111315;">SketchHUB</span>
-        <span style="font-size:12px;color:#6B7280;margin-left:8px;">Event Operations</span>
-      </td>
-    </tr>
-    <tr>
-      <td>
-        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#FFFFFF;border:1px solid #E2E5EA;border-radius:12px;overflow:hidden;">
-          <!-- Header -->
-          <tr>
-            <td style="padding:26px 28px 20px 28px;border-bottom:1px solid #ECEEF2;">
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">
-                    ${escapeHtml(badgeText)}
-                  </td>
-                  <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;color:#374151;">
-                    ${escapeHtml(payload.ticket_number || payload.registration_id)}
-                  </td>
-                </tr>
-              </table>
-              <h1 style="margin:10px 0 8px 0;font-size:21px;line-height:1.3;font-weight:700;letter-spacing:-0.02em;color:#111315;">
-                ${escapeHtml(payload.event_title)}
-              </h1>
-              <p style="margin:0;font-size:13px;line-height:1.5;color:#4B5563;">
-                Hi ${escapeHtml(recipientName)}, your registration is confirmed. Show the QR code below at the check-in desk.
-              </p>
-            </td>
-          </tr>
-
-          <!-- Event Details Grid -->
-          <tr>
-            <td style="padding:18px 28px;background:#FAFAFB;border-bottom:1px solid #ECEEF2;">
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td width="50%" valign="top" style="padding:0 12px 12px 0;">
-                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Date &amp; Time</div>
-                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(formattedDate)}</div>
-                  </td>
-                  <td width="50%" valign="top" style="padding:0 0 12px 12px;">
-                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Venue</div>
-                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(payload.venue)}</div>
-                  </td>
-                </tr>
-                <tr>
-                  <td width="50%" valign="top" style="padding:4px 12px 0 0;">
-                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Attendee</div>
-                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(recipientName)}</div>
-                  </td>
-                  <td width="50%" valign="top" style="padding:4px 0 0 12px;">
-                    <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B7280;">Pass Type</div>
-                    <div style="font-size:13px;font-weight:600;color:#111315;margin-top:3px;">${escapeHtml(passTypeLabel)}</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- QR Check-In Block -->
-          <tr>
-            <td style="padding:26px 28px;text-align:center;">
-              ${
-                qrImageUrl
-                  ? `<div style="display:inline-block;padding:12px;background:#FFFFFF;border:1px solid #E2E5EA;border-radius:10px;">
-                      <img src="${escapeHtml(qrImageUrl)}" alt="Entry QR Code for ${escapeHtml(payload.registration_id)}" width="184" height="184" style="display:block;border:0;" />
-                    </div>`
-                  : ""
-              }
-              <div style="margin-top:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13px;font-weight:700;color:#111315;letter-spacing:0.03em;">
-                ${escapeHtml(payload.registration_id)}
-              </div>
-              <div style="margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#6B7280;">
-                ${escapeHtml(payload.qr_credential_id)}
-              </div>
-
-              ${
-                payload.live_ticket_url
-                  ? `<div style="margin-top:20px;">
-                      <a href="${escapeHtml(payload.live_ticket_url)}" style="display:inline-block;padding:11px 22px;background:#111315;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;border-radius:8px;">
-                        Open Live Admission Pass &rarr;
-                      </a>
-                    </div>`
-                  : ""
-              }
-
-              ${
-                whatsappLink
-                  ? `<div style="margin-top:16px;padding:14px 16px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;text-align:center;">
-                      <div style="font-size:11px;font-weight:700;color:#166534;letter-spacing:0.04em;text-transform:uppercase;">Participants-Only WhatsApp Group</div>
-                      <p style="margin:4px 0 10px 0;font-size:12px;color:#15803D;line-height:1.4;">Join the official event WhatsApp group for live updates, room announcements, and coordination.</p>
-                      <a href="${escapeHtml(whatsappLink)}" style="display:inline-block;padding:8px 18px;background:#16A34A;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:600;border-radius:8px;">
-                        Join WhatsApp Group &rarr;
-                      </a>
-                    </div>`
-                  : ""
-              }
-
-              <p style="margin:16px 0 0 0;font-size:11px;color:#6B7280;line-height:1.5;">
-                Your printable pass (${escapeHtml(ticketFileName)}) is attached to this email.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:18px 8px 0 8px;text-align:center;font-size:11px;color:#6B7280;">
-        &copy; ${new Date().getFullYear()} SketchHUB Events &bull; Automated Ticket Delivery
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-  const text = `SKETCHHUB — REGISTRATION CONFIRMED
-
-Event: ${payload.event_title}
-Attendee: ${recipientName}
-${payload.team_name ? `Team: ${payload.team_name}\n` : ""}Date & Time: ${formattedDate}
-Venue: ${payload.venue}
-Registration ID: ${payload.registration_id}
-Credential ID: ${payload.qr_credential_id}
-${payload.live_ticket_url ? `Live Admission Pass: ${payload.live_ticket_url}\n` : ""}${whatsappLink ? `Participants-Only WhatsApp Group: ${whatsappLink}\n` : ""}
-Present your QR code or Registration ID at the venue check-in desk.
-`;
-
-  return { html, text };
+  return renderTicketPassEmailHtml({
+    eventTitle: payload.event_title,
+    venue: payload.venue,
+    startDate: payload.start_date,
+    attendeeName: recipientName,
+    registrationId: payload.registration_id,
+    ticketNumber: payload.ticket_number,
+    qrCredentialId: payload.qr_credential_id,
+    teamName: payload.team_name ?? null,
+    category: typeof (rawPayload as any)?.category === "string" ? (rawPayload as any).category : undefined,
+    liveTicketUrl: payload.live_ticket_url,
+    whatsappLink,
+    qrImageUrl,
+    recipientName,
+    design,
+    isPreview: false,
+  });
 }
 
 /**

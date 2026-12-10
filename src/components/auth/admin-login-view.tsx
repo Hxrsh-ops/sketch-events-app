@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -75,6 +75,75 @@ function LoginForm() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [passwordResetLoading, setPasswordResetLoading] = useState(false);
   const [passwordResetMessage, setPasswordResetMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const recoveryDialogRef = useRef<HTMLDivElement>(null);
+  const recoveryEmailInputRef = useRef<HTMLInputElement>(null);
+  const passwordResetDialogRef = useRef<HTMLDivElement>(null);
+  const newPasswordInputRef = useRef<HTMLInputElement>(null);
+  const previousModalTriggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const activeDialog = recoveryOpen
+      ? recoveryDialogRef.current
+      : passwordResetOpen
+      ? passwordResetDialogRef.current
+      : null;
+
+    if (!recoveryOpen && !passwordResetOpen) return;
+
+    previousModalTriggerRef.current = document.activeElement as HTMLElement | null;
+    const focusTimer = window.setTimeout(() => {
+      const preferredTarget = recoveryOpen ? recoveryEmailInputRef.current : newPasswordInputRef.current;
+      if (preferredTarget) {
+        preferredTarget.focus();
+        return;
+      }
+      const firstFocusable = activeDialog?.querySelector<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      firstFocusable?.focus();
+    }, 20);
+
+    const handleModalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (recoveryOpen) setRecoveryOpen(false);
+        if (passwordResetOpen) setPasswordResetOpen(false);
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const container = recoveryOpen ? recoveryDialogRef.current : passwordResetDialogRef.current;
+        if (!container) return;
+        const focusables = container.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!container.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+          return;
+        }
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleModalKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleModalKeyDown);
+      previousModalTriggerRef.current?.focus?.();
+      previousModalTriggerRef.current = null;
+    };
+  }, [recoveryOpen, passwordResetOpen]);
 
   // Help & Navigation Toast State
   const [navNotice, setNavNotice] = useState<string | null>(null);
@@ -241,6 +310,7 @@ function LoginForm() {
     }
 
     if (hasValidationError) {
+      setErrorMessage("Please review the highlighted login fields.");
       return;
     }
 
@@ -605,8 +675,8 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setErrorMessage(null)}
-                    aria-label="Dismiss error"
-                    className="min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white cursor-pointer rounded-lg"
+                    aria-label="Dismiss error message"
+                    className="min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -640,7 +710,11 @@ function LoginForm() {
                   aria-invalid={Boolean(emailError)}
                   aria-describedby={emailError ? "email-error" : undefined}
                   placeholder="Administrator email"
-                  className="h-12 w-full rounded-2xl border border-white/15 bg-black/35 backdrop-blur-md pl-14 pr-4 text-xs sm:text-sm text-white placeholder:text-white/45 transition-all duration-200 focus:bg-black/55 focus:border-white/40 focus:outline-none focus:ring-1 focus:ring-white/40 disabled:opacity-60 shadow-inner"
+                  className={`h-12 w-full rounded-2xl border backdrop-blur-md pl-14 pr-4 text-xs sm:text-sm text-white placeholder:text-white/50 transition-all duration-200 focus:bg-black/55 focus:outline-none focus:ring-1 disabled:opacity-60 shadow-inner ${
+                    emailError
+                      ? "border-[#EA4F3C]/70 bg-black/50 focus:border-[#EA4F3C] focus:ring-[#EA4F3C]/50"
+                      : "border-white/15 bg-black/35 focus:border-white/40 focus:ring-white/40"
+                  }`}
                 />
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2.5 pointer-events-none z-10 text-white/80">
                   <Mail className="h-[19px] w-[19px] shrink-0 text-white stroke-[1.75]" />
@@ -677,7 +751,11 @@ function LoginForm() {
                   aria-invalid={Boolean(passwordError)}
                   aria-describedby={passwordError ? "password-error" : undefined}
                   placeholder="Enter your password"
-                  className="h-12 w-full rounded-2xl border border-white/15 bg-black/35 backdrop-blur-md pl-14 pr-12 text-xs sm:text-sm text-white placeholder:text-white/45 transition-all duration-200 focus:bg-black/55 focus:border-white/40 focus:outline-none focus:ring-1 focus:ring-white/40 disabled:opacity-60 shadow-inner"
+                  className={`h-12 w-full rounded-2xl border backdrop-blur-md pl-14 pr-12 text-xs sm:text-sm text-white placeholder:text-white/50 transition-all duration-200 focus:bg-black/55 focus:outline-none focus:ring-1 disabled:opacity-60 shadow-inner ${
+                    passwordError
+                      ? "border-[#EA4F3C]/70 bg-black/50 focus:border-[#EA4F3C] focus:ring-[#EA4F3C]/50"
+                      : "border-white/15 bg-black/35 focus:border-white/40 focus:ring-white/40"
+                  }`}
                 />
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2.5 pointer-events-none z-10 text-white/80">
                   <Lock className="h-[19px] w-[19px] shrink-0 text-white stroke-[1.75]" />
@@ -686,7 +764,7 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 z-10 min-h-[44px] min-w-[44px] flex items-center justify-center text-white/65 hover:text-white transition-colors rounded-xl focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50 cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 z-10 min-h-[44px] min-w-[44px] flex items-center justify-center text-white/65 hover:text-white transition-colors rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 cursor-pointer"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
@@ -759,7 +837,7 @@ function LoginForm() {
                   setRecoveryMessage(null);
                   setRecoveryEmail(email);
                 }}
-                className="min-h-[44px] px-2 inline-flex items-center justify-center text-xs sm:text-sm font-normal text-white/75 hover:text-white transition-colors cursor-pointer focus:outline-none focus:underline underline-offset-4 whitespace-nowrap"
+                className="min-h-[44px] px-2 inline-flex items-center justify-center text-xs sm:text-sm font-normal text-white/75 hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded focus:underline underline-offset-4 whitespace-nowrap"
               >
                 Forgot password?
               </button>
@@ -797,19 +875,24 @@ function LoginForm() {
       */}
       <AnimatePresence>
         {recoveryOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="recovery-dialog-title"
+            aria-describedby="recovery-dialog-desc"
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setRecoveryOpen(false)}
+              aria-hidden="true"
               className="fixed inset-0 bg-black/75 backdrop-blur-md"
             />
 
             <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="recovery-modal-title"
+              ref={recoveryDialogRef}
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -817,18 +900,18 @@ function LoginForm() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 id="recovery-modal-title" className="text-lg font-semibold tracking-tight text-white">
+                  <h3 id="recovery-dialog-title" className="text-lg font-semibold tracking-tight text-white">
                     Reset Administrator Password
                   </h3>
-                  <p className="mt-1 text-xs text-white/70 leading-relaxed">
+                  <p id="recovery-dialog-desc" className="mt-1 text-xs text-white/70 leading-relaxed">
                     Enter your authorized administrator email address. We will send a secure reset link.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setRecoveryOpen(false)}
-                  aria-label="Close modal"
-                  className="min-h-[44px] min-w-[44px] -mt-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white rounded-xl cursor-pointer"
+                  aria-label="Close password recovery dialog"
+                  className="min-h-[44px] min-w-[44px] -mt-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -861,6 +944,7 @@ function LoginForm() {
                     Administrator Email
                   </label>
                   <input
+                    ref={recoveryEmailInputRef}
                     id="recovery-email"
                     type="email"
                     required
@@ -900,18 +984,23 @@ function LoginForm() {
       */}
       <AnimatePresence>
         {passwordResetOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="set-password-dialog-title"
+            aria-describedby="set-password-dialog-desc"
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              aria-hidden="true"
               className="fixed inset-0 bg-black/75 backdrop-blur-md"
             />
 
             <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="reset-password-modal-title"
+              ref={passwordResetDialogRef}
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -919,18 +1008,18 @@ function LoginForm() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 id="reset-password-modal-title" className="text-lg font-semibold tracking-tight text-white">
+                  <h3 id="set-password-dialog-title" className="text-lg font-semibold tracking-tight text-white">
                     Set New Password
                   </h3>
-                  <p className="mt-1 text-xs text-white/70 leading-relaxed">
+                  <p id="set-password-dialog-desc" className="mt-1 text-xs text-white/70 leading-relaxed">
                     Create a new administrator password so you can sign in from any browser or mobile device.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPasswordResetOpen(false)}
-                  aria-label="Close modal"
-                  className="min-h-[44px] min-w-[44px] -mt-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white rounded-xl cursor-pointer"
+                  aria-label="Close set new password dialog"
+                  className="min-h-[44px] min-w-[44px] -mt-2 -mr-2 flex items-center justify-center text-white/60 hover:text-white rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -964,6 +1053,7 @@ function LoginForm() {
                   </label>
                   <div className="relative">
                     <input
+                      ref={newPasswordInputRef}
                       id="new-password"
                       type={showNewPassword ? "text" : "password"}
                       required

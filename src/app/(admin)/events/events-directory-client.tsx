@@ -18,12 +18,12 @@ import {
   MoreHorizontal,
   Globe,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MemphisHeroBanner, MemphisFilterPill } from "@/components/theme/memphis-ui";
 import { getStoredEvents } from "@/lib/registration-store";
 import { resolveEventThumbnail } from "@/lib/event-thumbnails";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { EventItem } from "@/types";
 
 interface EventsDirectoryClientProps {
@@ -177,14 +177,15 @@ export default function EventsDirectoryClient({
           ) : undefined
         }
         action={
-          <Link href="/events/new">
-            <Button
-              variant="default"
-              className="rounded-xl gap-2 font-bold shadow-none text-xs sm:text-sm h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A]"
-            >
-              <Plus className="h-4 w-4 text-[#FFFDF7]" />
-              <span>Create Event</span>
-            </Button>
+          <Link
+            href="/events/new"
+            className={cn(
+              buttonVariants({ variant: "default" }),
+              "rounded-xl gap-2 font-bold shadow-none text-xs sm:text-sm h-10 px-5 bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A]"
+            )}
+          >
+            <Plus className="h-4 w-4 text-[#FFFDF7]" />
+            <span>Create Event</span>
           </Link>
         }
       />
@@ -494,15 +495,15 @@ export default function EventsDirectoryClient({
                       </span>
                     )}
 
-                    <Link href={`/events/${event.id}`} className="shrink-0">
-                      <Button
-                        variant="default"
-                        size="sm"
-                        className="h-8 rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] px-4 text-xs font-bold gap-1.5 shadow-none"
-                      >
-                        <span>Manage</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Button>
+                    <Link
+                      href={`/events/${event.id}`}
+                      className={cn(
+                        buttonVariants({ variant: "default", size: "sm" }),
+                        "shrink-0 h-8 rounded-full bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] px-4 text-xs font-bold gap-1.5 shadow-none"
+                      )}
+                    >
+                      <span>Manage</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </div>

@@ -7,12 +7,12 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { ActionResult } from "@/app/actions/event-actions";
 import { AdminUser } from "@/types";
-import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { generateTicketBearerToken } from "@/lib/ticket/rotating-qr";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { EmailOutboxWorker } from "@/lib/email/worker";
 import { getAppEnv } from "@/lib/env";
+import { getStoredCommunications, saveCommunication } from "@/lib/registration-store";
 
 const BatchRedispatchPassesSchema = z.object({
   eventId: z.string().min(1, "Event identifier is required"),
@@ -53,7 +53,7 @@ export interface OutboxMutationResult {
  */
 async function requireCommunicationsAccess(
   actionDescription: string
-): Promise<{ ok: true; user: AdminUser } | { ok: false; response: ActionResult<never> }> {
+): Promise<{ ok: true; user: AdminUser; isPreview?: boolean } | { ok: false; response: ActionResult<never> }> {
   const session = await verifyAdminSession();
   if (!session.isAuthenticated || !session.user) {
     return {
@@ -77,7 +77,7 @@ async function requireCommunicationsAccess(
     };
   }
 
-  return { ok: true, user: session.user };
+  return { ok: true, user: session.user, isPreview: session.isPreview };
 }
 
 /**
@@ -413,7 +413,16 @@ export async function archiveOutboxJobsAction(
  */
 export async function batchRedispatchPassesAction(
   rawData: unknown
-): Promise<ActionResult<{ dispatchedCount: number; message: string }>> {
+): Promise<
+  ActionResult<{
+    dispatchedCount: number;
+    succeededCount: number;
+    skippedCount: number;
+    failedCount: number;
+    results: Array<{ email: string; status: "queued" | "skipped" | "failed"; reason?: string }>;
+    message: string;
+  }>
+> {
   try {
     const auth = await requireCommunicationsAccess("re-dispatch event passes");
     if (!auth.ok) return auth.response;
@@ -465,32 +474,234 @@ export async function batchRedispatchPassesAction(
       };
     }
 
-    // Determine canonical app URL
-    let appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
-    try {
-      const headerList = await headers();
-      const host = headerList.get("x-forwarded-host") || headerList.get("host");
-      const proto = headerList.get("x-forwarded-proto") || "https";
-      if (host && !host.includes("localhost")) {
-        appUrl = `${proto}://${host}`;
+    const appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
+    const results: Array<{ email: string; status: "queued" | "skipped" | "failed"; reason?: string }> = [];
+    let succeededCount = 0;
+    let skippedCount = 0;
+    let failedCount = 0;
+
+    if (auth.isPreview !== false && SketchRepository.isPreview()) {
+      const existingOutbox = getStoredCommunications();
+      for (const p of targetParticipants) {
+        const normalizedEmail = p.email.trim().toLowerCase();
+        const normalizedName = p.name.trim().toLowerCase();
+        const matchesParticipantJob = (job: any) => {
+          const payloadRegId = job?.payload?.registration_id;
+          if (typeof payloadRegId === "string" && payloadRegId.trim()) {
+            return payloadRegId === p.registrationId;
+          }
+          if (job?.recipientName && job.recipientName.trim().toLowerCase() !== normalizedName) {
+            return false;
+          }
+          return true;
+        };
+        const activeDuplicate = existingOutbox.find(
+          (job) =>
+            job.eventId === eventId &&
+            (job.recipientEmail || "").trim().toLowerCase() === normalizedEmail &&
+            job.type === "confirmation" &&
+            (job.status === "queued" || job.status === "processing") &&
+            matchesParticipantJob(job)
+        );
+        if (activeDuplicate) {
+          skippedCount++;
+          results.push({ email: p.email, status: "skipped", reason: "Pass dispatch already queued or processing." });
+          continue;
+        }
+
+        const priorPass = existingOutbox.find(
+          (job) =>
+            job.eventId === eventId &&
+            (job.recipientEmail || "").trim().toLowerCase() === normalizedEmail &&
+            job.type === "confirmation" &&
+            typeof (job as any).payload?.live_ticket_url === "string" &&
+            matchesParticipantJob(job)
+        );
+        const ticketNumber = p.ticketNumber || `TKT-${p.registrationId.replace(/^REG-/, "")}`;
+        let liveTicketUrl = (priorPass as any)?.payload?.live_ticket_url as string | undefined;
+
+        if (!liveTicketUrl && !(p as any).ticketId && !p.ticketNumber) {
+          const { rawToken, tokenHash } = generateTicketBearerToken();
+          await SketchRepository.issueOrReconcileTicket({
+            registrationId: p.id,
+            bearerTokenHash: tokenHash,
+            ticketNumber,
+          });
+          liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
+        }
+
+        if (!liveTicketUrl) {
+          failedCount++;
+          results.push({
+            email: p.email,
+            status: "failed",
+            reason: "Existing ticket lacks a stored pass link; use explicit ticket rotation to reissue.",
+          });
+          continue;
+        }
+
+        saveCommunication({
+          id: `comm-pass-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          eventId,
+          eventTitle: event.title,
+          recipientEmail: p.email,
+          recipientName: p.name,
+          subject: `Official Admission Pass: ${event.title}`,
+          type: "confirmation",
+          recipientCount: 1,
+          status: "queued",
+          attempts: 0,
+          scheduledAt: new Date().toISOString(),
+        });
+
+        succeededCount++;
+        results.push({ email: p.email, status: "queued" });
       }
-    } catch {
-      // fallback
+
+      if (succeededCount === 0 && failedCount > 0) {
+        return {
+          success: false,
+          error: "REDISPATCH_FAILED",
+          message: results.find((r) => r.status === "failed")?.reason || "Failed to dispatch passes in preview store.",
+        };
+      }
+
+      revalidatePath(`/events/${eventId}`);
+      revalidatePath("/communications");
+      const previewMsg = `Enqueued ${succeededCount} pass(es) (${skippedCount} skipped, ${failedCount} failed) in preview store.`;
+      return {
+        success: true,
+        data: {
+          dispatchedCount: succeededCount,
+          succeededCount,
+          skippedCount,
+          failedCount,
+          results,
+          message: previewMsg,
+        },
+        message: previewMsg,
+      };
     }
 
     const supabase: any = createAdminClient() || (await createClient());
+    if (!supabase || typeof supabase.from !== "function") {
+      return {
+        success: false,
+        error: "DATABASE_UNAVAILABLE",
+        message: "Communications database client is unavailable.",
+      };
+    }
 
     for (const p of targetParticipants) {
-      const { rawToken, tokenHash } = generateTicketBearerToken();
-      const ticketNumber = p.ticketNumber || `TKT-${p.registrationId.replace(/^REG-/, "")}`;
+      const normalizedEmail = p.email.trim().toLowerCase();
+      const normalizedName = p.name.trim().toLowerCase();
+      const isMatchingRegistration = (row: any) => {
+        const payloadRegId = row?.payload?.registration_id;
+        if (typeof payloadRegId === "string" && payloadRegId.trim()) {
+          return payloadRegId === p.registrationId;
+        }
+        if (row?.recipient_name && String(row.recipient_name).trim().toLowerCase() !== normalizedName) {
+          return false;
+        }
+        return true;
+      };
 
-      await SketchRepository.issueOrReconcileTicket({
-        registrationId: p.id,
-        bearerTokenHash: tokenHash,
-        ticketNumber,
-      });
+      // 1. Idempotency check: skip if an active pass dispatch is already queued or processing
+      try {
+        const activeRes = await supabase
+          .from("communications_outbox")
+          .select("id, payload, recipient_name")
+          .eq("event_id", eventId)
+          .ilike("recipient_email", normalizedEmail)
+          .eq("template_type", "ticket_pass")
+          .in("status", ["queued", "processing"])
+          .limit(1)
+          .maybeSingle();
 
-      const liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
+        if (activeRes?.error) {
+          console.warn("[batchRedispatchPassesAction] Active outbox check warning:", activeRes.error.message);
+        }
+
+        if (activeRes?.data && isMatchingRegistration(activeRes.data)) {
+          skippedCount++;
+          results.push({
+            email: p.email,
+            status: "skipped",
+            reason: "Pass dispatch is already queued or in progress.",
+          });
+          continue;
+        }
+      } catch (err: any) {
+        console.warn("[batchRedispatchPassesAction] Active outbox lookup failed:", err?.message || err);
+      }
+
+      // 2. Resolve existing live_ticket_url or issue a new ticket ONLY when none exists
+      let liveTicketUrl: string | undefined;
+      let ticketNumber = p.ticketNumber || `TKT-${p.registrationId.replace(/^REG-/, "")}`;
+
+      try {
+        const existingPassRes = await supabase
+          .from("communications_outbox")
+          .select("payload, recipient_name")
+          .eq("event_id", eventId)
+          .ilike("recipient_email", normalizedEmail)
+          .eq("template_type", "ticket_pass")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (existingPassRes?.error) {
+          console.warn("[batchRedispatchPassesAction] Prior pass lookup warning:", existingPassRes.error.message);
+        }
+
+        if (existingPassRes?.data && isMatchingRegistration(existingPassRes.data)) {
+          const storedUrl = (existingPassRes.data.payload as any)?.live_ticket_url;
+          if (typeof storedUrl === "string" && storedUrl.trim()) {
+            liveTicketUrl = storedUrl.trim();
+          }
+        }
+      } catch (err: any) {
+        console.warn("[batchRedispatchPassesAction] Prior pass lookup failed:", err?.message || err);
+      }
+
+      if (!(p as any).ticketId && !p.ticketNumber && !liveTicketUrl) {
+        const { rawToken, tokenHash } = generateTicketBearerToken();
+        const ticketRes = await SketchRepository.issueOrReconcileTicket({
+          registrationId: p.id,
+          bearerTokenHash: tokenHash,
+          ticketNumber,
+        });
+
+        if (!ticketRes.success) {
+          failedCount++;
+          results.push({
+            email: p.email,
+            status: "failed",
+            reason: ticketRes.message || "Failed to issue ticket for participant.",
+          });
+          continue;
+        }
+
+        if (ticketRes.ticketNumber) {
+          ticketNumber = ticketRes.ticketNumber;
+        }
+
+        // Only bind rawToken if DB confirmed a brand new ticket was created (never forge URL for existing hash)
+        if (!ticketRes.isExisting) {
+          liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
+        }
+      }
+
+      if (!liveTicketUrl) {
+        failedCount++;
+        results.push({
+          email: p.email,
+          status: "failed",
+          reason: "Existing ticket bearer token cannot be recovered; rotate ticket explicitly to issue a new pass link.",
+        });
+        continue;
+      }
+
       let qrCodeDataUrl: string | undefined;
       try {
         qrCodeDataUrl = await QRCode.toDataURL(liveTicketUrl, {
@@ -514,47 +725,73 @@ export async function batchRedispatchPassesAction(
         team_name: p.teamName,
       };
 
-      if (supabase && typeof supabase.from === "function") {
-        const { error: insertErr } = await supabase.from("communications_outbox").insert({
-          event_id: eventId,
-          recipient_email: p.email,
-          recipient_name: p.name,
-          subject: `Official Admission Pass: ${event.title}`,
-          template_type: "ticket_pass",
-          payload: passPayload,
-          status: "queued",
-          attempts: 0,
-          scheduled_at: new Date().toISOString(),
-        });
+      const insertRes = await supabase.from("communications_outbox").insert({
+        event_id: eventId,
+        recipient_email: p.email,
+        recipient_name: p.name,
+        subject: `Official Admission Pass: ${event.title}`,
+        template_type: "ticket_pass",
+        payload: passPayload,
+        status: "queued",
+        attempts: 0,
+        scheduled_at: new Date().toISOString(),
+      });
 
-        if (insertErr) {
-          return {
-            success: false,
-            error: "OUTBOX_INSERT_FAILED",
-            message: `Failed to queue pass for ${p.email}: ${insertErr.message}`,
-          };
-        }
+      if (insertRes?.error) {
+        failedCount++;
+        results.push({
+          email: p.email,
+          status: "failed",
+          reason: insertRes.error.message || "Outbox insert failed.",
+        });
+        continue;
+      }
+
+      succeededCount++;
+      results.push({ email: p.email, status: "queued" });
+    }
+
+    // Trigger outbox worker only when at least one new job was persisted
+    if (succeededCount > 0) {
+      try {
+        const worker = new EmailOutboxWorker();
+        await worker.processBatch(Math.max(succeededCount, 10));
+      } catch (workerErr: any) {
+        console.error("[batchRedispatchPassesAction] Outbox batch worker exception:", workerErr?.message);
       }
     }
 
-    // Immediately trigger outbox worker processing for instant delivery
-    try {
-      const worker = new EmailOutboxWorker();
-      await worker.processBatch(Math.max(targetParticipants.length, 10));
-    } catch (workerErr: any) {
-      console.error("[batchRedispatchPassesAction] Outbox batch worker exception:", workerErr?.message);
+    if (succeededCount === 0 && failedCount > 0) {
+      return {
+        success: false,
+        error: "OUTBOX_INSERT_FAILED",
+        message:
+          results.find((r) => r.status === "failed")?.reason ||
+          `Failed to dispatch event passes for ${failedCount} attendee(s).`,
+      };
     }
 
     revalidatePath(`/events/${eventId}`);
     revalidatePath("/communications");
 
+    const summaryMessage =
+      failedCount > 0
+        ? `Dispatched ${succeededCount} pass(es); ${failedCount} failed and ${skippedCount} skipped.`
+        : skippedCount > 0 && succeededCount === 0
+        ? `All ${skippedCount} pass dispatch(es) are already queued or processing.`
+        : `Successfully dispatched official pass to ${succeededCount} attendee(s).`;
+
     return {
       success: true,
       data: {
-        dispatchedCount: targetParticipants.length,
-        message: `Successfully dispatched official pass to ${targetParticipants.length} attendee(s).`,
+        dispatchedCount: succeededCount,
+        succeededCount,
+        skippedCount,
+        failedCount,
+        results,
+        message: summaryMessage,
       },
-      message: `Successfully dispatched official pass to ${targetParticipants.length} attendee(s).`,
+      message: summaryMessage,
     };
   } catch (err: unknown) {
     const errorMessage = err instanceof Error ? err.message : "Internal server error";

@@ -81,15 +81,17 @@ describe("Priority 1 — Events Sidebar Badge Integrity", () => {
     expect(count).toBeGreaterThanOrEqual(0);
   });
 
-  it("/api/events/count route handler returns 401 when unauthenticated and authoritative count when authenticated", async () => {
+  it("/api/events/count rejects unauthenticated requests and returns authoritative count for authenticated admins", async () => {
     vi.spyOn(sessionModule, "verifyAdminSession").mockResolvedValueOnce({
       isAuthenticated: false,
       isAdmin: false,
-      isPreview: true,
+      isPreview: false,
       user: null,
+      error: "UNAUTHENTICATED",
     });
-    const unauthResponse = await getEventCountRoute();
-    expect(unauthResponse.status).toBe(401);
+
+    const unauthRes = await getEventCountRoute();
+    expect(unauthRes.status).toBe(401);
 
     vi.spyOn(sessionModule, "verifyAdminSession").mockResolvedValueOnce({
       isAuthenticated: true,
@@ -102,6 +104,7 @@ describe("Priority 1 — Events Sidebar Badge Integrity", () => {
         role: "master_admin",
       },
     });
+
     const response = await getEventCountRoute();
     expect(response.status).toBe(200);
     const data = await response.json();

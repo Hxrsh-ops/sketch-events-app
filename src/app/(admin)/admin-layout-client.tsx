@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
-import { Sidebar } from "@/components/layout/sidebar";
-import { Topbar } from "@/components/layout/topbar";
+import { Sidebar, type SidebarActiveEvent } from "@/components/layout/sidebar";
+import { Topbar, type OperationalAlertItem } from "@/components/layout/topbar";
 import { Button } from "@/components/ui/button";
 import { AdminUser } from "@/types";
 import { cn } from "@/lib/utils";
@@ -13,11 +13,17 @@ export function AdminLayoutClient({
   children,
   user: _user,
   eventCount,
+  activeEvent,
+  operationalAlerts,
+  alertsError,
   isPreview,
 }: {
   children: React.ReactNode;
   user: AdminUser | null;
   eventCount?: number | null;
+  activeEvent?: SidebarActiveEvent | null;
+  operationalAlerts?: OperationalAlertItem[];
+  alertsError?: boolean;
   isPreview?: boolean;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -52,7 +58,13 @@ export function AdminLayoutClient({
   return (
     <div className="flex min-h-screen w-full overflow-x-clip bg-[#FFF9EF] text-[#172033] transition-colors duration-150">
       {/* Persistent Left Sidebar for Desktop */}
-      <Sidebar className="hidden lg:flex" eventCount={eventCount} isPreview={isPreview} />
+      <Sidebar
+        className="hidden lg:flex"
+        eventCount={eventCount}
+        activeEvent={activeEvent}
+        eventLoadError={alertsError}
+        isPreview={isPreview}
+      />
 
       {/* Mobile Slide-Out Drawer Overlay */}
       <div
@@ -94,6 +106,8 @@ export function AdminLayoutClient({
             className="w-full h-full border-r-0"
             onNavigate={() => setMobileMenuOpen(false)}
             eventCount={eventCount}
+            activeEvent={activeEvent}
+            eventLoadError={alertsError}
             isPreview={isPreview}
           />
         </div>
@@ -101,7 +115,11 @@ export function AdminLayoutClient({
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        <Topbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+        <Topbar
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          operationalAlerts={operationalAlerts}
+          alertsError={alertsError}
+        />
         <div className="admin-shell-canvas flex-1 w-full">
           <main className="px-4 pt-6 pb-8 sm:px-6 lg:px-8 w-full">
             {children}

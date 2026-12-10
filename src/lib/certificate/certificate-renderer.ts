@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { getAppEnv } from "@/lib/env";
 import { CertificateDesignData } from "@/types/certificate-template";
 
 export interface CertificateRenderProps {
@@ -39,39 +40,16 @@ export async function generateCertificateSvg(
   let resolvedBaseUrl =
     props.verificationBaseUrl?.replace(/\/+$/, "") || "";
 
-  if (
-    !resolvedBaseUrl ||
-    resolvedBaseUrl.includes("localhost") ||
-    resolvedBaseUrl.includes("127.0.0.1")
-  ) {
-    const envAppUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
-
-    if (
-      envAppUrl &&
-      !envAppUrl.includes("localhost") &&
-      !envAppUrl.includes("127.0.0.1")
-    ) {
-      resolvedBaseUrl = envAppUrl;
-    } else if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-      resolvedBaseUrl = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`.replace(
-        /\/+$/,
-        ""
-      );
-    } else if (process.env.VERCEL_URL) {
-      resolvedBaseUrl = `https://${process.env.VERCEL_URL}`.replace(
-        /\/+$/,
-        ""
-      );
-    } else {
-      resolvedBaseUrl = "https://sketchhub-liard.vercel.app";
-    }
+  if (!resolvedBaseUrl) {
+    resolvedBaseUrl = getAppEnv().appUrl.replace(/\/+$/, "");
   }
 
   const verifyUrl = `${resolvedBaseUrl}/certificates/verify/${encodeURIComponent(
     certificate.certificateNumber
   )}`;
 
-  let qrSvgClean = "";
+  let qrViewBox = "0 0 33 33";
+  let qrInner = "";
   try {
     const rawQr = await QRCode.toString(verifyUrl, {
       type: "svg",
@@ -79,22 +57,19 @@ export async function generateCertificateSvg(
       color: { dark: "#0D1117", light: "#FFFFFF" },
     });
 
-    qrSvgClean = rawQr
+    const vbMatch = rawQr.match(/viewBox="([^"]+)"/i);
+    if (vbMatch) {
+      qrViewBox = vbMatch[1];
+    }
+
+    qrInner = rawQr
       .replace(/<\?xml[\s\S]*?\?>/gi, "")
       .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
-      .replace(/<svg\b([^>]*)>/i, (_match, attrs) => {
-        const clean = attrs
-          .replace(/\bwidth="[^"]*"/g, "")
-          .replace(/\bheight="[^"]*"/g, "")
-          .replace(/\bx="[^"]*"/g, "")
-          .replace(/\by="[^"]*"/g, "")
-          .replace(/\s+/g, " ")
-          .trim();
-
-        return `<svg ${clean}>`;
-      });
+      .replace(/<svg\b[^>]*>/i, "")
+      .replace(/<\/svg>/i, "")
+      .trim();
   } catch {
-    qrSvgClean = `<rect width="100%" height="100%" fill="#FFF"/><text x="50%" y="50%" font-size="8" fill="#000" text-anchor="middle">QR</text>`;
+    qrInner = `<rect width="33" height="33" fill="#FFF"/><text x="16.5" y="18" font-size="6" fill="#000" text-anchor="middle">QR</text>`;
   }
 
   // Format date
@@ -135,14 +110,13 @@ export async function generateCertificateSvg(
       }
 
       if (el.type === "qr") {
+        const innerSize = Math.max(24, el.width - 12);
         return `
     <g transform="translate(${el.x}, ${el.y})"${rotTransform}>
       <rect width="${el.width}" height="${el.height}" rx="${el.borderRadius || 8}" fill="#FFFFFF"/>
-      <g transform="translate(6, 6)">
-        <svg width="${el.width - 12}" height="${el.height - 12}" viewBox="0 0 ${el.width - 12} ${el.height - 12}">
-          ${qrSvgClean}
-        </svg>
-      </g>
+      <svg x="6" y="6" width="${innerSize}" height="${innerSize}" viewBox="${qrViewBox}">
+        ${qrInner}
+      </svg>
     </g>`;
       }
 
@@ -252,15 +226,32 @@ export async function generateCertificateSvg(
         )}" fill-opacity="${el.opacity ?? 1}"${rotTransform} />`;
       }
 
+      const baseFontSize = el.fontSize || 14;
+      const spacing = el.letterSpacing || 0;
+      const estimatedTextWidth = value.length * (baseFontSize * 0.58 + spacing);
+      const fittedFontSize =
+        el.width > 0 && estimatedTextWidth > el.width
+          ? Math.max(9, Math.floor(baseFontSize * (el.width / estimatedTextWidth) * 10) / 10)
+          : baseFontSize;
+
       return `${maskBgSvg}
-    <text x="${anchorX}" y="${y}" font-family="${fontFamily}" font-size="${el.fontSize || 14}" font-weight="${fontWeight}" fill="${escapeXml(
+    <text x="${anchorX}" y="${y}" font-family="${fontFamily}" font-size="${fittedFontSize}" font-weight="${fontWeight}" fill="${escapeXml(
         el.color || textColor
       )}" text-anchor="${textAnchor}" ${letterSpacing}${rotTransform}>${escapeXml(value)}</text>`;
     })
     .join("\n  ");
 
+  const orientation = width >= height ? "landscape" : "portrait";
+
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:100%;margin:0 auto;background:${escapeXml(bg)};">
+  <style>
+    @page { size: ${orientation}; margin: 0; }
+    @media print {
+      html, body { margin: 0 !important; padding: 0 !important; background: ${escapeXml(bg)} !important; }
+      svg { width: 100vw !important; height: 100vh !important; }
+    }
+  </style>
   <!-- Outer Background -->
   <rect width="${width}" height="${height}" fill="${escapeXml(bg)}"/>
   ${bgImageSvg}

@@ -149,12 +149,19 @@ export async function createTicketTemplateAction(
   }
 }
 
+function formatZodIssue(error: z.ZodError, fallback: string): string {
+  const first = error.issues[0];
+  if (!first) return fallback;
+  const pathStr = first.path.length > 0 ? `${first.path.join(".")}: ` : "";
+  return `${pathStr}${first.message}`;
+}
+
 /**
  * Save draft version of a template
  */
 export async function saveTemplateDraftAction(
   rawData: unknown
-): Promise<ActionResult<{ templateId: string }>> {
+): Promise<ActionResult<{ templateId: string; versionId?: string; versionNumber?: number }>> {
   try {
     const session = await verifyAdminSession();
     if (!session.isAuthenticated || !session.user) {
@@ -178,34 +185,31 @@ export async function saveTemplateDraftAction(
       return {
         success: false,
         error: "VALIDATION_FAILED",
-        message: parseResult.error.issues[0]?.message || "Invalid design data.",
+        message: formatZodIssue(parseResult.error, "Invalid design data."),
+        details: parseResult.error.flatten().fieldErrors as any,
       };
     }
 
-    const ok = await SketchRepository.saveTemplateDraft({
+    const saved = await SketchRepository.saveTemplateDraft({
       templateId: parseResult.data.templateId,
       designData: parseResult.data.designData,
     });
 
-    if (!ok) {
-      return {
-        success: false,
-        error: "SAVE_FAILED",
-        message: "Could not save draft design changes.",
-      };
-    }
-
     revalidatePath("/studio");
     return {
       success: true,
-      data: { templateId: parseResult.data.templateId },
-      message: "Draft saved successfully.",
+      data: {
+        templateId: parseResult.data.templateId,
+        versionId: saved.versionId,
+        versionNumber: saved.versionNumber,
+      },
+      message: `Draft v${saved.versionNumber} saved successfully.`,
     };
   } catch (err: any) {
     return {
       success: false,
-      error: "INTERNAL_ERROR",
-      message: err.message || "Failed to save draft.",
+      error: "SAVE_FAILED",
+      message: err?.message || "Failed to save draft.",
     };
   }
 }
@@ -239,7 +243,8 @@ export async function publishTemplateVersionAction(
       return {
         success: false,
         error: "VALIDATION_FAILED",
-        message: parseResult.error.issues[0]?.message || "Invalid publication data.",
+        message: formatZodIssue(parseResult.error, "Invalid publication data."),
+        details: parseResult.error.flatten().fieldErrors as any,
       };
     }
 
@@ -258,8 +263,8 @@ export async function publishTemplateVersionAction(
   } catch (err: any) {
     return {
       success: false,
-      error: "INTERNAL_ERROR",
-      message: err.message || "Failed to publish template version.",
+      error: "PUBLISH_FAILED",
+      message: err?.message || "Failed to publish template version.",
     };
   }
 }

@@ -7,6 +7,7 @@ import {
   Download,
   ArrowLeft,
   RefreshCw,
+  Trophy,
 } from "lucide-react";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { formatDate } from "@/lib/utils";
@@ -128,6 +129,14 @@ export default async function VerifyCertificatePage({ params }: VerifyCertificat
                     <div className="text-2xl sm:text-3xl font-black text-[#172033] tracking-tight break-words">
                       {cert.recipientName}
                     </div>
+                    {(cert.certificateType === "winner" || cert.certificateType === "merit" || cert.awardTitle) && (
+                      <div className="pt-1">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF08A] border border-[#E5C200] px-3 py-1 text-[11px] font-extrabold text-[#854D0E]">
+                          <Trophy className="h-3.5 w-3.5" />
+                          <span>{cert.awardTitle || "Winner Recognition"}</span>
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534] border border-[#22A06B]/30">
                     <CheckCircle2 className="h-5 w-5 stroke-[2.5]" />

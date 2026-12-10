@@ -1,6 +1,6 @@
 import React from "react";
 import { AlertCircle, FolderOpen, RefreshCw, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import Link from "next/link";
@@ -43,14 +43,14 @@ export function EmptyState({
       {actionNode ? (
         <div className="mt-4">{actionNode}</div>
       ) : actionHref && actionLabel ? (
-        <Link href={actionHref}>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-4 rounded-lg text-xs font-semibold"
-          >
-            {actionLabel}
-          </Button>
+        <Link
+          href={actionHref}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "mt-4 rounded-lg text-xs font-semibold"
+          )}
+        >
+          {actionLabel}
         </Link>
       ) : actionLabel && onAction ? (
         <Button

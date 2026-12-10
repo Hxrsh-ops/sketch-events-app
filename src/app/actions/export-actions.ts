@@ -3,20 +3,37 @@
 import { z } from "zod";
 import { verifyAdminSession } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
+import { isValidUuid } from "@/lib/validations/identifiers";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { ActionResult } from "@/app/actions/event-actions";
 
 const ExportDataSchema = z.object({
   dataset: z.enum(["attendance", "participants", "teams", "certificates", "audit"]),
-  eventId: z.string().optional(),
+  eventId: z.string().trim().optional(),
 });
 
 export type ExportDataInput = z.infer<typeof ExportDataSchema>;
 
+async function logExportAuditSafely(params: {
+  actorId?: string;
+  actorName: string;
+  actorEmail: string;
+  action: string;
+  target: string;
+  details: Record<string, unknown>;
+}) {
+  try {
+    await SketchRepository.logAudit(params);
+  } catch (err) {
+    console.warn("[exportRosterDataAction] Audit log write skipped:", err);
+  }
+}
+
 /**
  * Server Action: Fetch authoritative export records for admin reports
  *
- * Enforces authenticated admin session before providing data export streams.
+ * Enforces authenticated admin session, RBAC export/audit permissions,
+ * and server-side event scope validation.
  */
 export async function exportRosterDataAction(
   rawData: unknown
@@ -31,11 +48,11 @@ export async function exportRosterDataAction(
       };
     }
 
-    if (!hasPermission(session.user.role, "exports:download")) {
+    if (!session.isAdmin) {
       return {
         success: false,
         error: "FORBIDDEN",
-        message: "You do not have permission to export event records.",
+        message: "Administrator privileges are required to export event records.",
       };
     }
 
@@ -49,14 +66,68 @@ export async function exportRosterDataAction(
     }
 
     const { dataset, eventId } = parseResult.data;
-    if (dataset === "audit" && !hasPermission(session.user.role, "audit:view")) {
+    const scopedEventId = eventId && eventId !== "all" ? eventId : undefined;
+
+    if (!hasPermission(session.user.role, "exports:download")) {
+      await logExportAuditSafely({
+        actorId: session.user.id,
+        actorName: session.user.name,
+        actorEmail: session.user.email,
+        action: "EXPORT_UNAUTHORIZED_ATTEMPT",
+        target: dataset,
+        details: {
+          dataset,
+          eventId: scopedEventId || "all",
+          role: session.user.role,
+          missingPermission: "exports:download",
+        },
+      });
       return {
         success: false,
         error: "FORBIDDEN",
-        message: "You do not have permission to export audit logs.",
+        message: `Role "${session.user.role}" does not have permission to download data exports.`,
       };
     }
-    const scopedEventId = eventId && eventId !== "all" ? eventId : undefined;
+
+    if (dataset === "audit" && !hasPermission(session.user.role, "audit:view")) {
+      await logExportAuditSafely({
+        actorId: session.user.id,
+        actorName: session.user.name,
+        actorEmail: session.user.email,
+        action: "EXPORT_UNAUTHORIZED_ATTEMPT",
+        target: "audit",
+        details: {
+          dataset,
+          eventId: scopedEventId || "all",
+          role: session.user.role,
+          missingPermission: "audit:view",
+        },
+      });
+      return {
+        success: false,
+        error: "FORBIDDEN",
+        message: "Audit log exports require audit:view permission.",
+      };
+    }
+
+    if (scopedEventId) {
+      if (!SketchRepository.isPreview() && !isValidUuid(scopedEventId)) {
+        return {
+          success: false,
+          error: "VALIDATION_FAILED",
+          message: "Invalid event ID format for export scope.",
+        };
+      }
+
+      const targetEvent = await SketchRepository.getEventById(scopedEventId);
+      if (!targetEvent) {
+        return {
+          success: false,
+          error: "EVENT_NOT_FOUND",
+          message: "The specified event scope does not exist.",
+        };
+      }
+    }
 
     let records: Record<string, unknown>[] = [];
 
@@ -124,6 +195,19 @@ export async function exportRosterDataAction(
       }
     }
 
+    await logExportAuditSafely({
+      actorId: session.user.id,
+      actorName: session.user.name,
+      actorEmail: session.user.email,
+      action: "DATA_EXPORTED",
+      target: `${dataset}:${scopedEventId || "all"}`,
+      details: {
+        dataset,
+        eventId: scopedEventId || "all",
+        recordCount: records.length,
+      },
+    });
+
     return {
       success: true,
       data: {
@@ -139,7 +223,7 @@ export async function exportRosterDataAction(
     return {
       success: false,
       error: "INTERNAL_ERROR",
-      message: errorMessage || "An unexpected error occurred while preparing export.",
+      message: "An unexpected error occurred while preparing export.",
     };
   }
 }

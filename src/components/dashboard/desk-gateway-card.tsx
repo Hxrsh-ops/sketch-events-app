@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { QrCode, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { MemphisCornerAccent } from "@/components/theme/memphis-ui";
+import { cn } from "@/lib/utils";
 
 export function DeskGatewayCard() {
   return (
@@ -39,15 +40,16 @@ export function DeskGatewayCard() {
       </div>
 
       <div className="relative z-10 mt-4 pt-2">
-        <Link href="/attendance">
-          <Button
-            variant="default"
-            className="w-full h-9 rounded-xl text-xs font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] shadow-none gap-2"
-          >
-            <QrCode className="h-3.5 w-3.5 stroke-[2] text-[#FFFDF7]" />
-            <span>Launch Check-in Terminal</span>
-            <ArrowRight className="h-3.5 w-3.5 stroke-[2] text-[#FFFDF7]" />
-          </Button>
+        <Link
+          href="/attendance"
+          className={cn(
+            buttonVariants({ variant: "default" }),
+            "w-full h-9 rounded-xl text-xs font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] shadow-none gap-2"
+          )}
+        >
+          <QrCode className="h-3.5 w-3.5 stroke-[2] text-[#FFFDF7]" />
+          <span>Launch Check-in Terminal</span>
+          <ArrowRight className="h-3.5 w-3.5 stroke-[2] text-[#FFFDF7]" />
         </Link>
       </div>
     </div>

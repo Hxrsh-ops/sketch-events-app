@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
+import { isPreviewMode } from "@/lib/env";
 import { BrandedInitScreen } from "@/components/feedback/branded-init-screen";
 import { sanitizeInternalRedirect } from "@/lib/auth/redirect";
 import { getAuthErrorMessage } from "@/lib/auth/auth-errors";
@@ -247,6 +248,25 @@ function OpsGatewayForm() {
     try {
       const supabase = createClient();
       if (!supabase) {
+        if (isPreviewMode()) {
+          const previewRes = await fetch("/api/auth/preview-session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ email: trimmedIdentifier, password }),
+          });
+          const previewJson = await previewRes.json().catch(() => null);
+          if (!previewRes.ok || !previewJson?.success) {
+            setErrorMessage(
+              previewJson?.message || "Preview sign-in failed. Verify email and password."
+            );
+            setEmailLoading(false);
+            return;
+          }
+          router.replace(redirectTarget);
+          router.refresh();
+          return;
+        }
         throw new Error("Authentication client is unavailable. Check environment variables.");
       }
 
@@ -322,6 +342,13 @@ function OpsGatewayForm() {
 
       const supabase = createClient();
       if (!supabase) {
+        if (isPreviewMode()) {
+          setErrorMessage(
+            "Google OAuth requires live Supabase credentials. In preview mode, sign in above with your email and password."
+          );
+          setGoogleLoading(false);
+          return;
+        }
         throw new Error("Authentication service is unavailable. Please check Supabase environment configuration.");
       }
 
@@ -585,6 +612,11 @@ function OpsGatewayForm() {
 
           {/* Sign-In Form */}
           <form onSubmit={handleSignIn} noValidate className="relative z-10 w-full mt-6 space-y-4">
+            {isPreviewMode() && (
+              <div className="rounded-xl border border-[#E5C200] bg-[#FEF08A]/50 px-3.5 py-2 text-[11px] font-bold text-[#172033]">
+                Preview Runtime Active — signs in against isolated local preview session without contacting external Supabase.
+              </div>
+            )}
             <div className="text-left">
               <label
                 htmlFor="email-input"

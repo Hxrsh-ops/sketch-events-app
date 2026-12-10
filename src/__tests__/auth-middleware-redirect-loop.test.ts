@@ -3,6 +3,7 @@ import { updateSession } from "@/lib/supabase/middleware";
 import { NextRequest } from "next/server";
 import { resetAppEnvCache } from "@/lib/env";
 import { PREVIEW_SESSION_COOKIE } from "@/lib/auth/constants";
+import { createSignedSessionToken } from "@/lib/auth/temporary-admin";
 
 describe("Middleware Authentication & Redirect Loop Invariants", () => {
   const originalEnv = { ...process.env };
@@ -21,9 +22,15 @@ describe("Middleware Authentication & Redirect Loop Invariants", () => {
     });
 
     it("does NOT auto-redirect to dashboard when visiting /ops/gateway with an error parameter", async () => {
+      const signedToken = createSignedSessionToken({
+        id: "preview-admin",
+        name: "Preview Admin",
+        email: "admin@sketch.test",
+        role: "master_admin",
+      });
       const req = new NextRequest("http://localhost:3000/ops/gateway?error=not_an_admin", {
         headers: {
-          cookie: `${PREVIEW_SESSION_COOKIE}=mock-preview-session-token`,
+          cookie: `${PREVIEW_SESSION_COOKIE}=${signedToken}`,
         },
       });
 
@@ -34,8 +41,26 @@ describe("Middleware Authentication & Redirect Loop Invariants", () => {
       expect(res.headers.get("location")).toBeNull();
     });
 
-    it("auto-redirects to dashboard when visiting /ops/gateway without errors if session exists", async () => {
+    it("auto-redirects to dashboard when visiting /ops/gateway without errors if valid signed session exists", async () => {
+      const signedToken = createSignedSessionToken({
+        id: "preview-admin",
+        name: "Preview Admin",
+        email: "admin@sketch.test",
+        role: "master_admin",
+      });
       const req = new NextRequest("http://localhost:3000/ops/gateway", {
+        headers: {
+          cookie: `${PREVIEW_SESSION_COOKIE}=${signedToken}`,
+        },
+      });
+
+      const res = await updateSession(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe("http://localhost:3000/");
+    });
+
+    it("rejects unsigned mock preview cookies instead of granting dashboard access", async () => {
+      const req = new NextRequest("http://localhost:3000/events", {
         headers: {
           cookie: `${PREVIEW_SESSION_COOKIE}=mock-preview-session-token`,
         },
@@ -43,7 +68,7 @@ describe("Middleware Authentication & Redirect Loop Invariants", () => {
 
       const res = await updateSession(req);
       expect(res.status).toBe(307);
-      expect(res.headers.get("location")).toBe("http://localhost:3000/");
+      expect(res.headers.get("location")).toContain("/ops/gateway?redirect=%2Fevents");
     });
 
     it("redirects unauthenticated user accessing protected route to /ops/gateway", async () => {

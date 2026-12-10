@@ -1,5 +1,6 @@
 import { SketchRepository } from "@/lib/supabase/repository";
 import { verifyAdminSession } from "@/lib/auth/session";
+import { hasPermission } from "@/lib/auth/permissions";
 import { AccessDenied } from "@/components/auth/access-denied";
 import { EventItem, Participant, Team, CertificateRecord, AuditLogEntry } from "@/types";
 import ExportsClient from "./exports-client";
@@ -7,9 +8,9 @@ import ExportsClient from "./exports-client";
 export default async function ExportsPage() {
   const session = await verifyAdminSession();
 
-  // Strict RBAC: Exports is restricted to master_admin, event_manager, and analyst
+  // Strict RBAC: Exports requires exports:download permission (master_admin, event_manager, analyst)
   const role = session.user?.role;
-  if (role !== "master_admin" && role !== "event_manager" && role !== "analyst") {
+  if (!session.isAuthenticated || !session.isAdmin || !hasPermission(role, "exports:download")) {
     return (
       <AccessDenied
         currentRole={role}
@@ -19,6 +20,7 @@ export default async function ExportsPage() {
     );
   }
 
+  const canExportAudit = hasPermission(role, "audit:view");
   let events: EventItem[] = [];
   let participants: Participant[] = [];
   let teams: Team[] = [];
@@ -32,7 +34,7 @@ export default async function ExportsPage() {
       SketchRepository.listParticipants(),
       SketchRepository.listTeams(),
       SketchRepository.listCertificates(),
-      SketchRepository.listAuditLogs({ limit: 500 }),
+      canExportAudit ? SketchRepository.listAuditLogs({ limit: 500 }) : Promise.resolve([]),
     ]);
     events = fetchedEvents;
     participants = fetchedParticipants;
@@ -50,6 +52,7 @@ export default async function ExportsPage() {
       initialTeams={teams}
       initialCertificates={certificates}
       initialAuditLogs={auditLogs}
+      canExportAudit={canExportAudit}
       isPreview={isPreview}
     />
   );

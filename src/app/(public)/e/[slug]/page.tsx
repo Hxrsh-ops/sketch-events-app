@@ -54,7 +54,13 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
                 We are experiencing difficulties communicating with the event data service. Please try again in a moment.
               </p>
             </div>
-            <div className="flex items-center justify-center pt-2">
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Link
+                href="/explore"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#181B1E] px-5 py-2.5 text-xs font-semibold text-[#17191C] dark:text-[#F1F2F3] hover:bg-[#F4F5F6] dark:hover:bg-[#25292F] transition-colors shadow-sm"
+              >
+                Browse Events
+              </Link>
               <Link
                 href={`/e/${slug}`}
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#25292F] dark:bg-[#E8EAED] px-6 py-2.5 text-xs font-semibold text-white dark:text-[#111315] hover:bg-[#17191C] dark:hover:bg-white transition-colors shadow-sm"

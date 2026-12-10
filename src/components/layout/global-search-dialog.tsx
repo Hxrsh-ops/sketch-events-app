@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { globalSearchAction, GlobalSearchOutput } from "@/app/actions/search-actions";
 import { Badge } from "@/components/ui/badge";
+import { ModalPortal } from "@/components/ui/modal-portal";
 
 const QUICK_JUMP_MODULES = [
   { label: "Events", href: "/events", icon: Calendar, tone: "bg-[#FEF08A] text-[#854D0E]" },
@@ -40,32 +41,55 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Focus input when dialog opens
+  // Focus input when dialog opens and restore focus on close
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+      const t = window.setTimeout(() => inputRef.current?.focus(), 50);
       setSelectedIndex(0);
+      return () => window.clearTimeout(t);
     } else {
       setQuery("");
       setResults(null);
       setError(null);
+      previousFocusRef.current?.focus?.();
+      previousFocusRef.current = null;
     }
   }, [isOpen]);
 
-  // Handle global shortcut Ctrl+K / Cmd+K and Escape
+  // Handle global shortcut Ctrl+K / Cmd+K, Escape, and modal Tab focus trap
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (isOpen) {
           onClose();
-        } else {
-          // Open dialog handled by parent or by toggling state
         }
       } else if (e.key === "Escape" && isOpen) {
         e.preventDefault();
         onClose();
+      } else if (e.key === "Tab" && isOpen && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+          return;
+        }
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -162,14 +186,16 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
   let flatIndexCounter = 0;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-10 sm:pt-24 px-3 sm:px-4 bg-[#172033]/45 backdrop-blur-sm animate-in fade-in duration-150"
-      onClick={onClose}
-    >
+    <ModalPortal>
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Global Search"
+        aria-label="Global search"
+        className="fixed inset-0 z-[100] flex min-h-screen w-screen items-start justify-center pt-10 sm:pt-24 px-3 sm:px-4 bg-[#172033]/45 backdrop-blur-sm animate-in fade-in duration-150"
+        onClick={onClose}
+      >
+      <div
+        ref={dialogRef}
         className="w-full max-w-2xl rounded-2xl border-[1.5px] border-[#DDD6C5] bg-[#FFFDF7] text-[#172033] shadow-2xl overflow-hidden transition-all duration-150 animate-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
@@ -419,6 +445,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
           <span className="font-bold text-[#172033]">SketchHUB Universal Search</span>
         </div>
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 }

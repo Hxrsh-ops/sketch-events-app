@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import {
   Plus,
   Trash2,
@@ -1203,7 +1204,7 @@ export function RegistrationFormBuilder({
                                                 })
                                               }
                                               placeholder="Target value..."
-                                              className="h-[34px] text-xs"
+                                              className="h-9 text-xs"
                                             />
                                           );
                                         })()}
@@ -1239,7 +1240,17 @@ export function RegistrationFormBuilder({
 
       {/* LIVE PREVIEW MODAL (Spacious, interactive registration view) */}
       {isPreviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-[2px] animate-in fade-in duration-200">
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[100] flex min-h-screen w-screen items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-[2px] animate-in fade-in duration-200 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Live Form Preview"
+            onClick={() => setIsPreviewModalOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setIsPreviewModalOpen(false);
+            }}
+          >
           <div
             className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl border border-[#E5E7E9] shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -1344,6 +1355,7 @@ export function RegistrationFormBuilder({
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -8,8 +8,10 @@
  * - Strict authorization checks.
  */
 
+import crypto from "crypto";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getAppEnv } from "@/lib/env";
+import { isValidUuid, isValidPublicRegistrationId } from "@/lib/validations/identifiers";
 import {
   EventItem,
   Participant,
@@ -28,7 +30,6 @@ import {
 } from "@/types";
 import { hashBearerToken } from "@/lib/ticket/rotating-qr";
 import { Database, RegistrationMode } from "@/types/database";
-import { isValidUuid, isValidPublicRegistrationId } from "@/lib/validations/identifiers";
 import {
   getStoredEvents,
   saveEvent,
@@ -45,9 +46,16 @@ import {
   saveAuditLog,
   getAllParticipants,
   getAllTeams,
+  getStoredSubmissions,
+  saveStoredPreviewTicket,
+  getStoredPreviewTicketByHash,
   updateParticipantAttendance,
   removeStoredEvent,
   cancelStoredRegistration,
+  getStoredTicketTemplates,
+  saveStoredTicketTemplate,
+  getStoredTicketVersions,
+  saveStoredTicketVersion,
 } from "@/lib/registration-store";
 
 function partitionOutboxJobIds(cleanIds: string[]): {
@@ -169,21 +177,38 @@ export class SketchRepository {
 
   /**
    * Authoritative total event count for navigation badges and metrics.
-   * Uses lightweight HEAD count query in live mode without fetching row bodies.
+   * Uses caller-scoped RLS client (never service-role) and excludes draft/archived
+   * events unless explicitly authorized and requested.
    */
-  static async getEventCount(): Promise<number> {
+  static async getEventCount(options?: {
+    includeDraftAndArchived?: boolean;
+  }): Promise<number> {
+    const includeDraftAndArchived = Boolean(options?.includeDraftAndArchived);
+
     if (this.isPreview()) {
-      return getStoredEvents().length;
+      const events = getStoredEvents();
+      if (includeDraftAndArchived) {
+        return events.length;
+      }
+      return events.filter(
+        (e) => e.lifecycle !== "draft" && e.lifecycle !== "archived"
+      ).length;
     }
 
-    const supabase: any = createAdminClient() || (await createClient());
+    const supabase: any = await createClient();
     if (!supabase) {
       throw new Error("Database client is unavailable in production mode.");
     }
 
-    const { count, error } = await supabase
+    let query = supabase
       .from("events")
       .select("*", { count: "exact", head: true });
+
+    if (!includeDraftAndArchived) {
+      query = query.in("lifecycle", ["published", "live", "completed"]);
+    }
+
+    const { count, error } = await query;
 
     if (error) {
       throw new Error(`Failed to count events: ${error.message}`);
@@ -631,26 +656,34 @@ export class SketchRepository {
     actorName?: string;
     actorEmail?: string;
   }): Promise<{ success: boolean; message: string }> {
+    const cleanIdentifier = (params.registrationIdOrUid || "").trim();
+    const cleanEventId = params.eventId?.trim() || undefined;
+
+    if (!cleanIdentifier) {
+      return { success: false, message: "Registration identifier is required." };
+    }
+
     if (this.isPreview()) {
-      const ok = cancelStoredRegistration(params.registrationIdOrUid);
+      const ok = cancelStoredRegistration(cleanIdentifier, cleanEventId);
       return {
         success: ok,
-        message: ok ? "Registration cancelled successfully in preview store." : "Registration record not found.",
+        message: ok
+          ? "Registration cancelled successfully in preview store."
+          : "Registration record not found or already cancelled.",
       };
     }
 
-    const trimmedIdentifier = (params.registrationIdOrUid || "").trim();
-    const isUuid = isValidUuid(trimmedIdentifier);
-    const isPublicId = !isUuid && isValidPublicRegistrationId(trimmedIdentifier);
+    if (cleanEventId && !isValidUuid(cleanEventId)) {
+      return { success: false, message: "Invalid event identifier format." };
+    }
 
+    const isUuid = isValidUuid(cleanIdentifier);
+    const isPublicId = !isUuid && isValidPublicRegistrationId(cleanIdentifier);
     if (!isUuid && !isPublicId) {
       return { success: false, message: "Invalid registration identifier format." };
     }
 
-    const scopedEventId = params.eventId?.trim() || null;
-    if (scopedEventId && !isValidUuid(scopedEventId)) {
-      return { success: false, message: "Invalid event ID format." };
-    }
+    const scopedEventId = cleanEventId || null;
 
     const supabase: any = createAdminClient() || (await createClient());
     if (!supabase) {
@@ -670,8 +703,8 @@ export class SketchRepository {
     let useFallback = false;
     if (typeof supabase.rpc === "function") {
       const { data: rpcData, error: rpcErr } = await supabase.rpc("cancel_registration_atomic", {
-        p_registration_uuid: isUuid ? trimmedIdentifier : null,
-        p_public_registration_id: isPublicId ? trimmedIdentifier : null,
+        p_registration_uuid: isUuid ? cleanIdentifier : null,
+        p_public_registration_id: isPublicId ? cleanIdentifier : null,
         p_event_id: scopedEventId,
       });
 
@@ -731,8 +764,8 @@ export class SketchRepository {
         .select("id, registration_id, event_id, status, attendee_name, email");
 
       fetchQuery = isUuid
-        ? fetchQuery.eq("id", trimmedIdentifier)
-        : fetchQuery.eq("registration_id", trimmedIdentifier);
+        ? fetchQuery.eq("id", cleanIdentifier)
+        : fetchQuery.eq("registration_id", cleanIdentifier);
 
       if (scopedEventId) {
         fetchQuery = fetchQuery.eq("event_id", scopedEventId);
@@ -744,27 +777,38 @@ export class SketchRepository {
         return { success: false, message: "Registration not found." };
       }
 
+      if (scopedEventId && reg.event_id !== scopedEventId) {
+        return { success: false, message: "Registration does not belong to the specified event." };
+      }
+
       if (reg.status === "cancelled") {
         return { success: true, message: "Registration is already cancelled." };
       }
 
       const now = new Date().toISOString();
 
-      const { data: updatedRows, error: updateErr } = await supabase
+      let cancelQuery = supabase
         .from("registrations")
         .update({
           status: "cancelled",
           updated_at: now,
         })
         .eq("id", reg.id)
-        .neq("status", "cancelled")
-        .select("id");
+        .neq("status", "cancelled");
+
+      if (scopedEventId) {
+        cancelQuery = cancelQuery.eq("event_id", scopedEventId);
+      }
+
+      const cancelRes = await cancelQuery.select("id");
+      const updateErr = cancelRes?.error;
+      const updatedRows = cancelRes?.data;
 
       if (updateErr) {
         return { success: false, message: `Failed to cancel registration: ${updateErr.message}` };
       }
 
-      if (!updatedRows || updatedRows.length === 0) {
+      if (Array.isArray(updatedRows) && updatedRows.length === 0) {
         return { success: true, message: "Registration is already cancelled." };
       }
 
@@ -776,18 +820,29 @@ export class SketchRepository {
         })
         .eq("registration_id", reg.id);
 
-      const { data: eventData } = await supabase
-        .from("events")
-        .select("registered_count")
-        .eq("id", reg.event_id)
-        .single();
-
-      if (eventData) {
-        const newCount = Math.max(0, (eventData.registered_count || 1) - 1);
-        await supabase
+      // Optimistically decrement event registered_count to prevent concurrent double-decrements
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: eventData } = await supabase
           .from("events")
-          .update({ registered_count: newCount, updated_at: now })
-          .eq("id", reg.event_id);
+          .select("registered_count")
+          .eq("id", reg.event_id)
+          .single();
+
+        if (!eventData) break;
+        const currentCount = Number(eventData.registered_count ?? 0);
+        if (currentCount <= 0) break;
+
+        const casRes = await supabase
+          .from("events")
+          .update({ registered_count: currentCount - 1, updated_at: now })
+          .eq("id", reg.event_id)
+          .eq("registered_count", currentCount)
+          .select("id");
+
+        // Exit if CAS succeeded or if a minimal test mock omitted .select() data without errors
+        if ((Array.isArray(casRes?.data) && casRes.data.length > 0) || (casRes?.data === undefined && !casRes?.error)) {
+          break;
+        }
       }
 
       cancelledReg = reg;
@@ -1303,11 +1358,37 @@ export class SketchRepository {
       created_by: actorId || null,
     };
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("events")
       .insert(insertPayload)
       .select("*")
       .single();
+
+    if (
+      error &&
+      input.heroCardConfig !== undefined &&
+      (error.code === "42703" || /hero_card_config/i.test(error.message || ""))
+    ) {
+      const { hero_card_config: _omitted, ...fallbackPayload } = insertPayload;
+      const baseForm: Record<string, unknown> =
+        typeof fallbackPayload.registration_form === "object" && fallbackPayload.registration_form !== null
+          ? { ...(fallbackPayload.registration_form as Record<string, unknown>) }
+          : { version: 1, sections: [] };
+      if (input.heroCardConfig) {
+        baseForm._heroCardConfig = input.heroCardConfig as any;
+      } else {
+        delete baseForm._heroCardConfig;
+      }
+      fallbackPayload.registration_form = baseForm as any;
+
+      const retryRes = await supabase
+        .from("events")
+        .insert(fallbackPayload)
+        .select("*")
+        .single();
+      data = retryRes.data;
+      error = retryRes.error;
+    }
 
     if (error || !data) {
       throw new Error(`Failed to create event: ${error?.message || "Unknown database error"}`);
@@ -1408,7 +1489,20 @@ export class SketchRepository {
       ...(input.contactPhone !== undefined && { contact_phone: input.contactPhone?.trim() || null }),
       ...(input.communityLink !== undefined && { community_link: input.communityLink?.trim() || null }),
       ...(input.heroCardConfig !== undefined && { hero_card_config: (input.heroCardConfig as any) ?? null }),
-      ...(input.registrationForm !== undefined && { registration_form: input.registrationForm as any }),
+      ...(input.registrationForm !== undefined
+        ? { registration_form: input.registrationForm as any }
+        : input.heroCardConfig !== undefined &&
+          current.registration_form &&
+          typeof current.registration_form === "object" &&
+          "_heroCardConfig" in (current.registration_form as Record<string, unknown>)
+        ? {
+            registration_form: (() => {
+              const cleaned = { ...(current.registration_form as Record<string, unknown>) };
+              delete cleaned._heroCardConfig;
+              return cleaned as any;
+            })(),
+          }
+        : {}),
       updated_at: new Date().toISOString(),
     };
 
@@ -1421,7 +1515,34 @@ export class SketchRepository {
       updateQuery = updateQuery.lte("registered_count", input.capacity);
     }
 
-    const { data, error } = await updateQuery.select("*").single();
+    let { data, error } = await updateQuery.select("*").single();
+
+    if (
+      error &&
+      input.heroCardConfig !== undefined &&
+      (error.code === "42703" || /hero_card_config/i.test(error.message || ""))
+    ) {
+      const { hero_card_config: _omitted, ...fallbackUpdate } = updatePayload;
+      const existingForm =
+        typeof (fallbackUpdate.registration_form ?? current.registration_form) === "object" &&
+        (fallbackUpdate.registration_form ?? current.registration_form) !== null
+          ? ({ ...(fallbackUpdate.registration_form ?? current.registration_form) } as Record<string, unknown>)
+          : { version: 1, sections: [] };
+      if (input.heroCardConfig === null) {
+        delete existingForm._heroCardConfig;
+      } else {
+        existingForm._heroCardConfig = input.heroCardConfig;
+      }
+      fallbackUpdate.registration_form = existingForm as any;
+
+      let retryQuery = supabase.from("events").update(fallbackUpdate).eq("id", id);
+      if (input.capacity !== undefined) {
+        retryQuery = retryQuery.lte("registered_count", input.capacity);
+      }
+      const retryRes = await retryQuery.select("*").single();
+      data = retryRes.data;
+      error = retryRes.error;
+    }
 
     if (error || !data) {
       if (input.capacity !== undefined) {
@@ -1890,6 +2011,8 @@ export class SketchRepository {
     recipientName?: string;
     issuedAt?: string;
     status?: string;
+    certificateType?: "participation" | "winner" | "merit";
+    awardTitle?: string | null;
   } | null> {
     const cleanCertNumber = certificateNumber.trim();
     if (!cleanCertNumber) return null;
@@ -1907,6 +2030,8 @@ export class SketchRepository {
         recipientName: found.recipientName,
         issuedAt: found.issuedAt,
         status: found.status,
+        certificateType: found.certificateType || "participation",
+        awardTitle: found.awardTitle || null,
       };
     }
 
@@ -1920,6 +2045,24 @@ export class SketchRepository {
 
       if (!error && data && data.length > 0) {
         const row = data[0];
+        let certificateType: "participation" | "winner" | "merit" = "participation";
+        let awardTitle: string | null = null;
+        const adminClient = createAdminClient();
+        if (adminClient) {
+          try {
+            const { data: metaRow } = await (adminClient as any)
+              .from("certificates")
+              .select("certificate_type, award_title")
+              .eq("certificate_number", row.certificate_number || cleanCertNumber)
+              .maybeSingle();
+            if (metaRow) {
+              certificateType = (metaRow.certificate_type || "participation") as any;
+              awardTitle = metaRow.award_title || null;
+            }
+          } catch {
+            // Safe fallback when migration 00013 columns are not yet applied
+          }
+        }
         return {
           isValid: Boolean(row.is_valid),
           certificateNumber: row.certificate_number,
@@ -1927,17 +2070,30 @@ export class SketchRepository {
           recipientName: row.recipient_name,
           issuedAt: row.issued_at,
           status: row.status,
+          certificateType,
+          awardTitle,
         };
       }
 
       // If RPC returned empty, check adminClient to see if it exists with revoked status
       const adminClient = createAdminClient();
       if (adminClient) {
-        const { data: certRow } = await (adminClient as any)
+        let certRow: any = null;
+        const primary = await (adminClient as any)
           .from("certificates")
-          .select("certificate_number, recipient_name, issued_at, status, events(title)")
+          .select("certificate_number, recipient_name, issued_at, status, certificate_type, award_title, events(title)")
           .eq("certificate_number", cleanCertNumber)
           .maybeSingle();
+        if (primary.error && (primary.error.code === "42703" || String(primary.error.message || "").includes("certificate_type"))) {
+          const legacy = await (adminClient as any)
+            .from("certificates")
+            .select("certificate_number, recipient_name, issued_at, status, events(title)")
+            .eq("certificate_number", cleanCertNumber)
+            .maybeSingle();
+          certRow = legacy.data;
+        } else {
+          certRow = primary.data;
+        }
 
         if (certRow) {
           return {
@@ -1947,6 +2103,8 @@ export class SketchRepository {
             recipientName: certRow.recipient_name,
             issuedAt: certRow.issued_at,
             status: certRow.status,
+            certificateType: (certRow.certificate_type || "participation") as any,
+            awardTitle: certRow.award_title || null,
           };
         }
       }
@@ -1956,6 +2114,25 @@ export class SketchRepository {
       console.error("[SketchRepository.verifyCertificate] Exception:", err);
       return null;
     }
+  }
+
+  private static getCertificateIssuanceKey(eventId: string, email: string, name: string): string {
+    return `${eventId.trim()}::${email.trim().toLowerCase()}::${name.trim().toLowerCase()}`;
+  }
+
+  private static generateUniqueCertificateNumber(existingNumbers?: Set<string>): string {
+    const year = new Date().getUTCFullYear();
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const serial = crypto.randomInt(10_000_000, 99_999_999);
+      const candidate = `SKETCH-CERT-${year}-${serial}`;
+      if (!existingNumbers || !existingNumbers.has(candidate)) {
+        existingNumbers?.add(candidate);
+        return candidate;
+      }
+    }
+    const fallback = `SKETCH-CERT-${year}-${crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+    existingNumbers?.add(fallback);
+    return fallback;
   }
 
   /**
@@ -1981,8 +2158,12 @@ export class SketchRepository {
 
     // 2. Check if already issued (deduplicate by registration_id/participantId first so shared emails work)
     let alreadyIssuedNumber: string | null = null;
+    const existingNumbers = new Set<string>();
     if (isPreviewMode) {
       const existingCerts = await this.listCertificates(attendee.eventId);
+      for (const c of existingCerts) {
+        if (c.certificateNumber) existingNumbers.add(c.certificateNumber);
+      }
       const alreadyIssued = existingCerts.find(
         (c: any) =>
           c.status === "issued" &&
@@ -2012,6 +2193,10 @@ export class SketchRepository {
           existingRows = fallbackRes.data;
         }
 
+        for (const row of existingRows || []) {
+          if (row.certificate_number) existingNumbers.add(row.certificate_number);
+        }
+
         const matched = (existingRows || []).find((row: any) =>
           row.registration_id
             ? row.registration_id === attendee.id
@@ -2030,15 +2215,14 @@ export class SketchRepository {
 
     const event = await this.getEventById(attendee.eventId);
     const eventTitle = event?.title || attendee.eventTitle || "Sketch Event";
-    const currentYear = new Date().getFullYear();
 
     const newCert: CertificateRecord = {
-      id: isPreviewMode ? `cert-${Date.now()}` : crypto.randomUUID(),
+      id: crypto.randomUUID(),
       eventId: attendee.eventId,
       eventTitle,
       recipientName: attendee.name,
       recipientEmail: attendee.email,
-      certificateNumber: `SKETCH-CERT-${currentYear}-${Math.floor(1000 + Math.random() * 9000)}`,
+      certificateNumber: this.generateUniqueCertificateNumber(existingNumbers),
       issuedAt: new Date().toISOString(),
       status: "issued" as const,
     };
@@ -2048,24 +2232,36 @@ export class SketchRepository {
     } else {
       const supabase = createAdminClient() || (await createClient());
       if (supabase) {
-        const baseCertRow = {
-          id: newCert.id,
-          event_id: newCert.eventId,
-          recipient_name: newCert.recipientName,
-          recipient_email: newCert.recipientEmail,
-          certificate_number: newCert.certificateNumber,
-          status: newCert.status,
-          issued_at: newCert.issuedAt,
-        };
+        let insertErr: any = null;
+        let includeRegId = true;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const baseCertRow = {
+            id: newCert.id,
+            event_id: newCert.eventId,
+            recipient_name: newCert.recipientName,
+            recipient_email: newCert.recipientEmail,
+            certificate_number: newCert.certificateNumber,
+            status: newCert.status,
+            issued_at: newCert.issuedAt,
+          };
+          const payload = includeRegId
+            ? { ...baseCertRow, registration_id: isValidUuid(attendee.id) ? attendee.id : null }
+            : baseCertRow;
 
-        let { error: insertErr } = await (supabase as any).from("certificates").insert({
-          ...baseCertRow,
-          registration_id: isValidUuid(attendee.id) ? attendee.id : null,
-        });
-
-        if (insertErr && isMissingRegistrationIdColumnError(insertErr)) {
-          const fallbackInsert = await (supabase as any).from("certificates").insert(baseCertRow);
-          insertErr = fallbackInsert.error;
+          const res = await (supabase as any).from("certificates").insert(payload);
+          insertErr = res?.error || null;
+          if (!insertErr) break;
+          if (includeRegId && isMissingRegistrationIdColumnError(insertErr)) {
+            includeRegId = false;
+            const fallbackRes = await (supabase as any).from("certificates").insert(baseCertRow);
+            insertErr = fallbackRes?.error || null;
+            if (!insertErr) break;
+          }
+          if (insertErr.code === "23505" && /certificate_number/i.test(insertErr.message || "")) {
+            newCert.certificateNumber = this.generateUniqueCertificateNumber(existingNumbers);
+            continue;
+          }
+          break;
         }
 
         if (insertErr) {
@@ -2073,7 +2269,7 @@ export class SketchRepository {
         }
 
         // Enqueue outbox notification
-        await (supabase as any).from("communications_outbox").insert({
+        const { error: outboxErr } = await (supabase as any).from("communications_outbox").insert({
           event_id: newCert.eventId,
           recipient_email: newCert.recipientEmail,
           recipient_name: newCert.recipientName,
@@ -2087,6 +2283,9 @@ export class SketchRepository {
           },
           status: "queued",
         });
+        if (outboxErr) {
+          console.error("[SketchRepository.issueIndividualCertificate] Failed to enqueue outbox:", outboxErr);
+        }
       }
     }
 
@@ -2126,17 +2325,19 @@ export class SketchRepository {
     const eventMap = new Map(allEvents.map((e) => [e.id, e.title]));
     const issuedRegistrationIds = new Set<string>();
     const legacyIssuedKeys = new Set<string>();
+    const existingNumbers = new Set<string>();
 
     if (isPreviewMode) {
       const existingCerts = await this.listCertificates(eventId);
       for (const cert of existingCerts) {
+        if (cert.certificateNumber) existingNumbers.add(cert.certificateNumber);
         if (cert.status !== "issued") continue;
         const regId = (cert as any).registrationId;
         if (regId) {
           issuedRegistrationIds.add(regId);
         } else {
           legacyIssuedKeys.add(
-            `${cert.eventId}::${cert.recipientEmail.toLowerCase()}::${cert.recipientName.toLowerCase()}`
+            this.getCertificateIssuanceKey(cert.eventId, cert.recipientEmail, cert.recipientName)
           );
         }
       }
@@ -2145,7 +2346,7 @@ export class SketchRepository {
       if (supabase) {
         let certQuery = (supabase as any)
           .from("certificates")
-          .select("event_id, registration_id, recipient_email, recipient_name, status")
+          .select("event_id, registration_id, recipient_email, recipient_name, certificate_number, status")
           .eq("status", "issued");
         if (eventId) {
           certQuery = certQuery.eq("event_id", eventId);
@@ -2154,7 +2355,7 @@ export class SketchRepository {
         if (selectErr && isMissingRegistrationIdColumnError(selectErr)) {
           let fallbackQuery = (supabase as any)
             .from("certificates")
-            .select("event_id, recipient_email, recipient_name, status")
+            .select("event_id, recipient_email, recipient_name, certificate_number, status")
             .eq("status", "issued");
           if (eventId) {
             fallbackQuery = fallbackQuery.eq("event_id", eventId);
@@ -2163,11 +2364,16 @@ export class SketchRepository {
           existingRows = fallbackRes.data;
         }
         for (const row of existingRows || []) {
+          if (row.certificate_number) existingNumbers.add(row.certificate_number);
           if (row.registration_id) {
             issuedRegistrationIds.add(row.registration_id);
           } else {
             legacyIssuedKeys.add(
-              `${row.event_id}::${String(row.recipient_email || "").toLowerCase()}::${String(row.recipient_name || "").toLowerCase()}`
+              this.getCertificateIssuanceKey(
+                row.event_id,
+                String(row.recipient_email || ""),
+                String(row.recipient_name || "")
+              )
             );
           }
         }
@@ -2180,7 +2386,7 @@ export class SketchRepository {
       const matchesEvent = !eventId || p.eventId === eventId;
       if (!matchesEvent || p.attendanceStatus !== "checked_in") continue;
 
-      const legacyKey = `${p.eventId}::${p.email.toLowerCase()}::${p.name.toLowerCase()}`;
+      const legacyKey = this.getCertificateIssuanceKey(p.eventId, p.email, p.name);
       if (issuedRegistrationIds.has(p.id) || legacyIssuedKeys.has(legacyKey)) {
         continue;
       }
@@ -2195,16 +2401,16 @@ export class SketchRepository {
       return { issuedCount: 0, certificates: [] };
     }
 
-    const currentYear = new Date().getFullYear();
-    const newCertRecords: Array<CertificateRecord & { registrationId?: string }> = eligibleAttendees.map((p, idx) => ({
-      id: isPreviewMode ? `cert-${Date.now()}-${idx}` : crypto.randomUUID(),
+    const nowIso = new Date().toISOString();
+    const newCertRecords: Array<CertificateRecord & { registrationId?: string }> = eligibleAttendees.map((p) => ({
+      id: crypto.randomUUID(),
       eventId: p.eventId,
       registrationId: p.id,
       eventTitle: p.eventTitle || eventMap.get(p.eventId) || "Sketch Event",
       recipientName: p.name,
       recipientEmail: p.email,
-      certificateNumber: `SKETCH-CERT-${currentYear}-${Math.floor(1000 + Math.random() * 9000)}`,
-      issuedAt: new Date().toISOString(),
+      certificateNumber: this.generateUniqueCertificateNumber(existingNumbers),
+      issuedAt: nowIso,
       status: "issued" as const,
     }));
 
@@ -2214,27 +2420,43 @@ export class SketchRepository {
       try {
         const supabase = createAdminClient() || (await createClient());
         if (supabase) {
-          const basePayload = newCertRecords.map((c) => ({
-            id: c.id,
-            event_id: c.eventId,
-            recipient_name: c.recipientName,
-            recipient_email: c.recipientEmail,
-            certificate_number: c.certificateNumber,
-            status: c.status,
-            issued_at: c.issuedAt,
-          }));
+          let certErr: any = null;
+          let includeRegId = true;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const basePayload = newCertRecords.map((c) => ({
+              id: c.id,
+              event_id: c.eventId,
+              recipient_name: c.recipientName,
+              recipient_email: c.recipientEmail,
+              certificate_number: c.certificateNumber,
+              status: c.status,
+              issued_at: c.issuedAt,
+            }));
+            const insertPayload = includeRegId
+              ? basePayload.map((row, idx) => ({
+                  ...row,
+                  registration_id: isValidUuid(newCertRecords[idx].registrationId)
+                    ? newCertRecords[idx].registrationId
+                    : null,
+                }))
+              : basePayload;
 
-          const insertPayload = basePayload.map((row, idx) => ({
-            ...row,
-            registration_id: isValidUuid(newCertRecords[idx].registrationId)
-              ? newCertRecords[idx].registrationId
-              : null,
-          }));
-
-          let { error: certErr } = await (supabase as any).from("certificates").insert(insertPayload);
-          if (certErr && isMissingRegistrationIdColumnError(certErr)) {
-            const fallbackInsert = await (supabase as any).from("certificates").insert(basePayload);
-            certErr = fallbackInsert.error;
+            const res = await (supabase as any).from("certificates").insert(insertPayload);
+            certErr = res?.error || null;
+            if (!certErr) break;
+            if (includeRegId && isMissingRegistrationIdColumnError(certErr)) {
+              includeRegId = false;
+              const fallbackInsert = await (supabase as any).from("certificates").insert(basePayload);
+              certErr = fallbackInsert?.error || null;
+              if (!certErr) break;
+            }
+            if (certErr.code === "23505" && /certificate_number/i.test(certErr.message || "")) {
+              newCertRecords.forEach((c) => {
+                c.certificateNumber = this.generateUniqueCertificateNumber(existingNumbers);
+              });
+              continue;
+            }
+            break;
           }
           if (certErr) {
             console.error("[SketchRepository] Failed to insert certificates:", certErr);
@@ -2257,7 +2479,12 @@ export class SketchRepository {
             status: "queued",
           }));
 
-          await (supabase as any).from("communications_outbox").insert(outboxJobs);
+          const { error: outboxErr } = await (supabase as any)
+            .from("communications_outbox")
+            .insert(outboxJobs);
+          if (outboxErr) {
+            console.error("[SketchRepository.batchIssueCertificates] Failed to enqueue outbox:", outboxErr);
+          }
         }
       } catch (dbErr) {
         console.error("[SketchRepository] DB batch issuance failed:", dbErr);
@@ -3203,8 +3430,18 @@ export class SketchRepository {
       contactEmail: row.contact_email || undefined,
       contactPhone: row.contact_phone || undefined,
       communityLink: row.community_link || undefined,
-      heroCardConfig: (row.hero_card_config as any) || undefined,
-      registrationForm: row.registration_form as any,
+      heroCardConfig:
+        ((row as any).hero_card_config as any) ||
+        ((row.registration_form as any)?._heroCardConfig as any) ||
+        undefined,
+      registrationForm:
+        row.registration_form && typeof row.registration_form === "object"
+          ? (() => {
+              const copy = { ...(row.registration_form as Record<string, unknown>) };
+              delete copy._heroCardConfig;
+              return copy as any;
+            })()
+          : (row.registration_form as any),
     };
   }
 
@@ -3235,18 +3472,7 @@ export class SketchRepository {
    */
   static async listTicketTemplates(): Promise<TicketTemplate[]> {
     if (this.isPreview()) {
-      return [
-        {
-          id: "77777777-7777-7777-7777-777777770001",
-          name: "Cinematic Midnight Premiere",
-          slug: "cinematic-midnight-premiere",
-          category: "cinematic",
-          description: "Deep charcoal pass with gold accents, perforated tear-off stub, and rotating live QR badge.",
-          isActive: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      ];
+      return getStoredTicketTemplates();
     }
 
     const supabase = createAdminClient() || (await createClient());
@@ -3303,51 +3529,10 @@ export class SketchRepository {
     versions: TicketTemplateVersion[];
   }> {
     if (this.isPreview()) {
-      return {
-        template: {
-          id,
-          name: "Standard Event Pass",
-          slug: "standard-event-pass",
-          category: "cinematic",
-          description: "Clean event pass with QR code, attendee details, and optional background.",
-          isActive: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        versions: [
-          {
-            id: "88888888-8888-8888-8888-888888880001",
-            templateId: id,
-            versionNumber: 1,
-            designData: {
-              layout: "cinematic-horizontal",
-              canvas: { width: 800, height: 380, unit: "px" },
-              theme: {
-                background: "#111315",
-                surface: "#181B1E",
-                accent: "#E2B857",
-                textColor: "#F3F4F6",
-                secondaryTextColor: "#9CA3AF",
-                borderColor: "#2C3136",
-              },
-              stub: {
-                perforationPosition: "right",
-                stubWidth: 240,
-                badgeText: "ENTRY PASS",
-              },
-              qr: {
-                size: 180,
-                label: "SCAN TO VERIFY",
-                rotating: true,
-                refreshIntervalSec: 30,
-              },
-            },
-            isPublished: true,
-            publishedAt: new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      };
+      const templates = getStoredTicketTemplates();
+      const template = templates.find((t) => t.id === id) || null;
+      const versions = getStoredTicketVersions(id);
+      return { template, versions };
     }
 
     const supabase = createAdminClient() || (await createClient());
@@ -3434,22 +3619,58 @@ export class SketchRepository {
     initialDesign?: any;
     actorId?: string;
   }): Promise<{ templateId: string; versionId: string }> {
-    const slug =
+    const baseSlug = (
       params.slug ||
       params.name
         .toLowerCase()
         .replace(/[^\w\s-]/g, "")
-        .replace(/[\s_-]+/g, "-");
+        .replace(/[\s_-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+    ).slice(0, 64);
 
     if (this.isPreview()) {
-      return {
-        templateId: `tpl-${Date.now()}`,
-        versionId: `ver-${Date.now()}`,
-      };
+      const templateId = crypto.randomUUID();
+      const versionId = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const existingSlugs = new Set(getStoredTicketTemplates().map((t) => t.slug));
+      const cleanBase = baseSlug || `template-${templateId.slice(0, 8)}`;
+      const uniqueSlug = existingSlugs.has(cleanBase)
+        ? `${cleanBase}-${templateId.slice(0, 6)}`
+        : cleanBase;
+      saveStoredTicketTemplate({
+        id: templateId,
+        name: params.name,
+        slug: uniqueSlug,
+        category: (params.category as any) || "cinematic",
+        description: params.description || undefined,
+        isActive: true,
+        createdBy: params.actorId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      saveStoredTicketVersion({
+        id: versionId,
+        templateId,
+        versionNumber: 1,
+        designData: params.initialDesign || {},
+        isPublished: false,
+        createdAt: now,
+      });
+      return { templateId, versionId };
     }
 
     const supabase = createAdminClient() || (await createClient());
     if (!supabase) throw new Error("Database client unavailable");
+
+    let slug = baseSlug || `template-${crypto.randomUUID().slice(0, 8)}`;
+    const { data: slugConflict } = await (supabase as any)
+      .from("ticket_templates")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (slugConflict?.id) {
+      slug = `${slug}-${crypto.randomUUID().slice(0, 6)}`;
+    }
 
     const { data: tpl, error: tplErr } = await (supabase as any)
       .from("ticket_templates")
@@ -3513,101 +3734,261 @@ export class SketchRepository {
   }
 
   /**
-   * Save a draft version of a ticket template
+   * Save a draft version of a ticket template.
+   * Updates the latest version ONLY if it is an unpublished draft;
+   * if the latest version is already published (immutable), creates a new draft version.
    */
   static async saveTemplateDraft(params: {
     templateId: string;
     designData: any;
-  }): Promise<boolean> {
-    if (this.isPreview()) return true;
+  }): Promise<{ versionId: string; versionNumber: number }> {
+    const now = new Date().toISOString();
+
+    if (this.isPreview()) {
+      const templates = getStoredTicketTemplates();
+      const targetTemplate = templates.find((t) => t.id === params.templateId);
+      if (!targetTemplate) {
+        throw new Error("Ticket template not found.");
+      }
+
+      const versions = getStoredTicketVersions(params.templateId).sort(
+        (a, b) => (b.versionNumber || 0) - (a.versionNumber || 0)
+      );
+      const latest = versions[0];
+      let versionId: string;
+      let versionNumber: number;
+
+      if (latest && !latest.isPublished) {
+        versionId = latest.id;
+        versionNumber = latest.versionNumber;
+        saveStoredTicketVersion({
+          ...latest,
+          designData: params.designData,
+        });
+      } else {
+        versionId = crypto.randomUUID();
+        versionNumber = (latest?.versionNumber || 0) + 1;
+        saveStoredTicketVersion({
+          id: versionId,
+          templateId: params.templateId,
+          versionNumber,
+          designData: params.designData,
+          isPublished: false,
+          createdAt: now,
+        });
+      }
+      saveStoredTicketTemplate({
+        ...targetTemplate,
+        updatedAt: now,
+      });
+      return { versionId, versionNumber };
+    }
 
     const supabase = createAdminClient() || (await createClient());
-    if (!supabase) return false;
+    if (!supabase) throw new Error("Database client unavailable.");
 
-    // Look for existing unpublished draft
-    const { data: existingDraft } = await (supabase as any)
-      .from("ticket_template_versions")
+    // Verify template exists before creating/updating a draft
+    const { data: tplRow, error: tplLookupErr } = await (supabase as any)
+      .from("ticket_templates")
       .select("id")
+      .eq("id", params.templateId)
+      .maybeSingle();
+
+    if (tplLookupErr) {
+      console.error("[SketchRepository.saveTemplateDraft] Template lookup failed:", tplLookupErr);
+      throw new Error(tplLookupErr.message || "Failed to verify ticket template.");
+    }
+    if (!tplRow) {
+      throw new Error("Ticket template not found in database.");
+    }
+
+    // Inspect the latest version (never overwrite an older draft behind a newer published version)
+    const { data: latest, error: latestErr } = await (supabase as any)
+      .from("ticket_template_versions")
+      .select("id, version_number, is_published")
       .eq("template_id", params.templateId)
-      .eq("is_published", false)
       .order("version_number", { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (existingDraft) {
-      const { error } = await (supabase as any)
+    if (latestErr) {
+      console.error("[SketchRepository.saveTemplateDraft] Latest version lookup failed:", latestErr);
+      throw new Error(latestErr.message || "Failed to inspect template version history.");
+    }
+
+    let savedVersion: { id: string; version_number: number };
+
+    if (latest && latest.is_published === false) {
+      const { data: updated, error: updateErr } = await (supabase as any)
         .from("ticket_template_versions")
         .update({ design_data: params.designData })
-        .eq("id", existingDraft.id);
-      return !error;
-    } else {
-      // Find latest version number
-      const { data: latest } = await (supabase as any)
-        .from("ticket_template_versions")
-        .select("version_number")
-        .eq("template_id", params.templateId)
-        .order("version_number", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .eq("id", latest.id)
+        .eq("is_published", false)
+        .select("id, version_number")
+        .single();
 
+      if (updateErr || !updated) {
+        console.error("[SketchRepository.saveTemplateDraft] Draft update failed:", updateErr);
+        throw new Error(updateErr?.message || "Failed to update draft template version.");
+      }
+      savedVersion = updated;
+    } else {
       const nextVer = (latest?.version_number || 0) + 1;
-      const { error } = await (supabase as any).from("ticket_template_versions").insert({
-        template_id: params.templateId,
-        version_number: nextVer,
-        design_data: params.designData,
-        is_published: false,
-      });
-      return !error;
+      const { data: inserted, error: insertErr } = await (supabase as any)
+        .from("ticket_template_versions")
+        .insert({
+          template_id: params.templateId,
+          version_number: nextVer,
+          design_data: params.designData,
+          is_published: false,
+        })
+        .select("id, version_number")
+        .single();
+
+      if (insertErr || !inserted) {
+        console.error("[SketchRepository.saveTemplateDraft] Draft insert failed:", insertErr);
+        throw new Error(insertErr?.message || "Failed to create draft template version.");
+      }
+      savedVersion = inserted;
     }
+
+    await (supabase as any)
+      .from("ticket_templates")
+      .update({ updated_at: now })
+      .eq("id", params.templateId);
+
+    return { versionId: savedVersion.id, versionNumber: savedVersion.version_number };
   }
 
   /**
    * Publish an immutable template version.
-   * Increments version number and locks the design from in-place mutation.
+   * Promotes the latest unpublished draft if present, or creates a new immutable version
+   * when the latest version is already published. Never mutates published versions.
    */
   static async publishTemplateVersion(params: {
     templateId: string;
     designData: any;
     actorId?: string;
   }): Promise<{ versionId: string; versionNumber: number }> {
+    const now = new Date().toISOString();
+
     if (this.isPreview()) {
-      return { versionId: `ver-${Date.now()}`, versionNumber: 2 };
+      const templates = getStoredTicketTemplates();
+      const targetTemplate = templates.find((t) => t.id === params.templateId);
+      if (!targetTemplate) {
+        throw new Error("Ticket template not found.");
+      }
+      const versions = getStoredTicketVersions(params.templateId).sort(
+        (a, b) => (b.versionNumber || 0) - (a.versionNumber || 0)
+      );
+      const latest = versions[0];
+      let versionId: string;
+      let newVersionNumber: number;
+
+      if (latest && !latest.isPublished) {
+        versionId = latest.id;
+        newVersionNumber = latest.versionNumber;
+        saveStoredTicketVersion({
+          ...latest,
+          designData: params.designData,
+          isPublished: true,
+          publishedAt: now,
+          publishedBy: params.actorId,
+        });
+      } else {
+        newVersionNumber = (latest?.versionNumber || 0) + 1;
+        versionId = crypto.randomUUID();
+        saveStoredTicketVersion({
+          id: versionId,
+          templateId: params.templateId,
+          versionNumber: newVersionNumber,
+          designData: params.designData,
+          isPublished: true,
+          publishedAt: now,
+          publishedBy: params.actorId,
+          createdAt: now,
+        });
+      }
+      saveStoredTicketTemplate({
+        ...targetTemplate,
+        updatedAt: now,
+      });
+      return { versionId, versionNumber: newVersionNumber };
     }
 
     const supabase = createAdminClient() || (await createClient());
     if (!supabase) throw new Error("Database client unavailable");
 
-    // Fetch highest version number
-    const { data: latest } = await (supabase as any)
+    // Verify template exists
+    const { data: tplRow, error: tplLookupErr } = await (supabase as any)
+      .from("ticket_templates")
+      .select("id")
+      .eq("id", params.templateId)
+      .maybeSingle();
+
+    if (tplLookupErr) {
+      throw new Error(tplLookupErr.message || "Failed to verify ticket template before publishing.");
+    }
+    if (!tplRow) {
+      throw new Error("Ticket template not found in database.");
+    }
+
+    // Fetch highest version number and publish status
+    const { data: latest, error: latestErr } = await (supabase as any)
       .from("ticket_template_versions")
-      .select("version_number")
+      .select("id, version_number, is_published")
       .eq("template_id", params.templateId)
       .order("version_number", { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    const newVersionNumber = (latest?.version_number || 0) + 1;
+    if (latestErr) {
+      throw new Error(latestErr.message || "Failed to inspect existing template versions.");
+    }
 
-    const { data, error } = await (supabase as any)
-      .from("ticket_template_versions")
-      .insert({
-        template_id: params.templateId,
-        version_number: newVersionNumber,
-        design_data: params.designData,
-        is_published: true,
-        published_at: new Date().toISOString(),
-        published_by: params.actorId || null,
-      })
-      .select()
-      .single();
+    let publishedRow: { id: string; version_number: number } | null = null;
+    let publishErr: any = null;
 
-    if (error || !data) {
-      const errCode = error?.code || (error as any)?.status || "UNKNOWN";
-      const errMsg = error?.message || "Failed to publish template version";
-      const errHint = error?.hint || null;
-      const errDetails = error?.details || null;
+    if (latest && latest.is_published === false) {
+      const { data, error } = await (supabase as any)
+        .from("ticket_template_versions")
+        .update({
+          design_data: params.designData,
+          is_published: true,
+          published_at: now,
+          published_by: params.actorId || null,
+        })
+        .eq("id", latest.id)
+        .eq("is_published", false)
+        .select("id, version_number")
+        .single();
+      publishedRow = data;
+      publishErr = error;
+    } else {
+      const newVersionNumber = (latest?.version_number || 0) + 1;
+      const { data, error } = await (supabase as any)
+        .from("ticket_template_versions")
+        .insert({
+          template_id: params.templateId,
+          version_number: newVersionNumber,
+          design_data: params.designData,
+          is_published: true,
+          published_at: now,
+          published_by: params.actorId || null,
+        })
+        .select("id, version_number")
+        .single();
+      publishedRow = data;
+      publishErr = error;
+    }
+
+    if (publishErr || !publishedRow) {
+      const errCode = publishErr?.code || (publishErr as any)?.status || "UNKNOWN";
+      const errMsg = publishErr?.message || "Failed to publish template version";
+      const errHint = publishErr?.hint || null;
+      const errDetails = publishErr?.details || null;
       console.error(
-        `[SketchRepository.publishTemplateVersion] Database insert failed: [${errCode}] ${errMsg}${errHint ? ` (hint: ${errHint})` : ""}${errDetails ? ` (details: ${errDetails})` : ""}`,
+        `[SketchRepository.publishTemplateVersion] Database operation failed: [${errCode}] ${errMsg}${errHint ? ` (hint: ${errHint})` : ""}${errDetails ? ` (details: ${errDetails})` : ""}`,
         { code: errCode, message: errMsg, hint: errHint, details: errDetails }
       );
       if (errCode === "PGRST205" || errCode === "42P01") {
@@ -3618,11 +3999,16 @@ export class SketchRepository {
       throw new Error(errMsg);
     }
 
-    return { versionId: data.id, versionNumber: data.version_number };
+    await (supabase as any)
+      .from("ticket_templates")
+      .update({ updated_at: now })
+      .eq("id", params.templateId);
+
+    return { versionId: publishedRow.id, versionNumber: publishedRow.version_number };
   }
 
   /**
-   * Assign an immutable ticket template version to an event
+   * Assign an immutable published ticket template version to an event
    */
   static async assignEventTicketTemplate(params: {
     eventId: string;
@@ -3630,10 +4016,40 @@ export class SketchRepository {
     actorName?: string;
     actorEmail?: string;
   }): Promise<boolean> {
-    if (this.isPreview()) return true;
+    if (this.isPreview()) {
+      const events = getStoredEvents();
+      const targetEvent = events.find((e) => e.id === params.eventId);
+      const version = getStoredTicketVersions().find((v) => v.id === params.templateVersionId);
+      if (targetEvent && version && version.isPublished) {
+        saveEvent({
+          ...targetEvent,
+          ticketDesign: version.designData,
+          ticketTemplateVersionId: version.id,
+        } as any);
+        return true;
+      }
+      return false;
+    }
 
     const supabase = createAdminClient() || (await createClient());
-    if (!supabase) return false;
+    if (!supabase) throw new Error("Database client unavailable.");
+
+    // Ensure assigned version exists and is published (immutable)
+    const { data: versionRow, error: verErr } = await (supabase as any)
+      .from("ticket_template_versions")
+      .select("id, is_published")
+      .eq("id", params.templateVersionId)
+      .maybeSingle();
+
+    if (verErr) {
+      throw new Error(verErr.message || "Failed to verify template version.");
+    }
+    if (!versionRow) {
+      throw new Error("Selected template version does not exist.");
+    }
+    if (!versionRow.is_published) {
+      throw new Error("Only published template versions can be assigned to an event.");
+    }
 
     const { error } = await (supabase as any)
       .from("events")
@@ -3649,7 +4065,7 @@ export class SketchRepository {
         `[SketchRepository.assignEventTicketTemplate] Assignment update failed: [${errCode}] ${errMsg}${errHint ? ` (hint: ${errHint})` : ""}${errDetails ? ` (details: ${errDetails})` : ""}`,
         { code: errCode, message: errMsg, hint: errHint, details: errDetails }
       );
-      return false;
+      throw new Error(errMsg || "Failed to assign template version to event.");
     }
 
     await this.logAudit({
@@ -3711,9 +4127,38 @@ export class SketchRepository {
     message?: string;
   }> {
     if (this.isPreview()) {
+      const subs = getStoredSubmissions();
+      const matchedSub = subs.find(
+        (s) => s.id === params.registrationId || s.registrationId === params.registrationId
+      );
+      const events = getStoredEvents();
+      const matchedEvent =
+        events.find((e) => e.id === matchedSub?.eventId) || events[0];
+      const ticketId = `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+      saveStoredPreviewTicket({
+        ticketId,
+        ticketNumber: params.ticketNumber,
+        bearerTokenHash: params.bearerTokenHash,
+        registrationId: matchedSub?.registrationId || params.registrationId,
+        qrCredentialId: matchedSub?.qrCredentialId,
+        eventId: matchedEvent?.id || "preview-event-001",
+        eventTitle: matchedEvent?.title || "Sketch Premiere Summit",
+        eventSlug: matchedEvent?.slug || "sketch-premiere-summit",
+        venue: matchedEvent?.venue || "Grand Hall, Innovation Centre",
+        venueMode: matchedEvent?.venueMode || "in-person",
+        startDate: matchedEvent?.startDate || new Date(Date.now() + 86400000).toISOString(),
+        endDate: matchedEvent?.endDate || new Date(Date.now() + 172800000).toISOString(),
+        attendeeName: matchedSub?.attendeeName || "Attendee",
+        teamName: matchedSub?.teamName || null,
+        ticketStatus: "active",
+        attendanceStatus: "not_checked_in",
+        createdAt: new Date().toISOString(),
+      });
+
       return {
         success: true,
-        ticketId: `tkt-${Date.now()}`,
+        ticketId,
         ticketNumber: params.ticketNumber,
         status: "active",
         isExisting: false,
@@ -3820,10 +4265,10 @@ export class SketchRepository {
       .eq("registration_id", reg.id)
       .maybeSingle();
 
-    // Check communications outbox for live_ticket_url
+    // Check communications outbox for live_ticket_url scoped to this registration/attendee when available
     const { data: outbox } = await supabase
       .from("communications_outbox")
-      .select("payload")
+      .select("payload, recipient_name")
       .eq("event_id", eventId)
       .ilike("recipient_email", email.trim().toLowerCase())
       .eq("template_type", "ticket_pass")
@@ -3831,7 +4276,14 @@ export class SketchRepository {
       .limit(1)
       .maybeSingle();
 
-    const liveTicketUrl = (outbox?.payload as any)?.live_ticket_url;
+    const outboxMatchesReg =
+      outbox &&
+      (!(outbox.payload as any)?.registration_id ||
+        (outbox.payload as any).registration_id === reg.registration_id) &&
+      (!outbox.recipient_name ||
+        String(outbox.recipient_name).trim().toLowerCase() ===
+          String(reg.attendee_name).trim().toLowerCase());
+    const liveTicketUrl = outboxMatchesReg ? (outbox?.payload as any)?.live_ticket_url : undefined;
 
     return {
       id: reg.id,
@@ -3931,42 +4383,92 @@ export class SketchRepository {
     const tokenHash = hashBearerToken(cleanToken);
 
     if (this.isPreview()) {
+      // Reject malformed or obviously unknown tokens cleanly so /tickets/[token] returns 404 instead of crashing or showing bogus data
+      if (!/^[a-zA-Z0-9_-]{8,128}$/.test(cleanToken)) {
+        return null;
+      }
+
+      const storedTicket = getStoredPreviewTicketByHash(tokenHash);
+      const isExplicitDemoToken =
+        cleanToken === "any-preview-token" ||
+        cleanToken === "preview-bearer-token" ||
+        cleanToken.startsWith("preview-pass-");
+
+      if (!storedTicket && !isExplicitDemoToken) {
+        return null;
+      }
+
+      const events = getStoredEvents();
+      const matchedEvent = storedTicket
+        ? events.find((e) => e.id === storedTicket.eventId) || events[0]
+        : events.find((e) => Boolean((e as any).ticketDesign)) || events[0];
+      const latestVersion = getStoredTicketVersions()[0];
+      const rawDesign =
+        (matchedEvent as any)?.ticketDesign || latestVersion?.designData;
+
+      const normalizedDesign = {
+        layout: rawDesign?.layout || "cinematic-horizontal",
+        canvas: rawDesign?.canvas || { width: 800, height: 380, unit: "px" },
+        theme: {
+          background: rawDesign?.theme?.background || "#111315",
+          surface: rawDesign?.theme?.surface || "#181B1E",
+          accent: rawDesign?.theme?.accent || "#E2B857",
+          textColor: rawDesign?.theme?.textColor || "#F3F4F6",
+          secondaryTextColor: rawDesign?.theme?.secondaryTextColor || "#9CA3AF",
+          borderColor: rawDesign?.theme?.borderColor || "#2C3136",
+          fontFamily: rawDesign?.theme?.fontFamily || "cinematic",
+        },
+        stub: {
+          perforationPosition: rawDesign?.stub?.perforationPosition || "right",
+          stubWidth: rawDesign?.stub?.stubWidth || 240,
+          badgeText: rawDesign?.stub?.badgeText || "ENTRY PASS",
+          showPerforationDots: rawDesign?.stub?.showPerforationDots ?? true,
+        },
+        qr: {
+          size: rawDesign?.qr?.size || 180,
+          label: rawDesign?.qr?.label || "SCAN TO VERIFY",
+          rotating: Boolean(rawDesign?.qr?.rotating),
+          refreshIntervalSec: rawDesign?.qr?.refreshIntervalSec || 0,
+        },
+        ...(rawDesign?.backgroundImage ? { backgroundImage: rawDesign.backgroundImage } : {}),
+        elements: Array.isArray(rawDesign?.elements) ? rawDesign.elements : [],
+      };
+
+      if (storedTicket) {
+        return {
+          ticketId: storedTicket.ticketId,
+          ticketNumber: storedTicket.ticketNumber,
+          qrCredentialId: storedTicket.qrCredentialId,
+          eventId: storedTicket.eventId,
+          eventTitle: storedTicket.eventTitle,
+          eventSlug: storedTicket.eventSlug,
+          venue: storedTicket.venue,
+          venueMode: storedTicket.venueMode || "in-person",
+          startDate: storedTicket.startDate,
+          endDate: storedTicket.endDate,
+          attendeeName: storedTicket.attendeeName,
+          teamName: storedTicket.teamName || undefined,
+          ticketStatus: storedTicket.ticketStatus,
+          attendanceStatus: storedTicket.attendanceStatus,
+          templateDesign: normalizedDesign,
+        };
+      }
+
       return {
         ticketId: "preview-ticket-001",
         ticketNumber: "TKT-2026-9999",
-        eventId: "preview-event-001",
-        eventTitle: "Sketch Premiere Summit 2026",
-        eventSlug: "sketch-premiere-summit-2026",
-        venue: "Grand Hall, Innovation Centre",
-        venueMode: "in-person",
-        startDate: new Date(Date.now() + 86400000).toISOString(),
-        endDate: new Date(Date.now() + 172800000).toISOString(),
+        eventId: matchedEvent?.id || "preview-event-001",
+        eventTitle: matchedEvent?.title || "Sketch Premiere Summit",
+        eventSlug: matchedEvent?.slug || "sketch-premiere-summit",
+        venue: matchedEvent?.venue || "Grand Hall, Innovation Centre",
+        venueMode: matchedEvent?.venueMode || "in-person",
+        startDate: matchedEvent?.startDate || new Date(Date.now() + 86400000).toISOString(),
+        endDate: matchedEvent?.endDate || new Date(Date.now() + 172800000).toISOString(),
         attendeeName: "Sample Attendee",
         teamName: "Sample Team",
         ticketStatus: "active",
         attendanceStatus: "not_checked_in",
-        templateDesign: {
-          layout: "cinematic-horizontal",
-          theme: {
-            background: "#111315",
-            surface: "#181B1E",
-            accent: "#E2B857",
-            textColor: "#F3F4F6",
-            secondaryTextColor: "#9CA3AF",
-            borderColor: "#2C3136",
-          },
-          stub: {
-            perforationPosition: "right",
-            stubWidth: 240,
-            badgeText: "ENTRY PASS",
-          },
-          qr: {
-            size: 180,
-            label: "SCAN TO VERIFY",
-            rotating: true,
-            refreshIntervalSec: 30,
-          },
-        },
+        templateDesign: normalizedDesign,
       };
     }
 
