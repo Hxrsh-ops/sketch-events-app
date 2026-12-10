@@ -3,9 +3,9 @@ import { NextResponse } from "next/server";
 /**
  * POST /api/auth/preview-login
  *
- * Security boundary: Temporary development login and preview auth bypass
- * have been permanently removed. All administrative logins must proceed
- * through legitimate Supabase Auth or Google OAuth.
+ * Security boundary: Temporary zero-credential login and preview auth bypass
+ * have been permanently removed across all environments. Administrative logins must
+ * authenticate via registered Supabase credentials or Google OAuth.
  */
 export async function POST() {
   return NextResponse.json(

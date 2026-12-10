@@ -37,7 +37,7 @@ import {
   HACKATHON_TEAM_TEMPLATE,
   SRMIST_RAMAPURAM_DEPARTMENTS,
 } from "@/lib/form-templates";
-import { saveSubmission } from "@/lib/registration-store";
+import { saveSubmission, getAllParticipants } from "@/lib/registration-store";
 import { registerForEventAction } from "@/app/actions/registration-actions";
 import {
   generateUnifiedTicketSvg,
@@ -536,8 +536,38 @@ export default function PublicEventClient({
 
     if (isPreview) {
       setTimeout(() => {
+        const normalizedEmail = email.trim().toLowerCase();
+        const existingParticipant = !event.allowSharedEmail
+          ? getAllParticipants(event.id).find(
+              (p) =>
+                p.status !== "cancelled" &&
+                p.email.trim().toLowerCase() === normalizedEmail
+            )
+          : undefined;
+
+        if (existingParticipant) {
+          setDuplicateRecord({
+            registrationId: existingParticipant.registrationId,
+            qrCredentialId: existingParticipant.qrCredentialId,
+            registeredAt: existingParticipant.registeredAt,
+            attendeeName: existingParticipant.name,
+            email: existingParticipant.email,
+            teamName: existingParticipant.teamName,
+            ticketNumber:
+              existingParticipant.ticketNumber || existingParticipant.registrationId,
+            liveTicketUrl: `/tickets/PREVIEW-TKT-${encodeURIComponent(existingParticipant.registrationId)}`,
+          });
+          const msg = `This email address (${existingParticipant.email}) is already registered for this event. Duplicate submissions are not accepted.`;
+          setSubmissionError(msg);
+          toast.error(msg, "Already Registered");
+          setIsSubmitting(false);
+          return;
+        }
+
         const generatedRegId = `REG-2026-${Math.floor(1000 + Math.random() * 9000)}`;
         const generatedCredHash = `qr_cred_${Math.random().toString(36).substring(2, 10)}`;
+        const generatedTicketNumber = `TKT-2026-${generatedRegId.slice(-4)}`;
+        const previewLiveTicketUrl = `/tickets/PREVIEW-TKT-${encodeURIComponent(generatedRegId)}`;
 
         const submissionRecord: RegistrationSubmission = {
           id: `sub-${Date.now().toString(36)}`,
@@ -561,6 +591,7 @@ export default function PublicEventClient({
         };
 
         saveSubmission(submissionRecord);
+        setDuplicateRecord(null);
         clearRegistrationDraft(event.id, event.slug);
         toast.success("Registration confirmed! Your ticket pass is ready.", "Success");
 
@@ -571,6 +602,8 @@ export default function PublicEventClient({
           attendeeName,
           email,
           teamName: event.hasTeams || teamName ? teamName : undefined,
+          ticketNumber: generatedTicketNumber,
+          liveTicketUrl: previewLiveTicketUrl,
           isMockPreview: true,
         });
 

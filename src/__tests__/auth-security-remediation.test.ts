@@ -93,6 +93,7 @@ import SettingsPage from "@/app/(admin)/settings/page";
 describe("Auth & Security Remediation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.SESSION_SECRET = "qa-test-session-signing-secret-32-chars-min";
     mockState.appEnv = {
       mode: "preview",
       supabaseUrl: undefined,

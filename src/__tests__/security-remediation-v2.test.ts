@@ -21,6 +21,7 @@ describe("Security Remediation v2 Regression Suite", () => {
   beforeEach(() => {
     resetAppEnvCache();
     process.env = { ...originalEnv };
+    process.env.SESSION_SECRET = "qa-test-session-signing-secret-32-chars-min";
     vi.restoreAllMocks();
   });
 

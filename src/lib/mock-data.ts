@@ -104,10 +104,12 @@ export const MOCK_UPCOMING_OPERATIONS: UpcomingOperation[] = [
   },
 ];
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 function futureIso(daysFromNow: number, hourUtc = 10): string {
-  const d = new Date(Date.now() + daysFromNow * 86_400_000);
-  d.setUTCHours(hourUtc, 0, 0, 0);
-  return d.toISOString();
+  const date = new Date(Date.now() + daysFromNow * DAY_MS);
+  date.setUTCHours(hourUtc, 0, 0, 0);
+  return date.toISOString();
 }
 
 function formatBubbleDate(iso: string): string {
@@ -194,7 +196,7 @@ export const MOCK_EVENTS: EventItem[] = [
     maxTeamSize: 4,
     heroCardConfig: {
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
-      bubbleText: `${formatBubbleDate(SPRINT_START)} • Design Lab Studio`,
+      bubbleText: `${formatBubbleDate(SPRINT_START)} • Design Lab Studio A & B`,
       buttonText: "Get Pass Now",
       photoBadge: "Free Entry",
       photoCaption: "SKETCH Official",
@@ -507,7 +509,7 @@ export const MOCK_ROUNDS: Round[] = [
     eventTitle: "Sketch Design Sprint 2026",
     name: "Round 1 — Idea Pitch & Wireframes",
     order: 1,
-    startTime: "2026-10-15T11:00:00Z",
+    startTime: futureIso(21, 11),
     venue: "Hall 1",
     status: "upcoming",
     eligibleCount: 58,
@@ -519,7 +521,7 @@ export const MOCK_ROUNDS: Round[] = [
     eventTitle: "Sketch Design Sprint 2026",
     name: "Round 2 — Prototype Defense & Finals",
     order: 2,
-    startTime: "2026-10-17T14:00:00Z",
+    startTime: futureIso(23, 14),
     venue: "Main Stage Auditorium",
     status: "upcoming",
     eligibleCount: 20,

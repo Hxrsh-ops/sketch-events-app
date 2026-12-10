@@ -11,6 +11,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { TicketDesignData } from "@/lib/validations/ticket-schemas";
+import { DEFAULT_UNIFIED_TICKET_DESIGN } from "@/lib/ticket/ticket-renderer";
 import { MemphisBrandStarburst } from "@/components/theme/memphis-ui";
 
 function isLightHexColor(hex?: string): boolean {
@@ -81,23 +82,16 @@ export function UnifiedTicketCard({
 
   useEffect(() => {
     setImageFailed(false);
-  }, [design.backgroundImage?.url]);
+  }, [design?.backgroundImage?.url]);
 
-  const canvasW = design?.canvas?.width || 800;
-  const canvasH = design?.canvas?.height || 380;
-  const stubConfig = design?.stub || {
-    perforationPosition: "right" as const,
-    stubWidth: 240,
-    badgeText: "ENTRY PASS",
-    showPerforationDots: true,
-  };
-  const qrConfig = design?.qr || {
-    size: 180,
-    label: "SCAN TO VERIFY",
-    rotating: false,
-    refreshIntervalSec: 0,
-  };
+  const safeCanvas = design?.canvas ?? DEFAULT_UNIFIED_TICKET_DESIGN.canvas;
+  const safeTheme = design?.theme ?? DEFAULT_UNIFIED_TICKET_DESIGN.theme;
+  const safeStub = design?.stub ?? DEFAULT_UNIFIED_TICKET_DESIGN.stub;
+  const qrConfig = design?.qr ?? DEFAULT_UNIFIED_TICKET_DESIGN.qr;
   const elementsList = Array.isArray(design?.elements) ? design.elements : [];
+
+  const canvasW = safeCanvas?.width || DEFAULT_UNIFIED_TICKET_DESIGN.canvas.width || 800;
+  const canvasH = safeCanvas?.height || DEFAULT_UNIFIED_TICKET_DESIGN.canvas.height || 380;
 
   useEffect(() => {
     if (!outerRef.current) return;
@@ -138,9 +132,9 @@ export function UnifiedTicketCard({
     "bottom-right": "right bottom",
   };
 
-  const bgPosition = positionMap[design.backgroundImage?.position || "center"] || "center center";
-  const bgFit = design.backgroundImage?.fit || "cover";
-  const trimmedBgUrl = design.backgroundImage?.url?.trim() || "";
+  const bgPosition = positionMap[design?.backgroundImage?.position || "center"] || "center center";
+  const bgFit = design?.backgroundImage?.fit || "cover";
+  const trimmedBgUrl = design?.backgroundImage?.url?.trim() || "";
   const hasBgImage = Boolean(trimmedBgUrl && !imageFailed);
 
   // Formatted date string (safe against non-ISO preview text)
@@ -181,13 +175,13 @@ export function UnifiedTicketCard({
   const isCheckedIn = attendee.attendanceStatus === "checked_in";
   const isRevoked = attendee.ticketStatus === "revoked";
 
-  const accentColor = design?.theme?.accent || "#E63946";
-  const rawBg = design?.theme?.background?.trim();
+  const accentColor = safeTheme?.accent || "#E63946";
+  const rawBg = safeTheme?.background?.trim();
   const bgColor = !rawBg || rawBg === "transparent" ? "#FAF8F3" : rawBg;
-  const borderColor = design?.theme?.borderColor || "#E7E0D3";
+  const borderColor = safeTheme?.borderColor || "#E7E0D3";
   const isLightTheme = isLightHexColor(bgColor);
-  const textColor = design?.theme?.textColor || (isLightTheme ? "#172033" : "#F3F4F6");
-  const secondaryTextColor = design?.theme?.secondaryTextColor || (isLightTheme ? "#5C6475" : "#D1D5DB");
+  const textColor = safeTheme?.textColor || (isLightTheme ? "#172033" : "#F3F4F6");
+  const secondaryTextColor = safeTheme?.secondaryTextColor || (isLightTheme ? "#5C6475" : "#D1D5DB");
   const accentTextColor = isLightHexColor(accentColor) ? "#172033" : "#FFFFFF";
 
   const admissionLabel = event.venueMode
@@ -376,7 +370,7 @@ export function UnifiedTicketCard({
           <div
             className="main-pass flex-1 p-7 sm:p-8 flex flex-col justify-between relative z-10 overflow-hidden"
             style={{
-              backgroundColor: hasBgImage ? "transparent" : design?.theme?.surface || bgColor,
+              backgroundColor: hasBgImage ? "transparent" : safeTheme?.surface || bgColor,
               color: textColor,
             }}
           >
@@ -445,9 +439,9 @@ export function UnifiedTicketCard({
                 style={{
                   color: textColor,
                   fontFamily:
-                    design?.theme?.fontFamily === "serif"
+                    safeTheme?.fontFamily === "serif"
                       ? "Georgia, serif"
-                      : design?.theme?.fontFamily === "mono"
+                      : safeTheme?.fontFamily === "mono"
                       ? "monospace"
                       : "inherit",
                 }}
@@ -557,9 +551,9 @@ export function UnifiedTicketCard({
                 style={{
                   color: textColor,
                   fontFamily:
-                    design?.theme?.fontFamily === "serif"
+                    safeTheme?.fontFamily === "serif"
                       ? "Georgia, serif"
-                      : design?.theme?.fontFamily === "mono"
+                      : safeTheme?.fontFamily === "mono"
                       ? "monospace"
                       : "inherit",
                 }}
@@ -645,7 +639,7 @@ export function UnifiedTicketCard({
         )}
 
         {/* Layer 2: Perforated Divider (Notches & Perforation Line) */}
-        {stubConfig.perforationPosition === "right" && (
+        {(safeStub?.perforationPosition ?? "right") === "right" && (
           <>
             {/* Desktop / Landscape Vertical Divider */}
             <div className={`perforated-divider relative w-0 ${responsive ? "hidden md:flex" : "flex"} flex-col justify-between items-center py-0 z-20`}>
@@ -704,7 +698,7 @@ export function UnifiedTicketCard({
         )}
 
         {/* Layer 3: DETACHABLE VERIFICATION STUB */}
-        {stubConfig.perforationPosition === "right" && (
+        {(safeStub?.perforationPosition ?? "right") === "right" && (
           <div
             className={`verification-stub p-5 sm:p-6 flex flex-col items-center justify-between text-center relative z-10 overflow-hidden ${
               responsive
@@ -721,7 +715,7 @@ export function UnifiedTicketCard({
               responsive
                 ? undefined
                 : {
-                    width: `${stubConfig.stubWidth || 240}px`,
+                    width: `${safeStub?.stubWidth || 240}px`,
                   }
             }
           >
@@ -744,7 +738,7 @@ export function UnifiedTicketCard({
                   <MemphisBrandStarburst size={22} />
                   <div className="text-left">
                     <span className="text-[12px] font-black uppercase tracking-[0.06em] text-[#172033] block leading-tight">
-                      {stubConfig.badgeText || "SUBMIT PASS"}
+                      {safeStub?.badgeText || "SUBMIT PASS"}
                     </span>
                     <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#172033]/80 block">
                       Check-In Pass
@@ -762,7 +756,7 @@ export function UnifiedTicketCard({
                       style={{ color: accentColor }}
                       className="text-[10px] font-extrabold uppercase tracking-[0.18em] block"
                     >
-                      {stubConfig.badgeText || "ADMIT ONE"}
+                      {safeStub?.badgeText || "ADMIT ONE"}
                     </span>
                   </div>
                   <span
@@ -842,7 +836,7 @@ export function UnifiedTicketCard({
         )}
 
         {/* Seamless Card Inline QR Badge when stub perforation is disabled */}
-        {stubConfig.perforationPosition === "none" && (
+        {safeStub?.perforationPosition === "none" && (
           <div className="relative z-20 flex flex-col items-center justify-center p-5 sm:p-6 shrink-0">
             <div className="p-2.5 bg-white rounded-2xl border border-[#172033]/10 shadow-sm flex flex-col items-center justify-center">
               {(qr.type === "live" || qr.type === "static") && qr.qrDataUrl ? (

@@ -29,6 +29,7 @@ import {
   LiveTicketData,
 } from "@/types";
 import { hashBearerToken } from "@/lib/ticket/rotating-qr";
+import { DEFAULT_UNIFIED_TICKET_DESIGN } from "@/lib/ticket/ticket-renderer";
 import { Database, RegistrationMode } from "@/types/database";
 import {
   getStoredEvents,
@@ -4394,44 +4395,70 @@ export class SketchRepository {
         cleanToken === "preview-bearer-token" ||
         cleanToken.startsWith("preview-pass-");
 
-      if (!storedTicket && !isExplicitDemoToken) {
+      const previewPrefix = "PREVIEW-TKT-";
+      const isPreviewToken =
+        cleanToken.startsWith(previewPrefix) && cleanToken.length > previewPrefix.length;
+      const lookupKey = isPreviewToken
+        ? cleanToken.slice(previewPrefix.length)
+        : cleanToken;
+
+      const allParticipants = getAllParticipants();
+      const matchedParticipant = allParticipants.find(
+        (p) =>
+          p.registrationId === lookupKey ||
+          p.registrationId === cleanToken ||
+          p.qrCredentialId === lookupKey ||
+          p.qrCredentialId === cleanToken ||
+          p.ticketNumber === lookupKey ||
+          p.ticketNumber === cleanToken ||
+          p.id === lookupKey ||
+          p.id === cleanToken
+      );
+
+      // Do not blindly return a mock ticket for arbitrary/unknown tokens; return null so /tickets/[token] yields 404.
+      if (!storedTicket && !isExplicitDemoToken && !isPreviewToken && !matchedParticipant) {
         return null;
       }
 
       const events = getStoredEvents();
-      const matchedEvent = storedTicket
-        ? events.find((e) => e.id === storedTicket.eventId) || events[0]
-        : events.find((e) => Boolean((e as any).ticketDesign)) || events[0];
-      const latestVersion = getStoredTicketVersions()[0];
-      const rawDesign =
-        (matchedEvent as any)?.ticketDesign || latestVersion?.designData;
+      const matchedEvent =
+        (storedTicket
+          ? events.find((e) => e.id === storedTicket.eventId)
+          : matchedParticipant
+            ? events.find((e) => e.id === matchedParticipant.eventId)
+            : undefined) ||
+        events.find((e) => Boolean((e as any).ticketDesign)) ||
+        events.find((e) => e.lifecycle === "published" || e.lifecycle === "live") ||
+        events[0];
 
-      const normalizedDesign = {
-        layout: rawDesign?.layout || "cinematic-horizontal",
-        canvas: rawDesign?.canvas || { width: 800, height: 380, unit: "px" },
+      const latestVersion = getStoredTicketVersions()[0];
+      const customDesign =
+        (matchedEvent as any)?.ticketDesign || latestVersion?.designData || {};
+
+      const mergedDesign = {
+        ...DEFAULT_UNIFIED_TICKET_DESIGN,
+        ...customDesign,
+        layout: customDesign?.layout || DEFAULT_UNIFIED_TICKET_DESIGN.layout,
+        canvas: {
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.canvas,
+          ...(customDesign?.canvas || {}),
+        },
         theme: {
-          background: rawDesign?.theme?.background || "#111315",
-          surface: rawDesign?.theme?.surface || "#181B1E",
-          accent: rawDesign?.theme?.accent || "#E2B857",
-          textColor: rawDesign?.theme?.textColor || "#F3F4F6",
-          secondaryTextColor: rawDesign?.theme?.secondaryTextColor || "#9CA3AF",
-          borderColor: rawDesign?.theme?.borderColor || "#2C3136",
-          fontFamily: rawDesign?.theme?.fontFamily || "cinematic",
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.theme,
+          ...(customDesign?.theme || {}),
         },
         stub: {
-          perforationPosition: rawDesign?.stub?.perforationPosition || "right",
-          stubWidth: rawDesign?.stub?.stubWidth || 240,
-          badgeText: rawDesign?.stub?.badgeText || "ENTRY PASS",
-          showPerforationDots: rawDesign?.stub?.showPerforationDots ?? true,
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.stub,
+          ...(customDesign?.stub || {}),
         },
         qr: {
-          size: rawDesign?.qr?.size || 180,
-          label: rawDesign?.qr?.label || "SCAN TO VERIFY",
-          rotating: Boolean(rawDesign?.qr?.rotating),
-          refreshIntervalSec: rawDesign?.qr?.refreshIntervalSec || 0,
+          ...DEFAULT_UNIFIED_TICKET_DESIGN.qr,
+          ...(customDesign?.qr || {}),
         },
-        ...(rawDesign?.backgroundImage ? { backgroundImage: rawDesign.backgroundImage } : {}),
-        elements: Array.isArray(rawDesign?.elements) ? rawDesign.elements : [],
+        ...(customDesign?.backgroundImage ? { backgroundImage: customDesign.backgroundImage } : {}),
+        elements: Array.isArray(customDesign?.elements)
+          ? customDesign.elements
+          : [...(DEFAULT_UNIFIED_TICKET_DESIGN.elements || [])],
       };
 
       if (storedTicket) {
@@ -4450,25 +4477,36 @@ export class SketchRepository {
           teamName: storedTicket.teamName || undefined,
           ticketStatus: storedTicket.ticketStatus,
           attendanceStatus: storedTicket.attendanceStatus,
-          templateDesign: normalizedDesign,
+          templateDesign: mergedDesign,
         };
       }
 
+      const derivedTicketNumber =
+        matchedParticipant?.ticketNumber ||
+        (isPreviewToken && lookupKey
+          ? `TKT-${lookupKey.replace(/^TKT-/i, "")}`
+          : "TKT-2026-9999");
+
       return {
-        ticketId: "preview-ticket-001",
-        ticketNumber: "TKT-2026-9999",
-        eventId: matchedEvent?.id || "preview-event-001",
-        eventTitle: matchedEvent?.title || "Sketch Premiere Summit",
-        eventSlug: matchedEvent?.slug || "sketch-premiere-summit",
+        ticketId: matchedParticipant?.id || (isPreviewToken ? `preview-ticket-${lookupKey}` : "preview-ticket-001"),
+        ticketNumber: derivedTicketNumber,
+        qrCredentialId: matchedParticipant?.qrCredentialId || cleanToken,
+        eventId: matchedEvent?.id || "evt-diet-code",
+        eventTitle:
+          matchedParticipant?.eventTitle ||
+          matchedEvent?.title ||
+          "Sketch Premiere Summit 2026",
+        eventSlug: matchedEvent?.slug || "diet-code-2026",
         venue: matchedEvent?.venue || "Grand Hall, Innovation Centre",
         venueMode: matchedEvent?.venueMode || "in-person",
         startDate: matchedEvent?.startDate || new Date(Date.now() + 86400000).toISOString(),
         endDate: matchedEvent?.endDate || new Date(Date.now() + 172800000).toISOString(),
-        attendeeName: "Sample Attendee",
-        teamName: "Sample Team",
-        ticketStatus: "active",
-        attendanceStatus: "not_checked_in",
-        templateDesign: normalizedDesign,
+        attendeeName: matchedParticipant?.name || "Sample Attendee",
+        teamName: matchedParticipant?.teamName || undefined,
+        ticketStatus: matchedParticipant?.status === "cancelled" ? "cancelled" : "active",
+        attendanceStatus: matchedParticipant?.attendanceStatus || "not_checked_in",
+        checkedInAt: matchedParticipant?.checkedInAt,
+        templateDesign: mergedDesign,
       };
     }
 

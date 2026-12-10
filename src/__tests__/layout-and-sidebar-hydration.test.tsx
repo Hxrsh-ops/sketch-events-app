@@ -30,18 +30,22 @@ describe("Root Layout & Sidebar Navigation Determinism (Hydration Regression Gua
     );
   };
 
-  describe("Error A: Theme Initializer Placement & App Router Compliance", () => {
-    it("renders the theme initializer inside <head> and NOT inside <body>", () => {
+  describe("Error A: Theme Initializer Removal & App Router Light-Mode Compliance", () => {
+    it("renders clean light-mode <html> without any raw inline <script> tags", () => {
       const html = ReactDOMServer.renderToStaticMarkup(
         <RootLayout>
           <div data-testid="test-content">Content</div>
         </RootLayout>
       );
 
-      // Verify <head> contains the theme initializer script
-      expect(html).toContain('<head><script id="sketch-theme-initializer"');
-      expect(html).toContain("sketch-theme");
-      expect(html).toContain("document.documentElement.classList.add('dark')");
+      // Verify clean light-mode layout without raw React 19 <script> tags
+      expect(html).not.toContain("<script");
+      expect(html).not.toContain("sketch-theme-initializer");
+      expect(html).toContain("color-scheme:light");
+
+      const htmlTagMatch = html.match(/<html[^>]*>/i);
+      expect(htmlTagMatch).not.toBeNull();
+      expect(htmlTagMatch?.[0]).not.toMatch(/\bdark\b/);
 
       // Verify <body> does NOT contain any <script> tag
       const bodyStartIndex = html.indexOf("<body");

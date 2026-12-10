@@ -88,6 +88,7 @@ export function MemphisHeroBanner({
   className,
 }: MemphisHeroBannerProps) {
   const clipId = useId();
+  const mobileClipId = useId();
 
   return (
     <section
@@ -97,10 +98,63 @@ export function MemphisHeroBanner({
         className
       )}
     >
+      {/* Mobile (<md) Memphis Geometric Accent Art — anchored cleanly to right edge */}
+      <div
+        aria-hidden="true"
+        className="md:hidden pointer-events-none select-none absolute inset-y-0 right-0 z-0 w-[124px] sm:w-[164px] overflow-hidden"
+      >
+        <svg
+          viewBox="0 0 180 132"
+          fill="none"
+          className="h-full w-full"
+          preserveAspectRatio="xMaxYMid slice"
+        >
+          <defs>
+            <clipPath id={mobileClipId}>
+              <rect x="66" y="0" width="48" height="54" />
+            </clipPath>
+          </defs>
+          {/* Cobalt Blue Quarter Circle (top-left of cluster) */}
+          <path d="M 14 0 A 52 52 0 0 0 66 52 L 66 0 Z" fill="#1769E8" />
+          {/* Ivory Square with Diagonal Ink Stripes */}
+          <rect x="66" y="0" width="48" height="54" fill="#FFFDF7" />
+          <g clipPath={`url(#${mobileClipId})`}>
+            <line x1="60" y1="12" x2="96" y2="-24" stroke="#172033" strokeWidth="6" />
+            <line x1="60" y1="26" x2="110" y2="-24" stroke="#172033" strokeWidth="6" />
+            <line x1="60" y1="40" x2="124" y2="-24" stroke="#172033" strokeWidth="6" />
+            <line x1="60" y1="54" x2="132" y2="-18" stroke="#172033" strokeWidth="6" />
+            <line x1="72" y1="58" x2="132" y2="-2" stroke="#172033" strokeWidth="6" />
+            <line x1="86" y1="58" x2="132" y2="12" stroke="#172033" strokeWidth="6" />
+            <line x1="100" y1="58" x2="132" y2="26" stroke="#172033" strokeWidth="6" />
+          </g>
+          {/* Ink Navy Block (lower-left) */}
+          <rect x="44" y="54" width="34" height="78" fill="#172033" />
+          {/* Ivory Block + Sunburst Circle (lower-mid) */}
+          <rect x="78" y="54" width="36" height="78" fill="#FFFDF7" />
+          <circle cx="96" cy="90" r="14" fill="#FFD600" />
+          {/* Coral Red Semi-Circle (hugging right edge) */}
+          <path d="M 114 0 A 58 58 0 0 1 114 116 Z" fill="#F04438" />
+          {/* Cobalt Blue Right-Corner Triangle Accent */}
+          <polygon points="148,132 180,100 180,132" fill="#1769E8" />
+          {/* Minimalist 3x3 Ink Dot Matrix */}
+          {[0, 1, 2].map((col) =>
+            [0, 1, 2].map((row) => (
+              <circle
+                key={`m-dot-${col}-${row}`}
+                cx={144 + col * 11}
+                cy={48 + row * 11}
+                r="2"
+                fill="#172033"
+              />
+            ))
+          )}
+        </svg>
+      </div>
+
       {/* Zero-Collision 3-Zone Flex Layout: Left Title/Sub | Middle Geometric Art | Right Actions */}
       <div className="relative z-10 flex flex-col gap-3 sm:gap-4 md:flex-row md:items-center md:justify-between px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-6">
         {/* Left Zone */}
-        <div className="min-w-0 flex-1 max-w-2xl space-y-1 sm:space-y-1.5">
+        <div className="min-w-0 flex-1 max-w-2xl space-y-1 sm:space-y-1.5 pr-24 sm:pr-36 md:pr-0">
           {kicker && (
             <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#172033]/80">
               {kicker}
@@ -135,10 +189,10 @@ export function MemphisHeroBanner({
           )}
         </div>
 
-        {/* Middle Zone: Dedicated non-overlapping track for Memphis Geometric SVG Artwork */}
+        {/* Middle Zone: Dedicated non-overlapping track for Memphis Geometric SVG Artwork (md+) */}
         <div
           aria-hidden="true"
-          className="hidden lg:flex items-stretch justify-center shrink-0 pointer-events-none select-none -my-5 sm:-my-6 w-[240px] xl:w-[300px] overflow-hidden"
+          className="hidden md:flex items-stretch justify-center shrink-0 pointer-events-none select-none -my-5 sm:-my-6 w-[180px] lg:w-[240px] xl:w-[300px] overflow-hidden"
         >
           <svg
             viewBox="0 0 320 132"

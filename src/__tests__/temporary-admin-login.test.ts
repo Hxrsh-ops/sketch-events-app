@@ -1,5 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { NextRequest } from "next/server";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   validateTemporaryAdminCredentials,
   createSignedSessionToken,
@@ -15,14 +14,23 @@ import { resetAppEnvCache } from "@/lib/env";
 import { AdminUser } from "@/types";
 
 describe("Production Authentication Security: Elimination of Temporary Admin Bypass", () => {
+  const originalEnv = { ...process.env };
+
   beforeEach(() => {
     resetRateLimits();
     resetAppEnvCache();
+    process.env = { ...originalEnv };
     delete process.env.APP_MODE;
     delete process.env.NEXT_PUBLIC_APP_MODE;
     delete process.env.TEMPORARY_ADMIN_ENABLED;
     delete process.env.TEMPORARY_ADMIN_USERNAME;
     delete process.env.TEMPORARY_ADMIN_PASSWORD;
+    process.env.SESSION_SECRET = "qa-test-session-signing-secret-32-chars-min";
+  });
+
+  afterEach(() => {
+    resetAppEnvCache();
+    process.env = { ...originalEnv };
   });
 
   it("1. Temporary admin authentication is permanently disabled", () => {
@@ -90,7 +98,10 @@ describe("Production Authentication Security: Elimination of Temporary Admin Byp
     expect(verifySignedSessionToken(expiredToken)).toBeNull();
   });
 
-  it("5. API route /api/auth/preview-login strictly returns HTTP 403 Forbidden without setting cookies", async () => {
+  it("5. API route /api/auth/preview-login strictly returns HTTP 403 Forbidden in production without setting cookies", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.APP_MODE = "production";
+
     const res = await previewLoginPost();
     expect(res.status).toBe(403);
 

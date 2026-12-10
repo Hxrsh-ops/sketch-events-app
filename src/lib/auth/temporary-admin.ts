@@ -20,15 +20,48 @@ interface RateLimitRecord {
 
 const loginAttempts = new Map<string, RateLimitRecord>();
 
+const PLACEHOLDER_SECRET_FRAGMENTS = [
+  "your-session-secret",
+  "your_session_secret",
+  "your-cron-secret",
+  "your_cron_secret",
+  "sketch-dev-hmac",
+  "placeholder",
+  "changeme",
+  "example",
+];
+
+export function validateSessionSecret(
+  rawSecret?: string | null
+): { valid: true; secret: string } | { valid: false; reason: string } {
+  if (!rawSecret || typeof rawSecret !== "string") {
+    return { valid: false, reason: "MISSING_SECRET" };
+  }
+  const secret = rawSecret.trim();
+  if (secret.length < 32) {
+    return { valid: false, reason: "SECRET_TOO_SHORT" };
+  }
+  const lower = secret.toLowerCase();
+  if (PLACEHOLDER_SECRET_FRAGMENTS.some((frag) => lower.includes(frag))) {
+    return { valid: false, reason: "PLACEHOLDER_SECRET" };
+  }
+  if (new Set(secret).size < 6) {
+    return { valid: false, reason: "LOW_ENTROPY_SECRET" };
+  }
+  return { valid: true, secret };
+}
+
 /**
- * Returns the signing secret for local development session tokens.
+ * Returns the validated SESSION_SECRET for local preview session tokens, or null if absent/invalid.
+ * Never falls back to CRON_SECRET or hardcoded development secrets.
  */
-function getSessionSigningSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.CRON_SECRET ||
-    "sketch-dev-hmac-signing-key-32-chars-minimum"
-  );
+export function getValidatedSessionSigningSecret(): string | null {
+  const validation = validateSessionSecret(process.env.SESSION_SECRET);
+  return validation.valid ? validation.secret : null;
+}
+
+export function isSessionSecretConfigured(): boolean {
+  return getValidatedSessionSigningSecret() !== null;
 }
 
 /**
@@ -154,7 +187,12 @@ export function validateTemporaryAdminCredentials(
  * Format: base64(payload).hmacSignature
  */
 export function createSignedSessionToken(user: AdminUser, ttlSeconds: number = 8 * 3600): string {
-  const secret = getSessionSigningSecret();
+  const secret = getValidatedSessionSigningSecret();
+  if (!secret) {
+    throw new Error(
+      "SESSION_SECRET must be configured with a strong random secret (at least 32 characters)."
+    );
+  }
   const payload = {
     ...user,
     iat: Math.floor(Date.now() / 1000),
@@ -178,7 +216,11 @@ export function verifySignedSessionToken(token: string): (AdminUser & { exp: num
   if (parts.length !== 2) return null;
 
   const [serialized, signature] = parts;
-  const secret = getSessionSigningSecret();
+  if (!serialized || !signature) return null;
+  const secret = getValidatedSessionSigningSecret();
+  if (!secret) {
+    return null;
+  }
 
   const expectedSignature = crypto
     .createHmac("sha256", secret)

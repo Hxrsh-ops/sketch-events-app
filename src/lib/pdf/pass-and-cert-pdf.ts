@@ -316,9 +316,282 @@ export async function generateTicketPassPdf(params: {
   return Buffer.from(bytes);
 }
 
-async function embedDesignBackgroundImage(
+export const MAX_PDF_BG_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function isPngMagic(buf: Uint8Array): boolean {
+  return (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  );
+}
+
+function isJpegMagic(buf: Uint8Array): boolean {
+  return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+}
+
+function ipv4OctetsToInt(octets: number[]): number {
+  return (
+    (((octets[0] << 24) >>> 0) +
+      ((octets[1] << 16) >>> 0) +
+      ((octets[2] << 8) >>> 0) +
+      (octets[3] >>> 0)) >>>
+    0
+  );
+}
+
+function isUnsafeIpv4(octets: number[]): boolean {
+  if (octets.length !== 4 || octets.some((o) => o < 0 || o > 255 || !Number.isInteger(o))) {
+    return true;
+  }
+  const [a, b, c] = octets;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10.0.0.0/8
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
+  if (a === 127) return true; // 127.0.0.0/8 loopback
+  if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local & metadata
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+  if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24
+  if (a === 192 && b === 0 && c === 2) return true; // TEST-NET-1
+  if (a === 192 && b === 88 && c === 99) return true; // 6to4 relay
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking
+  if (a === 198 && b === 51 && c === 100) return true; // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true; // TEST-NET-3
+  if (a >= 224) return true; // multicast & reserved 240.0.0.0/4
+  return ipv4OctetsToInt(octets) === 0xffffffff;
+}
+
+export function isUnsafeIpAddress(rawIp: string): boolean {
+  const clean = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
+  if (!clean) return true;
+
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(clean)) {
+    return isUnsafeIpv4(clean.split(".").map((n) => Number(n)));
+  }
+
+  // IPv6 checks
+  if (clean === "::" || clean === "::1" || /^0*:0*:0*:0*:0*:0*:0*:[01]$/.test(clean)) {
+    return true;
+  }
+
+  // IPv4-mapped IPv6 dotted form: ::ffff:127.0.0.1
+  const v4DottedMatch = clean.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (v4DottedMatch) {
+    return isUnsafeIpv4(v4DottedMatch[1].split(".").map((n) => Number(n)));
+  }
+
+  // IPv4-mapped IPv6 hex form (as URL/DNS normalizes): ::ffff:7f00:1 or ::ffff:a9fe:a9fe
+  const v4HexMatch = clean.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (v4HexMatch) {
+    const hi = parseInt(v4HexMatch[1], 16);
+    const lo = parseInt(v4HexMatch[2], 16);
+    return isUnsafeIpv4([(hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff]);
+  }
+
+  // Expand IPv6 hextets carefully for prefix checks
+  if (clean.includes(":")) {
+    const halves = clean.split("::");
+    if (halves.length > 2) return true;
+    const left = halves[0] ? halves[0].split(":").filter(Boolean) : [];
+    const right = halves[1] ? halves[1].split(":").filter(Boolean) : [];
+    const missing = 8 - (left.length + right.length);
+    if (missing < 0) return true;
+    const groups = [
+      ...left,
+      ...Array.from({ length: halves.length === 2 ? missing : 0 }, () => "0"),
+      ...right,
+    ].map((g) => parseInt(g, 16));
+    if (groups.length !== 8 || groups.some((g) => Number.isNaN(g))) return true;
+
+    if (groups.every((g) => g === 0)) return true; // ::
+    if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return true; // ::1
+    const first = groups[0];
+    if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
+    if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+    if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+    if (first === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) return true; // 100::/64 discard
+    if (first === 0x2001 && groups[1] === 0x0db8) return true; // 2001:db8::/32 doc
+    if (first === 0x0064 && groups[1] === 0xff9b) return true; // 64:ff9b::/96 NAT64
+    if (
+      groups[0] === 0 &&
+      groups[1] === 0 &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0xffff
+    ) {
+      return isUnsafeIpv4([
+        (groups[6] >> 8) & 0xff,
+        groups[6] & 0xff,
+        (groups[7] >> 8) & 0xff,
+        groups[7] & 0xff,
+      ]);
+    }
+    return false;
+  }
+
+  return true;
+}
+
+function getApprovedRemoteImageHosts(): { exact: Set<string>; suffixes: string[] } {
+  const exact = new Set<string>();
+  const suffixes = [".supabase.co", ".supabase.in"];
+
+  const envCandidates = [
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+  ];
+  for (const raw of envCandidates) {
+    if (!raw) continue;
+    try {
+      const parsed = new URL(raw.trim().replace(/^["']|["']$/g, ""));
+      if (parsed.protocol === "https:" && parsed.hostname) {
+        exact.add(parsed.hostname.toLowerCase());
+      }
+    } catch {
+      // Ignore malformed env values
+    }
+  }
+
+  const customHosts = process.env.ALLOWED_PDF_IMAGE_HOSTS || "";
+  for (const item of customHosts.split(",")) {
+    const clean = item.trim().toLowerCase();
+    if (!clean || clean === "*") continue;
+    if (clean.startsWith(".")) {
+      suffixes.push(clean);
+    } else {
+      exact.add(clean);
+    }
+  }
+
+  return { exact, suffixes };
+}
+
+export async function validateRemotePdfImageUrl(
+  rawUrl: string,
+  lookupImpl?: (hostname: string) => Promise<Array<{ address: string }>>
+): Promise<URL | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password) return null;
+  if (parsed.port && parsed.port !== "443") return null;
+
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || !host.includes(".")) return null;
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".localdomain") ||
+    host === "metadata.google.internal"
+  ) {
+    return null;
+  }
+
+  const netMod = await import("net");
+  if (netMod.isIP(host) !== 0) {
+    return null;
+  }
+
+  const { exact, suffixes } = getApprovedRemoteImageHosts();
+  const isApprovedHost =
+    exact.has(host) ||
+    suffixes.some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
+  if (!isApprovedHost) {
+    return null;
+  }
+
+  try {
+    let addresses: Array<{ address: string }>;
+    if (lookupImpl) {
+      addresses = await lookupImpl(host);
+    } else {
+      const dnsMod = await import("dns/promises");
+      addresses = await dnsMod.lookup(host, { all: true, verbatim: true });
+    }
+    if (!Array.isArray(addresses) || addresses.length === 0) {
+      return null;
+    }
+    if (addresses.some((entry) => !entry?.address || isUnsafeIpAddress(entry.address))) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return parsed;
+}
+
+async function readStreamWithLimit(
+  res: Response,
+  maxBytes: number
+): Promise<Uint8Array | null> {
+  const contentLenHeader = res.headers?.get?.("content-length");
+  if (contentLenHeader) {
+    const declaredLen = Number(contentLenHeader);
+    if (Number.isFinite(declaredLen) && declaredLen > maxBytes) {
+      return null;
+    }
+  }
+
+  if (!res.body || typeof res.body.getReader !== "function") {
+    const ab = await res.arrayBuffer();
+    if (ab.byteLength > maxBytes) return null;
+    return new Uint8Array(ab);
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          return null;
+        }
+        chunks.push(value);
+      }
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    return null;
+  }
+
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return combined;
+}
+
+export async function embedDesignBackgroundImage(
   pdf: PDFDocument,
-  url: string
+  url: string,
+  options?: {
+    lookup?: (hostname: string) => Promise<Array<{ address: string }>>;
+    fetchImpl?: typeof fetch;
+  }
 ): Promise<Awaited<ReturnType<PDFDocument["embedPng"]>> | null> {
   try {
     let bytes: Uint8Array | null = null;
@@ -326,11 +599,20 @@ async function embedDesignBackgroundImage(
     let isPng = false;
 
     if (url.startsWith("data:image/")) {
-      const match = url.match(/^data:image\/(png|jpeg|jpg);base64,(.+)$/i);
+      const match = url.match(/^data:image\/(png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/i);
       if (!match) return null;
-      isPng = match[1].toLowerCase() === "png";
-      isJpg = !isPng;
-      bytes = Uint8Array.from(Buffer.from(match[2], "base64"));
+      const declaredPng = match[1].toLowerCase() === "png";
+      const decoded = Buffer.from(match[2], "base64");
+      if (decoded.byteLength > MAX_PDF_BG_IMAGE_BYTES) return null;
+      const buf = new Uint8Array(decoded);
+      if (declaredPng && isPngMagic(buf)) {
+        isPng = true;
+      } else if (!declaredPng && isJpegMagic(buf)) {
+        isJpg = true;
+      } else {
+        return null;
+      }
+      bytes = buf;
     } else if (url.startsWith("/") && !url.startsWith("//")) {
       const [{ readFile }, pathMod] = await Promise.all([
         import("fs/promises"),
@@ -340,22 +622,41 @@ async function embedDesignBackgroundImage(
       const targetPath = pathMod.resolve(publicRoot, url.replace(/^\/+/, ""));
       if (!targetPath.startsWith(publicRoot + pathMod.sep)) return null;
       const buf = new Uint8Array(await readFile(targetPath));
-      if (buf[0] === 0x89 && buf[1] === 0x50) {
+      if (buf.byteLength > MAX_PDF_BG_IMAGE_BYTES) return null;
+      if (isPngMagic(buf)) {
         isPng = true;
-      } else if (buf[0] === 0xff && buf[1] === 0xd8) {
+      } else if (isJpegMagic(buf)) {
         isJpg = true;
       } else {
         return null;
       }
       bytes = buf;
     } else if (/^https?:\/\//i.test(url)) {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      if (!res.ok) return null;
-      const contentType = (res.headers.get("content-type") || "").toLowerCase();
-      const buf = new Uint8Array(await res.arrayBuffer());
-      if (contentType.includes("png") || (buf[0] === 0x89 && buf[1] === 0x50)) {
+      const safeUrl = await validateRemotePdfImageUrl(url, options?.lookup);
+      if (!safeUrl) return null;
+
+      const doFetch = options?.fetchImpl || fetch;
+      const res = await doFetch(safeUrl.toString(), {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(4000),
+      });
+
+      if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400) || !res.ok) {
+        return null;
+      }
+
+      const rawCt = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (rawCt !== "image/png" && rawCt !== "image/jpeg" && rawCt !== "image/jpg") {
+        return null;
+      }
+
+      const buf = await readStreamWithLimit(res, MAX_PDF_BG_IMAGE_BYTES);
+      if (!buf) return null;
+
+      if (rawCt === "image/png" && isPngMagic(buf)) {
         isPng = true;
-      } else if (contentType.includes("jpeg") || contentType.includes("jpg") || (buf[0] === 0xff && buf[1] === 0xd8)) {
+      } else if ((rawCt === "image/jpeg" || rawCt === "image/jpg") && isJpegMagic(buf)) {
         isJpg = true;
       } else {
         return null;

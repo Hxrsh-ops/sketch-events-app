@@ -12,13 +12,17 @@ import {
   Check,
   X,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { isPreviewMode } from "@/lib/env";
 import { BrandedInitScreen } from "@/components/feedback/branded-init-screen";
 import { sanitizeInternalRedirect } from "@/lib/auth/redirect";
-import { getAuthErrorMessage } from "@/lib/auth/auth-errors";
+import {
+  getAuthErrorMessage,
+  isPlaceholderSupabaseUrl,
+} from "@/lib/auth/auth-errors";
 import {
   MemphisBrandStarburst,
   MemphisCornerAccent,
@@ -64,6 +68,11 @@ function OpsGatewayForm() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [checkingExistingSession, setCheckingExistingSession] = useState(false);
 
+  const isSupabasePlaceholder = isPlaceholderSupabaseUrl(
+    process.env.NEXT_PUBLIC_SUPABASE_URL
+  );
+  const isSupabaseConfigured = !isPreviewMode() && !isSupabasePlaceholder;
+
   // Password Recovery Dialog State
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState("");
@@ -94,7 +103,7 @@ function OpsGatewayForm() {
   // Genuine session check + password recovery link handling on initial mount
   useEffect(() => {
     let mounted = true;
-    const supabase = createClient();
+    const supabase = isSupabaseConfigured ? createClient() : null;
 
     const { data: authListener } = supabase
       ? supabase.auth.onAuthStateChange((event) => {
@@ -203,7 +212,7 @@ function OpsGatewayForm() {
       mounted = false;
       authListener?.subscription?.unsubscribe();
     };
-  }, [redirectTarget, router, searchParams, urlError]);
+  }, [isSupabaseConfigured, redirectTarget, router, searchParams, urlError]);
 
   useEffect(() => {
     if (!recoveryOpen && !passwordResetOpen) return;
@@ -222,6 +231,13 @@ function OpsGatewayForm() {
     setErrorMessage(null);
     setEmailError(null);
     setPasswordError(null);
+
+    if (isSupabasePlaceholder && !isPreviewMode()) {
+      setErrorMessage(
+        "Supabase is not configured (placeholder URL detected). Configure real NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY values to sign in."
+      );
+      return;
+    }
 
     const trimmedIdentifier = email.trim();
     let hasValidationError = false;
@@ -324,6 +340,14 @@ function OpsGatewayForm() {
 
   const handleGoogleSignIn = async () => {
     setErrorMessage(null);
+    if (!isSupabaseConfigured) {
+      setErrorMessage(
+        isPreviewMode()
+          ? "Google Sign-In requires a configured Supabase project outside offline preview mode."
+          : "Google Sign-In is unavailable because Supabase credentials are not configured."
+      );
+      return;
+    }
     setGoogleLoading(true);
 
     try {
@@ -366,6 +390,13 @@ function OpsGatewayForm() {
   const handlePasswordRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setRecoveryMessage(null);
+    if (!isSupabaseConfigured) {
+      setRecoveryMessage({
+        type: "error",
+        text: "Password recovery requires a configured Supabase project.",
+      });
+      return;
+    }
     const trimmed = recoveryEmail.trim();
     if (!trimmed || !trimmed.includes("@")) {
       setRecoveryMessage({ type: "error", text: "Please enter a valid administrator email address." });
@@ -415,6 +446,14 @@ function OpsGatewayForm() {
   const handleSetNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordResetMessage(null);
+
+    if (!isSupabaseConfigured) {
+      setPasswordResetMessage({
+        type: "error",
+        text: "Password updates require a configured Supabase project.",
+      });
+      return;
+    }
 
     if (newPassword.length < 8) {
       setPasswordResetMessage({
@@ -614,7 +653,7 @@ function OpsGatewayForm() {
           <form onSubmit={handleSignIn} noValidate className="relative z-10 w-full mt-6 space-y-4">
             {isPreviewMode() && (
               <div className="rounded-xl border border-[#E5C200] bg-[#FEF08A]/50 px-3.5 py-2 text-[11px] font-bold text-[#172033]">
-                Preview Runtime Active — signs in against isolated local preview session without contacting external Supabase.
+                Preview Runtime Active — signs in only when explicit local preview credentials are configured.
               </div>
             )}
             <div className="text-left">

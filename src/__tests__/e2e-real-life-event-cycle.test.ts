@@ -42,14 +42,25 @@ const DUMMY_FALLBACK_KEY =
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-const isLiveDb = Boolean(
-  SERVICE_KEY &&
-    ANON_KEY &&
-    SUPABASE_URL &&
-    !isPlaceholderSupabaseUrl(SUPABASE_URL) &&
-    !isPlaceholderSupabaseKey(ANON_KEY) &&
-    !isPlaceholderSupabaseKey(SERVICE_KEY)
-);
+function isPlaceholderSupabaseValue(value: string | undefined): boolean {
+  if (!value) return true;
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return true;
+  return (
+    normalized.includes("your-project-ref") ||
+    normalized.includes("your-project.supabase.co") ||
+    normalized.includes("example.supabase.co") ||
+    normalized.includes("your-supabase-") ||
+    normalized.includes("your-anon-key") ||
+    normalized.includes("your-service-role-key") ||
+    normalized.includes("placeholder")
+  );
+}
+
+const isLiveDb =
+  !isPlaceholderSupabaseValue(SUPABASE_URL) &&
+  !isPlaceholderSupabaseValue(ANON_KEY) &&
+  !isPlaceholderSupabaseValue(SERVICE_KEY);
 
 describe.runIf(isLiveDb)("Real-Life Sketch Event Lifecycle & Security Hardening E2E", () => {
   const adminSupabase = createClient(SUPABASE_URL, SERVICE_KEY || DUMMY_FALLBACK_KEY, {

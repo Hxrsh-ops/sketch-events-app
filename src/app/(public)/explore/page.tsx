@@ -4,6 +4,8 @@ import { SketchRepository } from "@/lib/supabase/repository";
 import { formatDate } from "@/lib/utils";
 import { EventItem } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Explore Campus Events | SketchHUB",
   description: "Discover upcoming hackathons, workshops, exhibitions, and creative sessions on SketchHUB.",
