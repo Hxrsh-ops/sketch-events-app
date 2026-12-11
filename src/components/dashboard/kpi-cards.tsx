@@ -56,26 +56,26 @@ export function KpiCard({
     >
       <div>
         {/* Top Header: Icon, Label & Status Pill */}
-        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-start gap-2 sm:gap-2.5 min-w-0">
             {Icon && (
               <div
                 className={cn(
-                  "flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl",
+                  "flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl",
                   ICON_TONE_CLASSES[tone]
                 )}
               >
                 <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[2]" />
               </div>
             )}
-            <span className="text-[11px] sm:text-xs font-bold text-[#5C6475] truncate">
+            <span className="text-[11px] sm:text-xs font-bold leading-snug text-[#5C6475] break-words">
               {title}
             </span>
           </div>
           {displayBadge && (
             <span
               className={cn(
-                "hidden sm:inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums shrink-0",
+                "hidden sm:inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums shrink-0 whitespace-nowrap",
                 isFeatured
                   ? "bg-[#FEF08A] text-[#854D0E]"
                   : !isConnected
@@ -114,9 +114,9 @@ export function KpiCard({
             />
           </div>
           {subtext && (
-            <div className="flex items-center justify-between text-[10.5px] sm:text-[11px] text-[#5C6475] font-medium">
-              <span className="truncate">{subtext}</span>
-              <span className="tabular-nums font-bold text-[#172033] ml-1.5 sm:ml-2">
+            <div className="flex items-start justify-between gap-1.5 text-[10.5px] sm:text-[11px] leading-snug text-[#5C6475] font-medium">
+              <span className="break-words">{subtext}</span>
+              <span className="tabular-nums font-bold text-[#172033] ml-1.5 shrink-0">
                 {progressPercent}%
               </span>
             </div>
@@ -124,7 +124,7 @@ export function KpiCard({
         </div>
       ) : subtext ? (
         <div className="mt-2.5 sm:mt-3 border-t border-[#E8E1D1] pt-2 sm:pt-2.5">
-          <span className="text-[10.5px] sm:text-[11px] font-medium text-[#5C6475] line-clamp-1">
+          <span className="block text-[10.5px] sm:text-[11px] font-medium leading-snug text-[#5C6475] break-words">
             {subtext}
           </span>
         </div>
@@ -169,7 +169,7 @@ export function DashboardKpiRow({
   const certsIssued = metrics?.certificatesIssued ?? (isPreview ? 620 : 0);
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
       {/* 1. Participants */}
       <KpiCard
         title="Participants"
@@ -229,7 +229,7 @@ export function DashboardKpiRow({
         tone="mint"
         badge={isConnected && certsIssued > 0 ? "Issued" : undefined}
         isConnected={isConnected}
-        className="col-span-2 xl:col-span-1"
+        className="col-span-2 lg:col-span-2 xl:col-span-1"
       />
     </div>
   );

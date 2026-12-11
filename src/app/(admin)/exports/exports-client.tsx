@@ -50,6 +50,7 @@ interface ExportsClientProps {
   initialTeams: Team[];
   initialCertificates?: CertificateRecord[];
   initialAuditLogs?: AuditLogEntry[];
+  canExportAudit?: boolean;
   isPreview: boolean;
 }
 
@@ -59,6 +60,7 @@ export default function ExportsClient({
   initialTeams,
   initialCertificates = [],
   initialAuditLogs = [],
+  canExportAudit = false,
   isPreview,
 }: ExportsClientProps) {
   const [selectedEventId, setSelectedEventId] = useState<string>("all");
@@ -88,11 +90,13 @@ export default function ExportsClient({
         : []
   );
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(
-    initialAuditLogs.length > 0
-      ? initialAuditLogs
-      : isPreview
+    canExportAudit
+      ? initialAuditLogs.length > 0
+        ? initialAuditLogs
+        : isPreview
         ? MOCK_RECENT_ACTIVITY
         : []
+      : []
   );
 
   useEffect(() => {
@@ -102,14 +106,18 @@ export default function ExportsClient({
         setParticipants(getAllParticipants());
         setTeams(getAllTeams());
         setCertificates(getStoredCertificates());
-        setAuditLogs(getStoredAuditLogs());
+        if (canExportAudit) {
+          setAuditLogs(getStoredAuditLogs());
+        } else {
+          setAuditLogs([]);
+        }
       };
       syncData();
 
       window.addEventListener("sketch_store_updated", syncData);
       return () => window.removeEventListener("sketch_store_updated", syncData);
     }
-  }, [isPreview]);
+  }, [isPreview, canExportAudit]);
 
   // Helper to trigger browser file download
   const triggerDownload = (
@@ -710,7 +718,8 @@ export default function ExportsClient({
           </div>
         </div>
 
-        {/* Card 5: Administrative Audit Log Archive (Full-Width) */}
+        {/* Card 5: Administrative Audit Log Archive (Full-Width, Master Admin with audit:view only) */}
+        {canExportAudit && (
         <div className="relative overflow-hidden rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-none flex flex-col justify-between space-y-4 sm:space-y-5 transition-colors hover:border-[#C9C0AC] md:col-span-2">
           <div className="flex items-start gap-3 sm:gap-4">
             <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#172033]">
@@ -754,6 +763,7 @@ export default function ExportsClient({
             </Button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

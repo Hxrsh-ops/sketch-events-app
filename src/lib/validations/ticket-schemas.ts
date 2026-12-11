@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { uuidString } from "@/lib/validations/identifiers";
+import { isPreviewMode } from "@/lib/env";
 
 /**
  * Ticket Layout Categories
@@ -204,8 +205,23 @@ export const PublishTemplateVersionSchema = z.object({
   notes: z.string().max(200).optional(),
 });
 
+const eventIdentifierString = (message: string = "Invalid event ID") =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (val) => {
+        if (uuidString(message).safeParse(val).success) return true;
+        if (isPreviewMode()) {
+          return /^[a-z0-9][a-z0-9-_]{1,63}$/i.test(val);
+        }
+        return false;
+      },
+      { message }
+    );
+
 export const AssignEventTemplateSchema = z.object({
-  eventId: uuidString("Invalid event ID"),
+  eventId: eventIdentifierString("Invalid event ID"),
   templateVersionId: uuidString("Invalid template version ID"),
 });
 
@@ -214,6 +230,6 @@ export const AssignEventTemplateSchema = z.object({
  */
 export const VerifyRotatingQrSchema = z.object({
   token: z.string().trim().min(20, "Invalid QR token length"),
-  eventId: uuidString("Invalid event ID"),
+  eventId: eventIdentifierString("Invalid event ID"),
   method: z.enum(["camera", "manual"]).default("camera"),
 });

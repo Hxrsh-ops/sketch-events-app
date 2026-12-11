@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -30,9 +31,10 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { CustomSelect, SelectOption } from "@/components/ui/custom-select";
 import { CustomCheckbox } from "@/components/ui/custom-checkbox";
 import { CustomSwitch } from "@/components/ui/custom-switch";
@@ -555,6 +557,16 @@ export default function NewEventPage() {
       minTeamSize: formData.participationMode === "team" ? Number(formData.minTeamSize) : null,
       maxTeamSize: formData.participationMode === "team" ? Number(formData.maxTeamSize) : null,
       hasRounds: formData.hasRounds,
+      ...(formData.hasRounds
+        ? {
+            rounds: formData.rounds.map((r, idx) => ({
+              name: r.name.trim(),
+              venue: r.venue.trim() || formData.venue.trim(),
+              advancementCriteria: r.advancementCriteria.trim(),
+              order: idx + 1,
+            })),
+          }
+        : {}),
       featured: false,
       communityLink: formData.communityLink.trim() || undefined,
       heroCardConfig: formData.heroCardConfig as unknown as Record<string, unknown>,
@@ -2529,7 +2541,18 @@ export default function NewEventPage() {
 
       {/* Published Preview Modal */}
       {isPublishedPreview && (
-        <div className="fixed inset-0 z-50 !mt-0 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[100] !mt-0 flex min-h-screen w-screen items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Event Published Successfully"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setIsPublishedPreview(false);
+              }
+            }}
+          >
           <div className="w-full max-w-md rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-2xl space-y-4 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#25292F] dark:bg-[#E8EAED] text-white dark:text-[#111315]">
               <Check className="h-8 w-8 stroke-[3]" />
@@ -2558,26 +2581,29 @@ export default function NewEventPage() {
                 Return to Directory
               </Button>
               {createdEventId && (
-                <Link href={`/events/${createdEventId}`} className="flex-1">
-                  <Button
-                    variant="outline"
-                    className="w-full rounded-full text-xs font-semibold"
-                  >
-                    Manage Event
-                  </Button>
+                <Link
+                  href={`/events/${createdEventId}`}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "flex-1 w-full rounded-full text-xs font-semibold"
+                  )}
+                >
+                  Manage Event
                 </Link>
               )}
-              <Link href={`/e/${createdSlug}`} className="flex-1">
-                <Button
-                  variant="charcoal"
-                  className="w-full rounded-full text-xs font-semibold shadow-sm"
-                >
-                  View Public Form
-                </Button>
+              <Link
+                href={`/e/${createdSlug}`}
+                className={cn(
+                  buttonVariants({ variant: "charcoal" }),
+                  "flex-1 w-full rounded-full text-xs font-semibold shadow-sm"
+                )}
+              >
+                View Public Form
               </Link>
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

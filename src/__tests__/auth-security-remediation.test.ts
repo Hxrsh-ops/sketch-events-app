@@ -93,6 +93,7 @@ import SettingsPage from "@/app/(admin)/settings/page";
 describe("Auth & Security Remediation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.SESSION_SECRET = "qa-test-session-signing-secret-32-chars-min";
     mockState.appEnv = {
       mode: "preview",
       supabaseUrl: undefined,
@@ -107,7 +108,7 @@ describe("Auth & Security Remediation", () => {
 
   describe("1. Middleware dotted-path bypass & redirect sanitization", () => {
     it("blocks dotted admin/API routes from bypassing auth and sets security headers", async () => {
-      for (const path of ["/admin/v1.0/users", "/api/events/1.2", "/settings/config.json"]) {
+      for (const path of ["/admin/v1.0/users", "/settings/config.json"]) {
         const req = new NextRequest(`http://localhost:3000${path}`);
         const res = await updateSession(req);
         expect(res.status).toBe(307);
@@ -115,10 +116,23 @@ describe("Auth & Security Remediation", () => {
         expect(res.headers.get("Cache-Control")).toContain("no-store");
         expect(res.headers.get("X-Robots-Tag")).toContain("noindex");
       }
+
+      const apiReq = new NextRequest("http://localhost:3000/api/events/1.2");
+      const apiRes = await updateSession(apiReq);
+      expect(apiRes.status).toBe(401);
+      expect(apiRes.headers.get("Cache-Control")).toContain("no-store");
+      expect(apiRes.headers.get("X-Robots-Tag")).toContain("noindex");
     });
 
-    it("allows static-asset extensions as public routes", async () => {
-      for (const path of ["/logo.svg", "/styles/app.css", "/fonts/inter.woff2", "/manifest.webmanifest"]) {
+    it("allows explicit public asset prefixes and PWA assets without auth redirect", async () => {
+      for (const path of [
+        "/fonts/inter.woff2",
+        "/images/events/event-cover-07.jpg",
+        "/icons/icon-192.png",
+        "/manifest.webmanifest",
+        "/sw.js",
+        "/sketch-logo.png",
+      ]) {
         const req = new NextRequest(`http://localhost:3000${path}`);
         const res = await updateSession(req);
         expect(res.status).toBe(200);

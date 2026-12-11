@@ -60,9 +60,11 @@ import {
   getTicketTemplateAction,
   uploadTicketBackgroundAction,
 } from "@/app/actions/ticket-actions";
-import { TicketDesignData, CanvasElement } from "@/lib/validations/ticket-schemas";
+import { TicketDesignData, TicketDesignDataSchema, CanvasElement } from "@/lib/validations/ticket-schemas";
 import { UnifiedTicketCard } from "@/components/ticket/unified-ticket-card";
 import { generateUnifiedTicketSvg } from "@/lib/ticket/ticket-renderer";
+import { renderTicketPassEmailHtml } from "@/lib/email/ticket-email-renderer";
+import QRCode from "qrcode";
 import { ColorPickerField } from "@/components/ui/circular-color-picker";
 import {
   computeSmartSnaps,
@@ -311,9 +313,15 @@ export default function StudioClient({
 }: StudioClientProps) {
   const [templates, setTemplates] = useState<TicketTemplate[]>(initialTemplates);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
-    initialTemplates[0]?.id || "77777777-7777-7777-7777-777777770001"
+    initialTemplates[0]?.id || ""
   );
   const [activeVersionNumber, setActiveVersionNumber] = useState<number>(1);
+  const [activeVersionIsPublished, setActiveVersionIsPublished] = useState<boolean>(true);
+  const [isDirty, setIsDirty] = useState<boolean>(false);
+  const hasUserEditedRef = useRef<boolean>(false);
+  const [showNewTemplateModal, setShowNewTemplateModal] = useState<boolean>(false);
+  const [newTemplateName, setNewTemplateName] = useState<string>("");
+  const [isCreatingTemplate, setIsCreatingTemplate] = useState<boolean>(false);
   const [editorMode, setEditorMode] = useState<"customizer" | "visual" | "preview">("customizer");
   const [previewTab, setPreviewTab] = useState<"ticket" | "email" | "print">("ticket");
 
@@ -321,28 +329,51 @@ export default function StudioClient({
   const [design, setDesign] = useState<TicketDesignData>(STARTER_TEMPLATES["petal-pop-memphis"]);
   const [history, setHistory] = useState<TicketDesignData[]>([STARTER_TEMPLATES["petal-pop-memphis"]]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
+  const designRef = useRef<TicketDesignData>(design);
+  const historyRef = useRef<TicketDesignData[]>(history);
+  const historyIdxRef = useRef<number>(historyIdx);
+  designRef.current = design;
+  historyRef.current = history;
+  historyIdxRef.current = historyIdx;
   const [selectedPresetId, setSelectedPresetId] = useState<string>("petal-pop-memphis");
 
   // Hydrate latest saved version (draft or published) whenever the selected template changes
   useEffect(() => {
     if (!selectedTemplateId) return;
     let cancelled = false;
+    hasUserEditedRef.current = false;
     getTicketTemplateAction(selectedTemplateId)
       .then((res) => {
-        if (cancelled || !res.success || !res.data?.versions?.length) return;
+        if (cancelled) return;
+        if (!res.success) {
+          setFeedback({ type: "error", text: res.message || "Failed to load saved template version." });
+          return;
+        }
+        if (!res.data?.versions?.length) return;
         const sorted = [...res.data.versions].sort(
           (a, b) => (b.versionNumber || 0) - (a.versionNumber || 0)
         );
         const latest = sorted[0];
-        if (latest?.designData) {
-          setDesign(latest.designData as TicketDesignData);
-          setHistory([latest.designData as TicketDesignData]);
+        if (latest?.designData && !hasUserEditedRef.current) {
+          const loaded = latest.designData as TicketDesignData;
+          setDesign(loaded);
+          setHistory([loaded]);
           setHistoryIdx(0);
+          designRef.current = loaded;
+          historyRef.current = [loaded];
+          historyIdxRef.current = 0;
           setActiveVersionNumber(latest.versionNumber || 1);
+          setActiveVersionIsPublished(Boolean(latest.isPublished));
+          setIsDirty(false);
         }
       })
-      .catch(() => {
-        // Keep starter preset on hydration error
+      .catch((err: any) => {
+        if (!cancelled) {
+          setFeedback({
+            type: "error",
+            text: err?.message || "Network error while loading template version.",
+          });
+        }
       });
     return () => {
       cancelled = true;
@@ -363,6 +394,7 @@ export default function StudioClient({
     teamName: "CodeCraft Orbit",
     venue: initialEvents[0]?.venue || "University Central Auditorium, Zone 1",
     startDate: initialEvents[0]?.startDate || "2026-11-21T10:00:00Z",
+    startDateText: "",
     category: (initialEvents[0]?.category || "KEYNOTE & SHOWCASE").toUpperCase(),
     status: "CONFIRMED",
   });
@@ -373,12 +405,27 @@ export default function StudioClient({
     setContextEventId(evtId);
     const evt = initialEvents.find((e) => e.id === evtId);
     if (!evt) return;
+    const nextStartDate = evt.startDate || sampleData.startDate;
+    const nextFormattedDate = formatPreviewDate(nextStartDate);
+    const nextCategory = (evt.category || "OFFICIAL EVENT").toUpperCase();
     setSampleData((prev) => ({
       ...prev,
       eventTitle: evt.title,
       venue: evt.venue || prev.venue,
-      startDate: evt.startDate || prev.startDate,
-      category: (evt.category || "OFFICIAL EVENT").toUpperCase(),
+      startDate: nextStartDate,
+      startDateText: nextFormattedDate,
+      category: nextCategory,
+    }));
+    // Sync bound preview elements to the selected event context without mutating static elements
+    updateDesign((prev) => ({
+      ...prev,
+      elements: prev.elements.map((el) => {
+        if (el.bindingKey === "event_title") return { ...el, sampleValue: evt.title };
+        if (el.bindingKey === "venue" && evt.venue) return { ...el, sampleValue: evt.venue };
+        if (el.bindingKey === "start_date" && nextFormattedDate) return { ...el, sampleValue: nextFormattedDate };
+        if (el.bindingKey === "category") return { ...el, sampleValue: nextCategory };
+        return el;
+      }),
     }));
   };
 
@@ -552,82 +599,171 @@ export default function StudioClient({
     }
   }, [editorMode]);
 
-  // Helper to get current text of an element (handles dynamic vs custom text)
+  // Helper: whether a canvas element is dynamically bound to an event/attendee variable
+  const isElementBound = (el: CanvasElement): boolean =>
+    Boolean(el.bindingKey && el.bindingKey !== "custom");
+
+  // Helper: format an ISO or custom date string safely for preview display
+  const formatPreviewDate = (raw?: string): string => {
+    if (!raw) return "";
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return parsed.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  // Helper to get current text of an element (handles dynamic sampleValue vs static text)
   const getElementCurrentText = (el: CanvasElement): string => {
-    if (el.bindingKey && el.bindingKey !== "custom") {
+    if (isElementBound(el)) {
+      if (typeof el.sampleValue === "string") {
+        return el.sampleValue;
+      }
       switch (el.bindingKey) {
         case "event_title":
-          return sampleData.eventTitle || el.sampleValue || el.text || "";
+          return sampleData.eventTitle || el.text || "";
         case "attendee_name":
-          return sampleData.attendeeName || el.sampleValue || el.text || "";
+          return sampleData.attendeeName || el.text || "";
         case "ticket_number":
-          return sampleData.ticketNumber || el.sampleValue || el.text || "";
+          return sampleData.ticketNumber || el.text || "";
         case "venue":
-          return sampleData.venue || el.sampleValue || el.text || "";
+          return sampleData.venue || el.text || "";
         case "start_date":
           return sampleData.startDate
-            ? new Date(sampleData.startDate).toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })
-            : el.sampleValue || el.text || "";
+            ? formatPreviewDate(sampleData.startDate)
+            : el.text || "";
         case "team_name":
-          return sampleData.teamName || el.sampleValue || el.text || "";
+          return sampleData.teamName || el.text || "";
         case "category":
-          return sampleData.category || el.sampleValue || el.text || "";
+          return sampleData.category || el.text || "";
         case "status":
-          return sampleData.status || el.sampleValue || el.text || "";
+          return sampleData.status || el.text || "";
         default:
           break;
       }
     }
-    if (typeof el.sampleValue === "string") {
-      return el.sampleValue;
-    }
     if (typeof el.text === "string") {
       return el.text;
+    }
+    if (typeof el.sampleValue === "string") {
+      return el.sampleValue;
     }
     return "";
   };
 
-  // Helper to update text content or sample value immediately
+  // Helper to update text content (static) or preview sampleValue (bound) without breaking bindingKey
   const handleUpdateElementText = (id: string, newText: string) => {
+    const targetEl = designRef.current.elements.find((e) => e.id === id);
+    const bound = Boolean(targetEl && isElementBound(targetEl));
+
     updateDesign((prev) => ({
       ...prev,
       elements: prev.elements.map((el) => {
         if (el.id !== id) return el;
-        if (el.bindingKey && el.bindingKey !== "custom") {
+        if (isElementBound(el)) {
           return {
             ...el,
             sampleValue: newText,
-            text: newText,
-          };
-        } else {
-          return {
-            ...el,
-            text: newText,
           };
         }
+        return {
+          ...el,
+          text: newText,
+          sampleValue: undefined,
+        };
       }),
     }));
 
-    // Synchronize sampleData if dynamic field
-    const targetEl = design.elements.find((e) => e.id === id);
-    if (targetEl?.bindingKey && targetEl.bindingKey !== "custom") {
+    // Synchronize sampleData preview context for dynamic fields
+    if (bound && targetEl?.bindingKey) {
       setSampleData((prev) => {
         const next = { ...prev };
         if (targetEl.bindingKey === "event_title") next.eventTitle = newText;
         else if (targetEl.bindingKey === "attendee_name") next.attendeeName = newText;
         else if (targetEl.bindingKey === "ticket_number") next.ticketNumber = newText;
         else if (targetEl.bindingKey === "venue") next.venue = newText;
-        else if (targetEl.bindingKey === "team_name") next.teamName = newText;
+        else if (targetEl.bindingKey === "start_date") {
+          next.startDateText = newText;
+          if (newText.trim()) {
+            const parsed = new Date(newText);
+            if (!Number.isNaN(parsed.getTime()) && /\d{4}/.test(newText)) {
+              next.startDate = parsed.toISOString();
+            }
+          }
+        } else if (targetEl.bindingKey === "team_name") next.teamName = newText;
         else if (targetEl.bindingKey === "category") next.category = newText;
         else if (targetEl.bindingKey === "status") next.status = newText;
         return next;
       });
     }
+  };
+
+  // Explicitly convert a bound element to static custom text or assign a dynamic binding
+  const handleChangeElementBinding = (id: string, nextBindingRaw: string) => {
+    const targetEl = designRef.current.elements.find((e) => e.id === id);
+    if (!targetEl) return;
+
+    if (nextBindingRaw === "custom") {
+      const currentVisibleText = getElementCurrentText(targetEl);
+      updateDesign((prev) => ({
+        ...prev,
+        elements: prev.elements.map((el) =>
+          el.id === id
+            ? {
+                ...el,
+                bindingKey: undefined,
+                text: currentVisibleText,
+                sampleValue: undefined,
+              }
+            : el
+        ),
+      }));
+      return;
+    }
+
+    const nextBinding = nextBindingRaw as CanvasElement["bindingKey"];
+    const defaultSampleForBinding = (() => {
+      switch (nextBinding) {
+        case "event_title":
+          return sampleData.eventTitle;
+        case "attendee_name":
+          return sampleData.attendeeName;
+        case "ticket_number":
+          return sampleData.ticketNumber;
+        case "venue":
+          return sampleData.venue;
+        case "start_date":
+          return sampleData.startDateText || formatPreviewDate(sampleData.startDate);
+        case "team_name":
+          return sampleData.teamName;
+        case "category":
+          return sampleData.category;
+        case "status":
+          return sampleData.status;
+        default:
+          return getElementCurrentText(targetEl);
+      }
+    })();
+
+    updateDesign((prev) => ({
+      ...prev,
+      elements: prev.elements.map((el) =>
+        el.id === id
+          ? {
+              ...el,
+              bindingKey: nextBinding,
+              sampleValue:
+                typeof el.sampleValue === "string" && el.sampleValue.length > 0
+                  ? el.sampleValue
+                  : defaultSampleForBinding,
+              text: `{{${nextBinding}}}`,
+            }
+          : el
+      ),
+    }));
   };
 
   // Duplicate Element
@@ -753,128 +889,215 @@ export default function StudioClient({
     setTimeout(() => setFeedback(null), 3000);
   };
 
-  // Update design with undo/redo support
+  // Update design with pure, ref-synchronized undo/redo history
   const updateDesign = (updater: (prev: TicketDesignData) => TicketDesignData) => {
-    setDesign((prev) => {
-      const next = updater(prev);
-      const newHistory = history.slice(0, historyIdx + 1);
-      newHistory.push(next);
-      if (newHistory.length > 25) newHistory.shift();
-      setHistory(newHistory);
-      setHistoryIdx(newHistory.length - 1);
-      return next;
-    });
+    hasUserEditedRef.current = true;
+    const next = updater(designRef.current);
+    const nextHistory = historyRef.current.slice(0, historyIdxRef.current + 1);
+    nextHistory.push(next);
+    if (nextHistory.length > 25) nextHistory.shift();
+    const nextIdx = nextHistory.length - 1;
+    designRef.current = next;
+    historyRef.current = nextHistory;
+    historyIdxRef.current = nextIdx;
+    setDesign(next);
+    setHistory(nextHistory);
+    setHistoryIdx(nextIdx);
+    setIsDirty(true);
   };
 
   const handleUndo = () => {
-    if (historyIdx > 0) {
-      setHistoryIdx(historyIdx - 1);
-      setDesign(history[historyIdx - 1]);
+    if (historyIdxRef.current > 0) {
+      hasUserEditedRef.current = true;
+      const nextIdx = historyIdxRef.current - 1;
+      const prevDesign = historyRef.current[nextIdx];
+      historyIdxRef.current = nextIdx;
+      designRef.current = prevDesign;
+      setHistoryIdx(nextIdx);
+      setDesign(prevDesign);
+      setIsDirty(true);
     }
   };
 
   const handleRedo = () => {
-    if (historyIdx < history.length - 1) {
-      setHistoryIdx(historyIdx + 1);
-      setDesign(history[historyIdx + 1]);
+    if (historyIdxRef.current < historyRef.current.length - 1) {
+      hasUserEditedRef.current = true;
+      const nextIdx = historyIdxRef.current + 1;
+      const nextDesign = historyRef.current[nextIdx];
+      historyIdxRef.current = nextIdx;
+      designRef.current = nextDesign;
+      setHistoryIdx(nextIdx);
+      setDesign(nextDesign);
+      setIsDirty(true);
     }
   };
 
-  // Keyboard navigation for canvas editor (Accessibility Requirement)
-  useEffect(() => {
-    if (editorMode !== "visual" || !selectedElementId) return;
+  // Validate current design client-side before sending Server Action
+  const getValidatedDesignOrError = (): { ok: true; data: TicketDesignData } | { ok: false; message: string } => {
+    const parsed = TicketDesignDataSchema.safeParse(designRef.current);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const pathStr = issue?.path?.length ? `${issue.path.join(".")}: ` : "";
+      return {
+        ok: false,
+        message: `Validation error — ${pathStr}${issue?.message || "Invalid template design data."}`,
+      };
+    }
+    return { ok: true, data: parsed.data };
+  };
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept arrow keys or typing if user is focused inside an input or textarea
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        (e.target as HTMLElement)?.isContentEditable
-      ) {
-        return;
-      }
-
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
-        e.preventDefault();
-        const step = e.shiftKey ? 10 : 2;
-
-        updateDesign((prev) => ({
-          ...prev,
-          elements: prev.elements.map((el) => {
-            if (el.id !== selectedElementId) return el;
-            let nx = el.x;
-            let ny = el.y;
-            if (e.key === "ArrowLeft") nx = Math.max(0, el.x - step);
-            if (e.key === "ArrowRight") nx = Math.min(prev.canvas.width - el.width, el.x + step);
-            if (e.key === "ArrowUp") ny = Math.max(0, el.y - step);
-            if (e.key === "ArrowDown") ny = Math.min(prev.canvas.height - el.height, el.y + step);
-            return { ...el, x: nx, y: ny };
-          }),
-        }));
-      }
-
-      if (e.key === "Delete" || (e.key === "Backspace" && (e.metaKey || e.ctrlKey))) {
-        e.preventDefault();
-        handleDeleteElement(selectedElementId);
-      }
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        if (e.shiftKey) {
-          handleRedo();
-        } else {
-          handleUndo();
-        }
-      }
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        handleRedo();
-      }
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d") {
-        e.preventDefault();
-        handleDuplicateElement(selectedElementId);
-      }
+  // Ensure a valid persisted template record exists before saving/publishing on fresh databases
+  const ensureTargetTemplateId = async (validatedDesign: TicketDesignData): Promise<{ templateId?: string; error?: string }> => {
+    if (selectedTemplateId && templates.some((t) => t.id === selectedTemplateId)) {
+      return { templateId: selectedTemplateId };
+    }
+    const baseName = `Event Pass ${templates.length + 1}`;
+    const created = await createTicketTemplateAction({
+      name: baseName,
+      category: "cinematic",
+      initialDesign: validatedDesign,
+    });
+    if (!created.success || !created.data?.templateId) {
+      return { error: !created.success ? created.message : "Could not initialize ticket template." };
+    }
+    const now = new Date().toISOString();
+    const newTpl: TicketTemplate = {
+      id: created.data.templateId,
+      name: baseName,
+      slug: baseName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      category: "cinematic",
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
     };
+    setTemplates((prev) => [newTpl, ...prev]);
+    setSelectedTemplateId(newTpl.id);
+    setActiveVersionNumber(1);
+    setActiveVersionIsPublished(false);
+    return { templateId: newTpl.id };
+  };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editorMode, selectedElementId]);
+  // Create a brand-new ticket template
+  const handleCreateTemplate = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanName = newTemplateName.trim();
+    if (cleanName.length < 2) {
+      setFeedback({ type: "error", text: "Template name must be at least 2 characters." });
+      return;
+    }
+    const validation = getValidatedDesignOrError();
+    if (!validation.ok) {
+      setFeedback({ type: "error", text: validation.message });
+      return;
+    }
+    setIsCreatingTemplate(true);
+    setFeedback(null);
+    try {
+      const res = await createTicketTemplateAction({
+        name: cleanName,
+        category: "cinematic",
+        initialDesign: validation.data,
+      });
+      if (res.success && res.data?.templateId) {
+        const now = new Date().toISOString();
+        const createdTpl: TicketTemplate = {
+          id: res.data.templateId,
+          name: cleanName,
+          slug: cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          category: "cinematic",
+          isActive: true,
+          createdAt: now,
+          updatedAt: now,
+        };
+        setTemplates((prev) => [createdTpl, ...prev]);
+        setSelectedTemplateId(createdTpl.id);
+        setActiveVersionNumber(1);
+        setActiveVersionIsPublished(false);
+        setIsDirty(false);
+        setNewTemplateName("");
+        setShowNewTemplateModal(false);
+        setFeedback({ type: "success", text: `Created template "${cleanName}".` });
+      } else {
+        setFeedback({ type: "error", text: res.message || "Failed to create ticket template." });
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", text: err?.message || "Network error while creating ticket template." });
+    } finally {
+      setIsCreatingTemplate(false);
+    }
+  };
 
   // Handle Save Draft
   const handleSaveDraft = async () => {
+    const validation = getValidatedDesignOrError();
+    if (!validation.ok) {
+      setFeedback({ type: "error", text: validation.message });
+      return;
+    }
     setIsSaving(true);
     setFeedback(null);
     try {
+      const resolved = await ensureTargetTemplateId(validation.data);
+      if (!resolved.templateId) {
+        setFeedback({
+          type: "error",
+          text: resolved.error || "Could not initialize a ticket template record to save.",
+        });
+        return;
+      }
       const res = await saveTemplateDraftAction({
-        templateId: selectedTemplateId,
-        designData: design,
+        templateId: resolved.templateId,
+        designData: validation.data,
       });
       if (res.success) {
-        setFeedback({ type: "success", text: "Draft design changes saved." });
+        if (res.data?.versionNumber) {
+          setActiveVersionNumber(res.data.versionNumber);
+        }
+        setActiveVersionIsPublished(false);
+        setIsDirty(false);
+        setFeedback({
+          type: "success",
+          text: res.message || "Draft design changes saved.",
+        });
       } else {
-        setFeedback({ type: "error", text: res.message });
+        setFeedback({ type: "error", text: res.message || "Failed to save draft design." });
       }
-    } catch {
-      setFeedback({ type: "error", text: "Unexpected network error while saving draft." });
+    } catch (err: any) {
+      setFeedback({
+        type: "error",
+        text: err?.message || "Unexpected error while saving draft.",
+      });
     } finally {
       setIsSaving(false);
-      setTimeout(() => setFeedback(null), 4000);
     }
   };
 
   // Handle Publish Immutable Version
   const handlePublish = async () => {
+    const validation = getValidatedDesignOrError();
+    if (!validation.ok) {
+      setFeedback({ type: "error", text: validation.message });
+      return;
+    }
     setIsPublishing(true);
     setFeedback(null);
     try {
+      const resolved = await ensureTargetTemplateId(validation.data);
+      if (!resolved.templateId) {
+        setFeedback({
+          type: "error",
+          text: resolved.error || "Could not initialize a ticket template record to publish.",
+        });
+        return;
+      }
       const res = await publishTemplateVersionAction({
-        templateId: selectedTemplateId,
-        designData: design,
+        templateId: resolved.templateId,
+        designData: validation.data,
       });
       if (res.success && res.data) {
         setActiveVersionNumber(res.data.versionNumber);
+        setActiveVersionIsPublished(true);
+        setIsDirty(false);
         setFeedback({
           type: "success",
           text: `Immutable Version ${res.data.versionNumber} published. Existing passes remain locked to their issuance version.`,
@@ -882,11 +1105,13 @@ export default function StudioClient({
       } else {
         setFeedback({ type: "error", text: res.message || "Failed to publish version." });
       }
-    } catch {
-      setFeedback({ type: "error", text: "Failed to publish template version." });
+    } catch (err: any) {
+      setFeedback({
+        type: "error",
+        text: err?.message || "Failed to publish template version.",
+      });
     } finally {
       setIsPublishing(false);
-      setTimeout(() => setFeedback(null), 6000);
     }
   };
 
@@ -896,38 +1121,44 @@ export default function StudioClient({
       setFeedback({ type: "error", text: "Please select an event to assign this template." });
       return;
     }
+    const validation = getValidatedDesignOrError();
+    if (!validation.ok) {
+      setFeedback({ type: "error", text: validation.message });
+      return;
+    }
     setIsAssigning(true);
     setFeedback(null);
     try {
-      // Automatically publish current design version first so assigned event gets latest changes
-      let versionToAssign: string | null = null;
+      const resolved = await ensureTargetTemplateId(validation.data);
+      if (!resolved.templateId) {
+        setFeedback({
+          type: "error",
+          text: resolved.error || "Unable to resolve a ticket template to assign.",
+        });
+        return;
+      }
+      // Publish current design version first so the assigned event receives this exact immutable version
       const pubRes = await publishTemplateVersionAction({
-        templateId: selectedTemplateId,
-        designData: design,
+        templateId: resolved.templateId,
+        designData: validation.data,
         notes: "Auto-published version on event assignment",
       });
 
-      if (pubRes.success && pubRes.data?.versionId) {
-        versionToAssign = pubRes.data.versionId;
-        setActiveVersionNumber(pubRes.data.versionNumber);
-      } else {
-        const tplRes = await getTicketTemplateAction(selectedTemplateId);
-        if (tplRes.success && tplRes.data?.versions?.length) {
-          versionToAssign = tplRes.data.versions[tplRes.data.versions.length - 1].id;
-        }
-      }
-
-      if (!versionToAssign) {
+      if (!pubRes.success || !pubRes.data?.versionId) {
         setFeedback({
           type: "error",
-          text: pubRes.message || "Unable to publish or resolve a template version to assign.",
+          text: pubRes.message || "Failed to publish template version before event assignment.",
         });
         return;
       }
 
+      setActiveVersionNumber(pubRes.data.versionNumber);
+      setActiveVersionIsPublished(true);
+      setIsDirty(false);
+
       const res = await assignEventTemplateAction({
         eventId: targetEventId,
-        templateVersionId: versionToAssign,
+        templateVersionId: pubRes.data.versionId,
       });
 
       if (res.success) {
@@ -936,13 +1167,12 @@ export default function StudioClient({
           text: "Ticket design successfully assigned to event. Attendees will receive this exact pass.",
         });
       } else {
-        setFeedback({ type: "error", text: res.message });
+        setFeedback({ type: "error", text: res.message || "Failed to assign template to event." });
       }
-    } catch {
-      setFeedback({ type: "error", text: "Failed to assign template." });
+    } catch (err: any) {
+      setFeedback({ type: "error", text: err?.message || "Failed to assign template." });
     } finally {
       setIsAssigning(false);
-      setTimeout(() => setFeedback(null), 5000);
     }
   };
 
@@ -1000,6 +1230,19 @@ export default function StudioClient({
 
   const handleAddElement = (bindingKey: any, defaultText: string) => {
     const newId = `el-${Date.now()}`;
+    const isBound = Boolean(bindingKey && bindingKey !== "custom");
+    const samplePreview =
+      bindingKey === "start_date"
+        ? sampleData.startDateText || formatPreviewDate(sampleData.startDate) || defaultText
+        : bindingKey === "event_title"
+        ? sampleData.eventTitle || defaultText
+        : bindingKey === "attendee_name"
+        ? sampleData.attendeeName || defaultText
+        : bindingKey === "ticket_number"
+        ? sampleData.ticketNumber || defaultText
+        : bindingKey === "venue"
+        ? sampleData.venue || defaultText
+        : defaultText;
     const newEl: CanvasElement = {
       id: newId,
       type: "text",
@@ -1009,8 +1252,9 @@ export default function StudioClient({
       height: 36,
       zIndex: 2,
       isLocked: false,
-      bindingKey,
-      text: defaultText,
+      bindingKey: isBound ? bindingKey : undefined,
+      text: isBound ? `{{${bindingKey}}}` : defaultText,
+      sampleValue: isBound ? samplePreview : undefined,
       fontSize: bindingKey === "event_title" ? 24 : 14,
       fontWeight: bindingKey === "event_title" ? "bold" : "medium",
       color: design.theme.textColor || "#172033",
@@ -1094,6 +1338,42 @@ export default function StudioClient({
     onDeselect: () => setSelectedElementId(null),
   });
 
+  const [emailPreviewQrUrl, setEmailPreviewQrUrl] = useState<string>("");
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(sampleData.ticketNumber || "TKT-2026-8849-GL", {
+      margin: 1,
+      width: 184,
+      color: { dark: "#17191C", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (active) setEmailPreviewQrUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [sampleData.ticketNumber]);
+
+  const emailPreviewRendered = useMemo(() => {
+    return renderTicketPassEmailHtml({
+      eventTitle: sampleData.eventTitle || "Annual Design & Tech Summit 2026",
+      venue: sampleData.venue || "University Central Auditorium, Zone 1",
+      startDate: sampleData.startDate || "2026-11-21T10:00:00Z",
+      attendeeName: sampleData.attendeeName || "Aarav Sharma",
+      registrationId: "REG-2026-SAMPLE-01",
+      ticketNumber: sampleData.ticketNumber || "TKT-2026-8849-GL",
+      qrCredentialId: "SKETCH-TKT-PREVIEW01",
+      teamName: sampleData.teamName || null,
+      category: sampleData.category || undefined,
+      liveTicketUrl: "#live-ticket",
+      qrImageUrl: emailPreviewQrUrl || undefined,
+      recipientName: sampleData.attendeeName || "Aarav Sharma",
+      design,
+      isPreview: true,
+    });
+  }, [design, sampleData, emailPreviewQrUrl]);
+
   return (
     <div className="flex flex-col space-y-5 pb-12 text-[#172033]">
       {/* Sunburst Memphis Hero Banner */}
@@ -1106,8 +1386,13 @@ export default function StudioClient({
         className="[&>div>div:first-child>p]:hidden sm:[&>div>div:first-child>p]:block"
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF7] border border-[#172033]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#172033]">
-            <span className="h-2 w-2 rounded-full bg-[#22A06B]" />
-            v{activeVersionNumber} PUBLISHED
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isDirty ? "bg-[#F04438]" : activeVersionIsPublished ? "bg-[#22A06B]" : "bg-[#E5B800]"
+              }`}
+            />
+            v{activeVersionNumber} {activeVersionIsPublished ? "PUBLISHED" : "DRAFT"}
+            {isDirty ? " • UNSAVED" : ""}
           </span>
         }
         action={
@@ -1182,6 +1467,61 @@ export default function StudioClient({
           <span>{feedback.text}</span>
         </div>
       )}
+
+      {/* Saved Template Selector & New Template Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] px-4 py-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5C6475]">
+            Active Template:
+          </span>
+          <div className="w-full sm:w-64">
+            <CustomSelect
+              options={
+                templates.length > 0
+                  ? templates.map((t) => ({ value: t.id, label: t.name }))
+                  : [{ value: "", label: "Unsaved Starter Design" }]
+              }
+              value={selectedTemplateId}
+              onChange={(val) => {
+                if (val) setSelectedTemplateId(val);
+              }}
+              placeholder="Select template..."
+              searchable={false}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowNewTemplateModal((prev) => !prev)}
+            className="h-9 rounded-xl border-[#DDD6C5] bg-[#FFF9EF] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 shadow-none"
+          >
+            <Plus className="h-3.5 w-3.5 text-[#F04438]" />
+            <span>New Template</span>
+          </Button>
+        </div>
+
+        {showNewTemplateModal && (
+          <form onSubmit={handleCreateTemplate} className="flex items-center gap-2 w-full sm:w-auto">
+            <input
+              type="text"
+              value={newTemplateName}
+              onChange={(e) => setNewTemplateName(e.target.value)}
+              placeholder="Template name (e.g. VIP Summit Pass)"
+              aria-label="New ticket template name"
+              className="h-9 flex-1 sm:w-60 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] px-3 text-xs font-semibold text-[#172033] focus:outline-none focus:ring-2 focus:ring-[#1769E8]/25"
+            />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isCreatingTemplate}
+              className="h-9 rounded-xl bg-[#172033] text-[#FFFDF7] hover:bg-[#222E46] text-xs font-bold px-3.5 shadow-none"
+            >
+              {isCreatingTemplate ? "Creating..." : "Create"}
+            </Button>
+          </form>
+        )}
+      </div>
 
       {/* Studio Navigation & Mode Selector Sub-Toolbar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -2012,45 +2352,64 @@ export default function StudioClient({
                 {selectedElement ? (
                   <>
                     {/* Primary Text Content / Preview Value Input */}
-                    <div className="space-y-1.5 p-3 rounded-xl bg-[#FFFBE6] border border-[#E5D7A0]">
-                      <div className="flex items-center justify-between gap-2">
-                        <label
-                          htmlFor="element-text-input"
-                          className="text-[11px] font-extrabold text-[#172033] uppercase flex items-center gap-1.5"
-                        >
-                          <Type className="h-3.5 w-3.5 text-[#1769E8]" />
-                          <span>{selectedElement.bindingKey ? "Preview / Sample Text" : "Text Content"}</span>
-                        </label>
-                        <Badge
-                          variant="outline"
-                          className={`text-[9px] uppercase font-bold ${
-                            selectedElement.bindingKey
-                              ? "text-[#172033] border-[#E5C200] bg-[#FFD600]"
-                              : "text-[#1769E8] border-[#93C5FD] bg-[#DBEAFE]"
-                          }`}
-                        >
-                          {selectedElement.bindingKey ? `{{${selectedElement.bindingKey}}}` : "Custom Text"}
-                        </Badge>
-                      </div>
-                      <input
-                        id="element-text-input"
-                        ref={textInputRef}
-                        type="text"
-                        value={getElementCurrentText(selectedElement)}
-                        onChange={(e) => handleUpdateElementText(selectedElement.id, e.target.value)}
-                        placeholder={selectedElement.bindingKey ? "Enter preview value..." : "Enter text content..."}
-                        className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] focus:ring-2 focus:ring-[#1769E8]/25 focus:border-[#1769E8] focus:outline-none font-semibold text-[#172033]"
-                      />
-                      {selectedElement.bindingKey ? (
-                        <p className="text-[10px] text-[#5C6475] leading-tight">
-                          Live sample value. When tickets are issued to attendees, this is replaced by the actual {selectedElement.bindingKey.replace(/_/g, " ")}.
-                        </p>
-                      ) : (
-                        <p className="text-[10px] text-[#5C6475] leading-tight">
-                          Static text displayed on every ticket. Supports full backspace, delete, and special characters.
-                        </p>
-                      )}
-                    </div>
+                    {(() => {
+                      const selectedIsBound = isElementBound(selectedElement);
+                      return (
+                        <div className="space-y-1.5 p-3 rounded-xl bg-[#FFFBE6] border border-[#E5D7A0]">
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="element-text-input"
+                              className="text-[11px] font-extrabold text-[#172033] uppercase flex items-center gap-1.5"
+                            >
+                              <Type className="h-3.5 w-3.5 text-[#1769E8]" />
+                              <span>{selectedIsBound ? "Preview / Sample Text" : "Text Content"}</span>
+                            </label>
+                            <Badge
+                              variant="outline"
+                              className={`text-[9px] uppercase font-bold ${
+                                selectedIsBound
+                                  ? "text-[#172033] border-[#E5C200] bg-[#FFD600]"
+                                  : "text-[#1769E8] border-[#93C5FD] bg-[#DBEAFE]"
+                              }`}
+                            >
+                              {selectedIsBound ? `{{${selectedElement.bindingKey}}}` : "Custom Text"}
+                            </Badge>
+                          </div>
+                          <input
+                            id="element-text-input"
+                            ref={textInputRef}
+                            type="text"
+                            maxLength={200}
+                            value={getElementCurrentText(selectedElement)}
+                            onChange={(e) => handleUpdateElementText(selectedElement.id, e.target.value)}
+                            placeholder={selectedIsBound ? "Enter preview value..." : "Enter text content..."}
+                            className="w-full text-xs px-2.5 py-2 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] focus:ring-2 focus:ring-[#1769E8]/25 focus:border-[#1769E8] focus:outline-none font-semibold text-[#172033]"
+                          />
+                          {selectedIsBound ? (
+                            <div className="flex items-center justify-between gap-2 pt-0.5">
+                              <p className="text-[10px] text-[#5C6475] leading-tight">
+                                Live sample value. Template preserves{" "}
+                                <code className="font-mono font-bold text-[#172033]">
+                                  {`{{${selectedElement.bindingKey}}}`}
+                                </code>{" "}
+                                for issued passes.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => handleChangeElementBinding(selectedElement.id, "custom")}
+                                className="shrink-0 text-[10px] font-bold text-[#1769E8] hover:underline whitespace-nowrap"
+                              >
+                                Convert to Static
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="text-[10px] text-[#5C6475] leading-tight">
+                              Static text displayed on every ticket. Supports full backspace, delete, and special characters.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Dynamic Variable Binding Selector */}
                     <div>
@@ -2069,17 +2428,12 @@ export default function StudioClient({
                           { value: "category", label: "category (Category / Tier)" },
                           { value: "status", label: "status (Ticket Status)" },
                         ]}
-                        value={selectedElement.bindingKey || "custom"}
-                        onChange={(val) => {
-                          const nextBinding =
-                            val === "custom" ? undefined : (val as CanvasElement["bindingKey"]);
-                          updateDesign((prev) => ({
-                            ...prev,
-                            elements: prev.elements.map((el) =>
-                              el.id === selectedElement.id ? { ...el, bindingKey: nextBinding } : el
-                            ),
-                          }));
-                        }}
+                        value={
+                          selectedElement.bindingKey && selectedElement.bindingKey !== "custom"
+                            ? selectedElement.bindingKey
+                            : "custom"
+                        }
+                        onChange={(val) => handleChangeElementBinding(selectedElement.id, val)}
                         searchable={false}
                       />
                     </div>
@@ -2094,7 +2448,8 @@ export default function StudioClient({
                           type="number"
                           value={selectedElement.x}
                           onChange={(e) => {
-                            const val = Number(e.target.value);
+                            const raw = Number(e.target.value);
+                            const val = Math.max(0, Math.min(1200, Number.isFinite(raw) ? raw : 0));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2114,7 +2469,8 @@ export default function StudioClient({
                           type="number"
                           value={selectedElement.y}
                           onChange={(e) => {
-                            const val = Number(e.target.value);
+                            const raw = Number(e.target.value);
+                            const val = Math.max(0, Math.min(800, Number.isFinite(raw) ? raw : 0));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2138,7 +2494,8 @@ export default function StudioClient({
                           min="20"
                           value={selectedElement.width}
                           onChange={(e) => {
-                            const val = Math.max(20, Number(e.target.value));
+                            const raw = Number(e.target.value);
+                            const val = Math.max(20, Math.min(1200, Number.isFinite(raw) ? raw : 20));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2159,7 +2516,8 @@ export default function StudioClient({
                           min="16"
                           value={selectedElement.height}
                           onChange={(e) => {
-                            const val = Math.max(16, Number(e.target.value));
+                            const raw = Number(e.target.value);
+                            const val = Math.max(10, Math.min(800, Number.isFinite(raw) ? raw : 16));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2207,10 +2565,11 @@ export default function StudioClient({
                         <input
                           type="number"
                           min="8"
-                          max="96"
+                          max="72"
                           value={selectedElement.fontSize || 16}
                           onChange={(e) => {
-                            const val = Number(e.target.value);
+                            const raw = Number(e.target.value);
+                            const val = Math.max(8, Math.min(72, Number.isFinite(raw) ? raw : 16));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2344,7 +2703,8 @@ export default function StudioClient({
                           max="20"
                           value={selectedElement.letterSpacing ?? 0}
                           onChange={(e) => {
-                            const val = Number(e.target.value);
+                            const raw = Number(e.target.value);
+                            const val = Math.max(-5, Math.min(30, Number.isFinite(raw) ? raw : 0));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2367,7 +2727,8 @@ export default function StudioClient({
                           max="3"
                           value={selectedElement.lineHeight ?? 1.2}
                           onChange={(e) => {
-                            const val = Number(e.target.value);
+                            const raw = Number(e.target.value);
+                            const val = Math.max(0.5, Math.min(4, Number.isFinite(raw) ? raw : 1.2));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2390,7 +2751,8 @@ export default function StudioClient({
                           max="180"
                           value={selectedElement.rotation ?? 0}
                           onChange={(e) => {
-                            const val = Number(e.target.value);
+                            const raw = Number(e.target.value);
+                            const val = Math.max(-360, Math.min(360, Number.isFinite(raw) ? raw : 0));
                             updateDesign((prev) => ({
                               ...prev,
                               elements: prev.elements.map((el) =>
@@ -2538,35 +2900,38 @@ export default function StudioClient({
       {/* Omnichannel Preview Mode */}
       {editorMode === "preview" && (
         <div className="space-y-6">
-          <div className="flex items-center gap-2 border-b border-[#E5E7E9]  pb-3">
+          <div className="flex items-center flex-wrap gap-2 border-b border-[#E8E1D1] pb-3">
             <button
+              type="button"
               onClick={() => setPreviewTab("ticket")}
-              className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors flex items-center gap-2 ${
+              className={`px-4 py-2 text-xs font-bold rounded-full transition-colors flex items-center gap-2 ${
                 previewTab === "ticket"
-                  ? "bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] "
-                  : "text-[#858B93] "
+                  ? "bg-[#FFD600] text-[#172033] border border-[#E5C200]"
+                  : "bg-[#FFFDF7] text-[#5C6475] border border-[#DDD6C5] hover:text-[#172033]"
               }`}
             >
               <Ticket className="h-4 w-4" />
               <span>Cinematic Live Pass</span>
             </button>
             <button
+              type="button"
               onClick={() => setPreviewTab("email")}
-              className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors flex items-center gap-2 ${
+              className={`px-4 py-2 text-xs font-bold rounded-full transition-colors flex items-center gap-2 ${
                 previewTab === "email"
-                  ? "bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] "
-                  : "text-[#858B93] "
+                  ? "bg-[#FFD600] text-[#172033] border border-[#E5C200]"
+                  : "bg-[#FFFDF7] text-[#5C6475] border border-[#DDD6C5] hover:text-[#172033]"
               }`}
             >
               <Mail className="h-4 w-4" />
               <span>Transactional Email View</span>
             </button>
             <button
+              type="button"
               onClick={() => setPreviewTab("print")}
-              className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors flex items-center gap-2 ${
+              className={`px-4 py-2 text-xs font-bold rounded-full transition-colors flex items-center gap-2 ${
                 previewTab === "print"
-                  ? "bg-[#E3E5E8] text-[#34383D] border border-[#E5E7E9] "
-                  : "text-[#858B93] "
+                  ? "bg-[#FFD600] text-[#172033] border border-[#E5C200]"
+                  : "bg-[#FFFDF7] text-[#5C6475] border border-[#DDD6C5] hover:text-[#172033]"
               }`}
             >
               <Printer className="h-4 w-4" />
@@ -2581,32 +2946,27 @@ export default function StudioClient({
           )}
 
           {previewTab === "email" && (
-            <div className="max-w-[600px] mx-auto p-6 bg-white  rounded-3xl border border-[#E5E7E9]  shadow-sm space-y-4">
-              <div className="border-b border-[#E5E7E9]  pb-3 text-xs text-[#858B93] ">
-                <strong>Subject:</strong> Your Pass for {sampleData.eventTitle || "Sample Event Summit"}
-              </div>
-              <p className="text-sm">
-                Hello <strong>{sampleData.attendeeName || "Sample Attendee"}</strong>,
-              </p>
-              <p className="text-xs text-[#858B93]  leading-relaxed">
-                Your registration is confirmed. Tap the button below when arriving at the venue to present your entry pass. Official vector ticket pass attached to your confirmation.
-              </p>
-              <div className="p-4 rounded-xl bg-[#111315] text-white text-center space-y-2">
-                <span className="text-[10px] font-bold tracking-wider text-amber-400 uppercase">
-                  ENTRY PASS
+            <div className="max-w-[640px] mx-auto space-y-3">
+              <div className="rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] px-4 py-3 text-xs text-[#5C6475] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong className="text-[#172033]">Subject:</strong> Official Admission Pass:{" "}
+                  {sampleData.eventTitle || "Annual Design & Tech Summit 2026"}
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] px-2.5 py-0.5 text-[10px] font-bold">
+                  Synced to Active Design
                 </span>
-                <div className="font-mono text-base font-extrabold text-white">
-                  {sampleData.ticketNumber || "TKT-2026-8849-GL"}
-                </div>
-                <div className="pt-2">
-                  <a
-                    href="#live-ticket"
-                    className="inline-block px-5 py-2.5 rounded-full bg-amber-500 text-black font-bold text-xs shadow-md"
-                  >
-                    Open Live Ticket &amp; QR
-                  </a>
-                </div>
               </div>
+              <div className="rounded-2xl border border-[#DDD6C5] overflow-hidden bg-[#F4F5F7]">
+                <iframe
+                  title="Transactional Email Preview"
+                  srcDoc={emailPreviewRendered.html}
+                  sandbox=""
+                  className="w-full min-h-[700px] border-0 bg-[#F4F5F7]"
+                />
+              </div>
+              <p className="text-[11px] text-[#5C6475] text-center">
+                Email-client compatible inline HTML preview. Rotated or overlapping freeform canvas elements automatically linearize into responsive table rows while preserving colors, branding, and QR verification.
+              </p>
             </div>
           )}
 
@@ -2652,6 +3012,7 @@ function RenderedTicketCard({
     attendeeName?: string;
     ticketNumber?: string;
     venue?: string;
+    startDate?: string;
     teamName?: string;
     category?: string;
     status?: string;
@@ -2660,12 +3021,13 @@ function RenderedTicketCard({
   return (
     <UnifiedTicketCard
       design={design}
+      previewMode={true}
       event={{
         title: sampleData?.eventTitle || "Annual Design & Tech Summit 2026",
         category: sampleData?.category || "KEYNOTE & SHOWCASE",
         venue: sampleData?.venue || "University Central Auditorium, Zone 1",
         venueMode: "in-person",
-        startDate: "2026-11-21T10:00:00Z",
+        startDate: sampleData?.startDate || "2026-11-21T10:00:00Z",
       }}
       attendee={{
         name: sampleData?.attendeeName || "Aditi Rao",
@@ -2714,7 +3076,7 @@ function InteractiveCanvas({
   const dragStartRef = useRef<{ startMouseX: number; startMouseY: number; startElX: number; startElY: number } | null>(null);
   const [activeGuides, setActiveGuides] = useState<SnapGuide[]>([]);
 
-  const handleElementMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
+  const handleElementPointerDown = (e: React.PointerEvent, el: CanvasElement) => {
     e.stopPropagation();
     onSelectElement(el.id);
     if (!onUpdateElementPosition || el.isLocked) return;
@@ -2733,7 +3095,7 @@ function InteractiveCanvas({
         ? Math.max(300, design.canvas.width - stubW)
         : design.canvas.width;
 
-    const handleMouseMove = (moveEvent: MouseEvent) => {
+    const handlePointerMove = (moveEvent: PointerEvent) => {
       if (!isDraggingRef.current || !dragStartRef.current) return;
       const dx = (moveEvent.clientX - dragStartRef.current.startMouseX) / zoomLevel;
       const dy = (moveEvent.clientY - dragStartRef.current.startMouseY) / zoomLevel;
@@ -2764,19 +3126,19 @@ function InteractiveCanvas({
       onUpdateElementPosition(el.id, clampedX, clampedY);
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       isDraggingRef.current = false;
       dragStartRef.current = null;
       setActiveGuides([]);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
   };
 
-  const handleResizeMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
+  const handleResizePointerDown = (e: React.PointerEvent, el: CanvasElement) => {
     e.stopPropagation();
     if (!onUpdateElementSize) return;
     const startMouseX = e.clientX;
@@ -2784,21 +3146,23 @@ function InteractiveCanvas({
     const startWidth = el.width;
     const startHeight = el.height;
 
-    const handleMouseMove = (moveEvent: MouseEvent) => {
+    const handlePointerMove = (moveEvent: PointerEvent) => {
       const dx = (moveEvent.clientX - startMouseX) / (zoomLevel || 1);
       const dy = (moveEvent.clientY - startMouseY) / (zoomLevel || 1);
-      const newWidth = Math.max(30, Math.round((startWidth + dx) / 5) * 5);
-      const newHeight = Math.max(16, Math.round((startHeight + dy) / 5) * 5);
+      const maxW = Math.max(30, Math.min(1200, (design.canvas.width || 800) - el.x));
+      const maxH = Math.max(16, Math.min(800, (design.canvas.height || 380) - el.y));
+      const newWidth = Math.min(maxW, Math.max(30, Math.round((startWidth + dx) / 5) * 5));
+      const newHeight = Math.min(maxH, Math.max(16, Math.round((startHeight + dy) / 5) * 5));
       onUpdateElementSize(el.id, newWidth, newHeight);
     };
 
-    const handleMouseUp = () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+    const handlePointerUp = () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
   };
 
   const isLightCanvas = (() => {
@@ -2872,9 +3236,9 @@ function InteractiveCanvas({
               onSelectElement(el.id);
               onSetInlineEditingId?.(el.id);
             }}
-            onMouseDown={(e) => {
+            onPointerDown={(e) => {
               if (isInlineEditing) return;
-              handleElementMouseDown(e, el);
+              handleElementPointerDown(e, el);
             }}
             style={{
               position: "absolute",
@@ -2883,6 +3247,7 @@ function InteractiveCanvas({
               width: `${el.width}px`,
               height: `${el.height}px`,
               zIndex: el.zIndex,
+              touchAction: "none",
               color: el.color || design.theme.textColor,
               fontSize: `${el.fontSize || 14}px`,
               fontWeight: el.fontWeight || "normal",
@@ -2939,7 +3304,8 @@ function InteractiveCanvas({
             {/* Resize Handle */}
             {isSelected && !isInlineEditing && onUpdateElementSize && (
               <div
-                onMouseDown={(e) => handleResizeMouseDown(e, el)}
+                onPointerDown={(e) => handleResizePointerDown(e, el)}
+                style={{ touchAction: "none" }}
                 className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-[#1769E8] border-2 border-[#FFFDF7] rounded-sm cursor-se-resize z-30 shadow"
                 title="Drag to resize"
               />

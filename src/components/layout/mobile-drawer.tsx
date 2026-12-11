@@ -2,23 +2,34 @@
 
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { Sidebar } from "./sidebar";
+import { Sidebar, type SidebarActiveEvent } from "./sidebar";
 import { Button } from "@/components/ui/button";
 
 interface MobileDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   eventCount?: number | null;
+  activeEvent?: SidebarActiveEvent | null;
+  eventLoadError?: boolean;
   isPreview?: boolean;
 }
 
-export function MobileDrawer({ isOpen, onClose, eventCount, isPreview }: MobileDrawerProps) {
+export function MobileDrawer({
+  isOpen,
+  onClose,
+  eventCount,
+  activeEvent,
+  eventLoadError,
+  isPreview,
+}: MobileDrawerProps) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
     const container = drawerRef.current;
 
     const getFocusable = (): HTMLElement[] => {
@@ -30,13 +41,14 @@ export function MobileDrawer({ isOpen, onClose, eventCount, isPreview }: MobileD
       ).filter((el) => el.offsetParent !== null);
     };
 
-    // Focus first focusable element in drawer on open
     const focusTimer = window.setTimeout(() => {
-      const focusables = getFocusable();
-      if (focusables.length > 0) {
-        focusables[0].focus();
+      if (closeButtonRef.current) {
+        closeButtonRef.current.focus();
+      } else {
+        const focusables = getFocusable();
+        focusables[0]?.focus();
       }
-    }, 0);
+    }, 20);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -65,11 +77,11 @@ export function MobileDrawer({ isOpen, onClose, eventCount, isPreview }: MobileD
       }
     };
 
-    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
-      document.removeEventListener("keydown", handleKeyDown);
-      previouslyFocused?.focus?.();
+      window.removeEventListener("keydown", handleKeyDown);
+      previousFocusRef.current?.focus?.();
     };
   }, [isOpen, onClose]);
 
@@ -80,7 +92,7 @@ export function MobileDrawer({ isOpen, onClose, eventCount, isPreview }: MobileD
       className="fixed inset-0 z-50 flex lg:hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Navigation menu"
+      aria-label="Mobile navigation menu"
     >
       {/* Backdrop */}
       <div
@@ -96,16 +108,24 @@ export function MobileDrawer({ isOpen, onClose, eventCount, isPreview }: MobileD
       >
         <div className="absolute top-3 right-3 z-10">
           <Button
+            ref={closeButtonRef}
             variant="ghost"
             size="icon"
             onClick={onClose}
             className="h-11 w-11 rounded-lg hover:bg-[#EAECEF] dark:hover:bg-[#1B1F26] text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F1F3F5]"
-            aria-label="Close menu"
+            aria-label="Close navigation menu"
           >
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <Sidebar className="w-full border-r-0" onNavigate={onClose} eventCount={eventCount} isPreview={isPreview} />
+        <Sidebar
+          className="w-full border-r-0"
+          onNavigate={onClose}
+          eventCount={eventCount}
+          activeEvent={activeEvent}
+          eventLoadError={eventLoadError}
+          isPreview={isPreview}
+        />
       </div>
     </div>
   );

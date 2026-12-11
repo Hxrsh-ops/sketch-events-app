@@ -24,14 +24,23 @@ export const DEFAULT_WINNER_CERTIFICATE_DESIGN: CertificateDesignData = {
     borderColor: "#8A6D29",
   },
   elements: DEFAULT_CERTIFICATE_DESIGN.elements.map((el) => {
-    if (el.id === "cert-title" || el.text?.toUpperCase().includes("PARTICIPATION")) {
+    if (
+      el.id === "cert-headline" ||
+      el.id === "cert-title" ||
+      el.text?.toUpperCase().includes("PARTICIPATION")
+    ) {
       return {
         ...el,
         text: "CERTIFICATE OF ACHIEVEMENT",
         color: "#E5B84B",
       };
     }
-    if (el.id === "cert-subtitle" || el.text?.toUpperCase().includes("ATTENDING")) {
+    if (
+      el.id === "cert-for-label" ||
+      el.id === "cert-subtitle" ||
+      el.text?.toUpperCase().includes("ATTENDANCE") ||
+      el.text?.toUpperCase().includes("ATTENDING")
+    ) {
       return {
         ...el,
         text: "FIRST PLACE WINNER — IN RECOGNITION OF OUTSTANDING PERFORMANCE",
@@ -66,7 +75,9 @@ export function saveWinnerCertificateDesign(design: CertificateDesignData): void
   try {
     localStorage.setItem(WINNER_CERTIFICATE_TEMPLATE_STORAGE_KEY, JSON.stringify(design));
     window.dispatchEvent(
-      new CustomEvent(CERTIFICATE_TEMPLATE_EVENT, { detail: design })
+      new CustomEvent(CERTIFICATE_TEMPLATE_EVENT, {
+        detail: { variant: "winner", design },
+      })
     );
   } catch (err) {
     console.error("[certificate-store] Failed to persist winner certificate template:", err);
@@ -106,7 +117,9 @@ export function saveActiveCertificateDesign(design: CertificateDesignData): void
   try {
     localStorage.setItem(CERTIFICATE_TEMPLATE_STORAGE_KEY, JSON.stringify(design));
     window.dispatchEvent(
-      new CustomEvent(CERTIFICATE_TEMPLATE_EVENT, { detail: design })
+      new CustomEvent(CERTIFICATE_TEMPLATE_EVENT, {
+        detail: { variant: "participation", design },
+      })
     );
   } catch (err) {
     console.error("[certificate-store] Failed to persist certificate template:", err);
@@ -122,9 +135,18 @@ export function subscribeToActiveCertificateDesign(
   if (typeof window === "undefined") return () => {};
 
   const handleUpdate = (e: Event) => {
-    const customEvent = e as CustomEvent<CertificateDesignData>;
-    if (customEvent.detail) {
-      callback(customEvent.detail);
+    const customEvent = e as CustomEvent<
+      CertificateDesignData | { variant: "participation" | "winner"; design: CertificateDesignData }
+    >;
+    const detail = customEvent.detail;
+    if (detail && typeof detail === "object" && "variant" in detail && "design" in detail) {
+      if (detail.variant === "participation") {
+        callback(detail.design);
+      }
+      return;
+    }
+    if (detail) {
+      callback(detail as CertificateDesignData);
     } else {
       callback(getActiveCertificateDesign());
     }

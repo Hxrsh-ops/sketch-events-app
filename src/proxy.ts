@@ -25,8 +25,8 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
-     * - public assets
+     * - explicit public asset prefixes (sketch-logo.png, manifest.webmanifest, sw.js, icons/, assets/, fonts/, images/, uploads/)
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sketch-logo\\.png|manifest\\.webmanifest|sw\\.js|icons/|assets/|fonts/|images/|uploads/).*)",
   ],
 };

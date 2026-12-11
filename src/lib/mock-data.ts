@@ -121,14 +121,18 @@ function formatBubbleDate(iso: string): string {
   });
 }
 
-const DIET_CODE_START = futureIso(14, 10);
-const DIET_CODE_END = futureIso(14, 13);
-const DESIGN_SPRINT_START = futureIso(21, 9);
-const DESIGN_SPRINT_END = futureIso(23, 18);
-const PROMPT_HACK_START = futureIso(28, 10);
-const PROMPT_HACK_END = futureIso(29, 18);
-const TYPOGRAPHY_EXPO_START = futureIso(35, 10);
-const TYPOGRAPHY_EXPO_END = futureIso(36, 19);
+const DIET_START = futureIso(14, 10);
+const DIET_END = futureIso(14, 13);
+const SPRINT_START = futureIso(28, 9);
+const SPRINT_END = futureIso(30, 18);
+const HACKATHON_START = futureIso(36, 10);
+const HACKATHON_END = futureIso(37, 18);
+const COMPLETED_START = futureIso(-30, 14);
+const COMPLETED_END = futureIso(-30, 17);
+const EXPO_START = futureIso(48, 10);
+const EXPO_END = futureIso(49, 19);
+const SUMMIT_START = futureIso(60, 9);
+const SUMMIT_END = futureIso(61, 18);
 
 export const MOCK_EVENTS: EventItem[] = [
   {
@@ -139,8 +143,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "A 3-hour beginner-friendly technology challenge turning ideas into digital solutions with no-code/low-code.",
     description: "Diet CODE is a 3-hour beginner-friendly technology event where participants learn how to turn ideas into digital solutions and build functional websites using no-code/low-code platforms. With an interactive learning session followed by a time-bound website-building challenge, the event encourages creativity, teamwork, problem-solving, and innovation. No prior coding experience is required.",
     posterUrl: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&auto=format&fit=crop&q=80",
-    startDate: DIET_CODE_START,
-    endDate: DIET_CODE_END,
+    startDate: DIET_START,
+    endDate: DIET_END,
     venue: "Tech Park Lab 3, Campus Main",
     venueMode: "in-person",
     capacity: 120,
@@ -158,7 +162,7 @@ export const MOCK_EVENTS: EventItem[] = [
     communityLink: "https://chat.whatsapp.com/Bx0YDxNSG595VhfaqWycgT?mode=gi_t",
     heroCardConfig: {
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
-      bubbleText: `${formatBubbleDate(DIET_CODE_START)} • Tech Park Lab 3`,
+      bubbleText: `${formatBubbleDate(DIET_START)} • Tech Park Lab 3`,
       buttonText: "Get Pass Now",
       photoBadge: "Free Entry",
       photoCaption: "SKETCH Official",
@@ -176,8 +180,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "A 48-hour intensive sprint solving real-world design problems for campus initiatives.",
     description: "Join fellow creators and designers for the annual flagship Sketch Design Sprint. Teams work through research, wireframing, high-fidelity prototypes, and pitch their concepts before our industry panel.",
     posterUrl: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80",
-    startDate: DESIGN_SPRINT_START,
-    endDate: DESIGN_SPRINT_END,
+    startDate: SPRINT_START,
+    endDate: SPRINT_END,
     venue: "Design Lab Studio A & B",
     venueMode: "in-person",
     capacity: 250,
@@ -192,7 +196,7 @@ export const MOCK_EVENTS: EventItem[] = [
     maxTeamSize: 4,
     heroCardConfig: {
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
-      bubbleText: `${formatBubbleDate(DESIGN_SPRINT_START)} • Design Lab Studio A & B`,
+      bubbleText: `${formatBubbleDate(SPRINT_START)} • Design Lab Studio A & B`,
       buttonText: "Get Pass Now",
       photoBadge: "Free Entry",
       photoCaption: "SKETCH Official",
@@ -210,8 +214,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "Rapid generative UI prototyping competition across mobile and web interfaces.",
     description: "Bring your best agentic design techniques to life. Build responsive and visually compelling web applications in 24 hours.",
     posterUrl: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&auto=format&fit=crop&q=80",
-    startDate: PROMPT_HACK_START,
-    endDate: PROMPT_HACK_END,
+    startDate: HACKATHON_START,
+    endDate: HACKATHON_END,
     venue: "Auditorium Hall 2",
     venueMode: "in-person",
     capacity: 180,
@@ -226,8 +230,8 @@ export const MOCK_EVENTS: EventItem[] = [
     maxTeamSize: 4,
     heroCardConfig: {
       kicker: "CAMPUS CREATORS & INNOVATORS EXPERIENCE",
-      bubbleText: `${formatBubbleDate(PROMPT_HACK_START)} • Auditorium Hall 2`,
-      buttonText: "Get Pass Now",
+      bubbleText: `${formatBubbleDate(HACKATHON_START)} • Auditorium Hall 2`,
+      buttonText: "Sold Out",
       photoBadge: "Free Entry",
       photoCaption: "SKETCH Official",
       polaroidUrl: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80",
@@ -244,8 +248,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "Hands-on editorial illustration and typography layout principles.",
     description: "Learn how editorial layout, typography hierarchy, and purposeful palettes elevate visual narratives.",
     posterUrl: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80",
-    startDate: "2026-10-02T14:00:00Z",
-    endDate: "2026-10-02T17:00:00Z",
+    startDate: COMPLETED_START,
+    endDate: COMPLETED_END,
     venue: "Media Center 104",
     venueMode: "in-person",
     capacity: 80,
@@ -266,8 +270,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "Annual exhibition showcasing kinetic typography and student visual archives.",
     description: "Explore dynamic type experiments, screen-printed posters, and interactive installation pieces.",
     posterUrl: "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800&auto=format&fit=crop&q=80",
-    startDate: TYPOGRAPHY_EXPO_START,
-    endDate: TYPOGRAPHY_EXPO_END,
+    startDate: EXPO_START,
+    endDate: EXPO_END,
     venue: "Main Art Gallery",
     venueMode: "in-person",
     capacity: 500,
@@ -288,8 +292,8 @@ export const MOCK_EVENTS: EventItem[] = [
     shortDescription: "Annual regional convergence of creative directors, students, and technologists.",
     description: "Keynotes, panels, and portfolios reviews across design systems, creative coding, and brand strategy.",
     posterUrl: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&auto=format&fit=crop&q=80",
-    startDate: "2027-01-18T09:00:00Z",
-    endDate: "2027-01-19T18:00:00Z",
+    startDate: SUMMIT_START,
+    endDate: SUMMIT_END,
     venue: "Campus Convention Center",
     venueMode: "hybrid",
     capacity: 600,

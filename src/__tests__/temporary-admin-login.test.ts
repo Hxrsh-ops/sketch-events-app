@@ -25,6 +25,7 @@ describe("Production Authentication Security: Elimination of Temporary Admin Byp
     delete process.env.TEMPORARY_ADMIN_ENABLED;
     delete process.env.TEMPORARY_ADMIN_USERNAME;
     delete process.env.TEMPORARY_ADMIN_PASSWORD;
+    process.env.SESSION_SECRET = "qa-test-session-signing-secret-32-chars-min";
   });
 
   afterEach(() => {

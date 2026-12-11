@@ -431,19 +431,147 @@ export default function ParticipantsClient({
         </div>
       </div>
 
-      {/* Participants Table */}
+      {/* Participants Table / Mobile Cards */}
       <div className="overflow-hidden rounded-[16px] border border-[#DDD6C5] bg-[#FFFDF7] shadow-none">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-left text-xs">
+        {/* Mobile Card Feed (sm:hidden) — keeps IDs, status, and actions readable at 390x844 */}
+        <div className="sm:hidden divide-y divide-[#E8E1D1]">
+          {filteredParticipants.length === 0 ? (
+            <div className="flex flex-col items-center justify-center text-center py-10 px-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FAF4E6] border border-[#DDD6C5] text-[#5C6475] mb-3">
+                <Users className="h-5 w-5" />
+              </div>
+              <h4 className="text-sm font-bold text-[#172033]">No participants found</h4>
+              <p className="mt-1 text-xs text-[#5C6475] max-w-sm">
+                No participant records match the current filter or search criteria.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("all");
+                  setSelectedEventId("all");
+                  setSearchQuery("");
+                }}
+                className="mt-3 text-xs font-bold text-[#172033] underline hover:no-underline"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            filteredParticipants.map((p, idx) => {
+              const isCheckedIn = p.attendanceStatus === "checked_in";
+              const avatarTones = [
+                "bg-[#DBEAFE] text-[#1E40AF]",
+                "bg-[#EDE9FE] text-[#5B21B6]",
+                "bg-[#FEE2E2] text-[#B91C1C]",
+                "bg-[#DCFCE7] text-[#166534]",
+                "bg-[#FEF08A] text-[#854D0E]",
+              ];
+              const avatarTone = avatarTones[idx % avatarTones.length];
+              return (
+                <div
+                  key={`mob-${p.id}`}
+                  onClick={() => handleSelectParticipant(p)}
+                  className="p-4 space-y-3 bg-[#FFFDF7] active:bg-[#FAF4E6]/60 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold text-xs ${avatarTone}`}>
+                        {p.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-[13px] text-[#172033] truncate">{p.name}</div>
+                        <div className="text-[11px] text-[#5C6475] truncate">{p.email}</div>
+                      </div>
+                    </div>
+                    {p.status === "cancelled" ? (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[10.5px] font-bold text-[#B91C1C] bg-[#FEE2E2] px-2.5 py-1 rounded-full">
+                        <XCircle className="h-3 w-3 shrink-0" />
+                        Cancelled
+                      </span>
+                    ) : isCheckedIn ? (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[10.5px] font-bold text-[#166534] bg-[#DCFCE7] px-2.5 py-1 rounded-full">
+                        <CheckCircle2 className="h-3 w-3 shrink-0" />
+                        Checked In
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[10.5px] font-bold text-[#854D0E] bg-[#FEF08A] px-2.5 py-1 rounded-full">
+                        <Clock className="h-3 w-3 shrink-0" />
+                        Pending
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl bg-[#FAF4E6]/70 border border-[#E8E1D1] px-3 py-2 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#5C6475]">Reg ID</span>
+                      <div className="inline-flex items-center gap-1 min-w-0">
+                        <span className="font-mono text-[11.5px] font-bold text-[#172033] select-all break-all">
+                          {p.registrationId}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCopyId(p.registrationId, e)}
+                          className="text-[#5C6475] hover:text-[#172033] p-1 rounded-md hover:bg-[#EFE9DA] shrink-0"
+                          aria-label={`Copy ${p.registrationId}`}
+                        >
+                          {copiedId === p.registrationId ? (
+                            <Check className="h-3 w-3 text-[#22A06B]" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-semibold text-[#172033] truncate">{p.eventTitle}</span>
+                      <span className="text-[#5C6475] shrink-0">{p.teamName || p.department || "General"}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSelectParticipant(p)}
+                      className="h-9 w-full justify-center rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 shadow-none"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Inspect</span>
+                    </Button>
+                    {p.status !== "cancelled" && (
+                      <Button
+                        variant={isCheckedIn ? "outline" : "default"}
+                        size="sm"
+                        disabled={isUpdatingAttendance}
+                        onClick={(e) => handleToggleCheckIn(p, e)}
+                        className={
+                          isCheckedIn
+                            ? "h-9 w-full justify-center rounded-full text-xs font-bold bg-[#FFFDF7] text-[#172033] border border-[#DDD6C5] hover:bg-[#FAF4E6] shadow-none"
+                            : "h-9 w-full justify-center rounded-full text-xs font-bold bg-[#172033] text-[#FFFDF7] hover:bg-[#24304A] shadow-none"
+                        }
+                      >
+                        {isCheckedIn ? "Undo" : "Check In"}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table (hidden sm:block) */}
+        <div className="hidden sm:block overflow-x-auto">
+          <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E8E1D1] bg-[#FAF4E6] text-[11px] font-bold text-[#5C6475]">
               <tr>
-                <th className="py-3 pl-4 pr-3 whitespace-nowrap">Attendee</th>
-                <th className="px-3 py-3 whitespace-nowrap">Registration ID</th>
-                <th className="px-3 py-3 whitespace-nowrap">Event</th>
-                <th className="px-3 py-3 whitespace-nowrap">Department</th>
-                <th className="px-3 py-3 whitespace-nowrap">Team</th>
-                <th className="px-3 py-3 whitespace-nowrap">Status</th>
-                <th className="py-3 pl-2 pr-4 text-right whitespace-nowrap">Actions</th>
+                <th className="py-3 pl-3.5 pr-2.5 whitespace-nowrap">Attendee</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Registration ID</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Event</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Department</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Team</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Status</th>
+                <th className="py-3 pl-2 pr-3.5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E8E1D1]">

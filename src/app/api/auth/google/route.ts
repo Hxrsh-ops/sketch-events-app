@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAppEnv } from "@/lib/env";
 import { sanitizeInternalRedirect } from "@/lib/auth/redirect";
-import { createClient } from "@/lib/supabase/server";
+import { BufferedCookie, createClient } from "@/lib/supabase/server";
 import {
   GOOGLE_OAUTH_TX_COOKIE,
   GOOGLE_OAUTH_TX_TTL_SECONDS,
@@ -63,7 +63,10 @@ export async function GET(request: NextRequest) {
 
   // Fallback Path: Standard Supabase PKCE OAuth when direct Google credentials are not configured
   try {
-    const supabase = await createClient();
+    const pendingCookies: BufferedCookie[] = [];
+    const supabase = await createClient({
+      onSetCookies: (cookiesToSet) => pendingCookies.push(...cookiesToSet),
+    });
     if (!supabase) {
       const errorUrl = new URL("/ops/gateway", origin);
       errorUrl.searchParams.set("error", "auth_client_unavailable");
@@ -99,7 +102,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(errorUrl);
     }
 
-    return NextResponse.redirect(data.url);
+    // Explicitly bind PKCE code-verifier cookies onto the 307 redirect response
+    const redirectResponse = NextResponse.redirect(data.url);
+    pendingCookies.forEach(({ name, value, options }) => {
+      redirectResponse.cookies.set(name, value, options as any);
+    });
+    return redirectResponse;
   } catch (err: any) {
     const errorUrl = new URL("/ops/gateway", origin);
     errorUrl.searchParams.set("error", "oauth_provider_error");

@@ -21,11 +21,17 @@ import {
   Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { MemphisBrandStarburst, SidebarMemphisFooter } from "@/components/theme/memphis-ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { getRequiredPermissionForPath } from "@/lib/auth/permissions";
 import { getAppEnv } from "@/lib/env";
+
+export interface SidebarActiveEvent {
+  id: string;
+  title: string;
+  lifecycle: string;
+}
 
 interface NavItem {
   label: string;
@@ -55,6 +61,8 @@ interface SidebarProps {
   className?: string;
   onNavigate?: () => void;
   eventCount?: number | null;
+  activeEvent?: SidebarActiveEvent | null;
+  eventLoadError?: boolean;
   isPreview?: boolean;
 }
 
@@ -62,6 +70,8 @@ export function Sidebar({
   className,
   onNavigate,
   eventCount: initialEventCount,
+  activeEvent,
+  eventLoadError = false,
   isPreview: propIsPreview,
 }: SidebarProps) {
   const pathname = usePathname();
@@ -166,22 +176,42 @@ export function Sidebar({
           </Link>
         </div>
 
-        {/* Workspace Switcher Pill */}
+        {/* Active Event Status & Workspace Switcher Pill */}
         <div className="px-0.5">
           <Link
-            href="/events"
+            href={activeEvent ? `/events/${activeEvent.id}` : "/events"}
             prefetch={true}
             onClick={onNavigate}
             className="flex items-center justify-between px-3 py-2 rounded-xl border border-[#DDD6C5] bg-[#FFFDF7] text-xs shadow-none hover:border-[#C9C0AC] hover:bg-[#FAF4E6] transition-colors"
+            title={activeEvent ? activeEvent.title : "Workspace Events"}
           >
             <div className="flex items-center gap-2.5 overflow-hidden pr-2">
               <Layers className="h-4 w-4 stroke-[2] text-[#172033] shrink-0" />
               <span
-                className="truncate text-[13px] font-bold text-[#172033]"
-                title="Workspace Events"
-              >
-                Workspace Events
-              </span>
+                className={cn(
+                  "w-2 h-2 rounded-full shrink-0",
+                  eventLoadError
+                    ? "bg-[#F04438]"
+                    : activeEvent
+                    ? "bg-[#22A06B]"
+                    : dynamicCount !== null && dynamicCount > 0
+                    ? "bg-[#22A06B]"
+                    : "bg-[#9CA3AF]"
+                )}
+              />
+              {eventLoadError ? (
+                <span className="truncate text-[12px] font-bold text-[#B91C1C]">
+                  Events Unavailable
+                </span>
+              ) : activeEvent ? (
+                <span className="truncate text-[13px] font-bold text-[#172033]">
+                  {activeEvent.title}
+                </span>
+              ) : (
+                <span className="truncate text-[13px] font-bold text-[#172033]">
+                  {dynamicCount === 0 ? "No active events" : "Workspace Events"}
+                </span>
+              )}
             </div>
             {dynamicCount !== null && (
               <span className="text-[11px] font-bold text-[#5C6475] tabular-nums">
@@ -193,14 +223,17 @@ export function Sidebar({
 
         {/* Primary Action: + Create Event (Sunburst Yellow) */}
         <div className="px-0.5">
-          <Link href="/events/new" prefetch={true} onClick={onNavigate} className="block">
-            <Button
-              variant="default"
-              className="w-full h-9 rounded-xl font-bold gap-2 text-[13px] justify-center bg-[#FFD600] text-[#172033] hover:bg-[#F2CB00] active:bg-[#E5C000] border border-[#E5C200] shadow-none active:scale-[0.99] transition-all duration-150 px-4"
-            >
-              <Plus className="h-4 w-4 stroke-[2.5] text-[#172033] shrink-0" />
-              <span>Create Event</span>
-            </Button>
+          <Link
+            href="/events/new"
+            prefetch={true}
+            onClick={onNavigate}
+            className={cn(
+              buttonVariants({ variant: "default" }),
+              "w-full h-9 rounded-xl font-bold gap-2 text-[13px] justify-center bg-[#FFD600] text-[#172033] hover:bg-[#F2CB00] active:bg-[#E5C000] border border-[#E5C200] shadow-none active:scale-[0.99] transition-all duration-150 px-4"
+            )}
+          >
+            <Plus className="h-4 w-4 stroke-[2.5] text-[#172033] shrink-0" />
+            <span>Create Event</span>
           </Link>
         </div>
       </div>
@@ -210,7 +243,7 @@ export function Sidebar({
         <div className="px-3 pb-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#5C6475] shrink-0">
           Platform Modules
         </div>
-        <nav className="flex flex-col space-y-0.5">
+        <nav className="flex flex-col space-y-0.5" aria-label="Platform modules">
           {CORE_MODULES.filter((item) => isItemVisible(item.href)).map((item) => {
             const active = isItemActive(item.href);
             const Icon = item.icon;

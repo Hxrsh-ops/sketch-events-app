@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { Clock, ArrowRight, BellRing } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { EventItem } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface OperationItem {
   id: string;
@@ -166,15 +167,15 @@ export function UpcomingOperations({
       </div>
 
       <div className="mt-4 border-t border-[#E8E1D1] pt-3">
-        <Link href="/attendance">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-between h-8 text-xs font-bold text-[#5C6475] hover:text-[#172033] hover:bg-[#F7F1E3] rounded-xl px-2.5"
-          >
-            <span>View All Operational Queues</span>
-            <ArrowRight className="h-3.5 w-3.5 stroke-[2] text-[#5C6475]" />
-          </Button>
+        <Link
+          href="/attendance"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "sm" }),
+            "w-full justify-between h-8 text-xs font-bold text-[#5C6475] hover:text-[#172033] hover:bg-[#F7F1E3] rounded-xl px-2.5"
+          )}
+        >
+          <span>View All Operational Queues</span>
+          <ArrowRight className="h-3.5 w-3.5 stroke-[2] text-[#5C6475]" />
         </Link>
       </div>
     </div>

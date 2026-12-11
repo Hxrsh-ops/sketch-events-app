@@ -136,6 +136,20 @@ export default function SettingsPage() {
     }
   })();
   const [isProduction, setIsProduction] = useState(initialIsProd);
+  const [systemStatus, setSystemStatus] = useState<{
+    mode?: string;
+    email?: {
+      activeProvider: string;
+      activeProviderConfigured: boolean;
+      resendConfigured: boolean;
+      brevoConfigured: boolean;
+      mailpitConfigured: boolean;
+    };
+    migrations?: {
+      count: number;
+      range: string | null;
+    };
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -143,6 +157,20 @@ export default function SettingsPage() {
       setIsProduction(env.mode === "production");
     } catch {
       setIsProduction(false);
+    }
+
+    let cancelled = false;
+    if (user?.role === "master_admin" && typeof fetch === "function") {
+      fetch("/api/settings/status", { credentials: "same-origin" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data) {
+            setSystemStatus(data);
+          }
+        })
+        .catch(() => {
+          // Keep neutral fallback status when offline/test
+        });
     }
 
     if (typeof window !== "undefined") {
@@ -160,7 +188,11 @@ export default function SettingsPage() {
       const storedCap = localStorage.getItem("sketch_default_capacity");
       if (storedCap) setDefaultCapacity(storedCap);
     }
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.role]);
 
   if (user && user.role !== "master_admin") {
     return (
@@ -533,9 +565,11 @@ export default function SettingsPage() {
             <div className="flex justify-between gap-3 py-1 border-b border-[#E8E1D1]/70">
               <span className="text-[#5C6475] font-medium">Domain Schema:</span>
               <span className="font-extrabold text-[#172033] text-right">
-                {isProduction
-                  ? "Migrations Synchronized (00001–00011)"
-                  : "Validated (CONTEXT/05-domain-model.md)"}
+                {systemStatus?.migrations?.range
+                  ? `Migrations Present (${systemStatus.migrations.range}, ${systemStatus.migrations.count} files)`
+                  : isProduction
+                    ? "Verified via Supabase Migrations"
+                    : "Validated (Preview Schema)"}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 py-1">
@@ -576,39 +610,93 @@ export default function SettingsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-            <div className="p-3 rounded-xl border border-[#BBF7D0] bg-[#DCFCE7]/50 text-center">
-              <div className="font-extrabold text-xs text-[#172033]">Brevo</div>
-              <span className="text-[9.5px] font-bold text-[#166534] block mt-1">
-                {isProduction ? "Configured & Live Verified" : "Preview Adapter"}
-              </span>
-            </div>
-            <div className="p-3 rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] text-center">
-              <div className="font-bold text-xs text-[#172033]">Resend</div>
-              <span className="text-[9.5px] font-medium text-[#5C6475] block mt-1">
-                Supported (Optional)
-              </span>
-            </div>
-            <div className="p-3 rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] text-center">
-              <div className="font-bold text-xs text-[#172033]">Mailpit</div>
-              <span className="text-[9.5px] font-medium text-[#5C6475] block mt-1">
-                Implemented (Local Dev)
-              </span>
-            </div>
+            {(() => {
+              const activeProvider = systemStatus?.email?.activeProvider || "unset";
+              const providers = [
+                {
+                  id: "resend",
+                  label: "Resend",
+                  configured: Boolean(systemStatus?.email?.resendConfigured),
+                  fallbackNote: "Supported (Primary Option)",
+                },
+                {
+                  id: "brevo",
+                  label: "Brevo",
+                  configured: Boolean(systemStatus?.email?.brevoConfigured),
+                  fallbackNote: "Supported (Optional)",
+                },
+                {
+                  id: "mailpit",
+                  label: "Mailpit",
+                  configured: Boolean(systemStatus?.email?.mailpitConfigured),
+                  fallbackNote: "Local Dev SMTP",
+                },
+              ];
+
+              return providers.map((prov) => {
+                const isActive =
+                  activeProvider === prov.id ||
+                  (prov.id === "mailpit" && activeProvider === "local");
+                const statusText = !isProduction
+                  ? isActive
+                    ? "Active (Preview Mode)"
+                    : prov.fallbackNote
+                  : !systemStatus
+                    ? "Status Pending Check"
+                    : isActive
+                      ? prov.configured
+                        ? "Active · Credentials Present"
+                        : "Active · Missing API Key"
+                      : prov.configured
+                        ? "Standby · Key Configured"
+                        : prov.fallbackNote;
+
+                return (
+                  <div
+                    key={prov.id}
+                    className={`p-3 rounded-xl border text-center ${
+                      isActive && (!isProduction || prov.configured)
+                        ? "border-[#BBF7D0] bg-[#DCFCE7]/50"
+                        : isActive && isProduction && systemStatus && !prov.configured
+                          ? "border-[#FECACA] bg-[#FEF2F2]/70"
+                          : "border-[#DDD6C5] bg-[#FFF9EF]"
+                    }`}
+                  >
+                    <div className="font-extrabold text-xs text-[#172033]">{prov.label}</div>
+                    <span
+                      className={`text-[9.5px] font-bold block mt-1 ${
+                        isActive && isProduction && systemStatus && !prov.configured
+                          ? "text-[#B91C1C]"
+                          : isActive
+                            ? "text-[#166534]"
+                            : "text-[#5C6475]"
+                      }`}
+                    >
+                      {statusText}
+                    </span>
+                  </div>
+                );
+              });
+            })()}
           </div>
           <div className="border-t border-[#E8E1D1] pt-3 text-[11px] text-[#5C6475] space-y-1">
             <p>
-              • <strong className="text-[#172033]">Brevo:</strong> Active
-              primary transactional email adapter; verified live delivery via
-              Brevo REST API.
+              • <strong className="text-[#172033]">Configured Provider:</strong>{" "}
+              {systemStatus?.email
+                ? `${systemStatus.email.activeProvider.toUpperCase()} (${
+                    !isProduction
+                      ? "simulated in preview runtime"
+                      : systemStatus.email.activeProviderConfigured
+                        ? "server credentials configured; domain verification managed in provider dashboard"
+                        : "missing provider API key or URL"
+                  })`
+                : isProduction
+                  ? "Checking server environment configuration..."
+                  : "Preview Runtime (no live email dispatch)"}
             </p>
             <p>
-              • <strong className="text-[#172033]">Resend:</strong> Multi-tier
-              adapter available when a custom verified domain is configured.
-            </p>
-            <p>
-              • <strong className="text-[#172033]">Mailpit:</strong>{" "}
-              Zero-dependency SMTP adapter ready for isolated offline
-              development.
+              • <strong className="text-[#172033]">Supported Adapters:</strong>{" "}
+              Resend REST API, Brevo REST API, and local Mailpit SMTP capture.
             </p>
           </div>
         </div>

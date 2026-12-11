@@ -570,12 +570,11 @@ describe("SKETCHHUB Registration System Tests", () => {
   // 5. PERSISTENCE BOUNDARY & SERVER ACTION
   // ==========================================
   describe("Persistence boundary & Server Action", () => {
-    it("22. Registration fails clearly when Supabase client lacks RPC persistence", async () => {
-      // Mock createClient returning a configured Supabase client instance without rpc
-      const mockSupabaseClient = {
+    it("22a. Registration fails clearly when Supabase client lacks RPC persistence", async () => {
+      const mockSupabaseClientWithoutRpc = {
         from: vi.fn(),
       };
-      vi.mocked(createClient).mockResolvedValue(mockSupabaseClient as any);
+      vi.mocked(createClient).mockResolvedValue(mockSupabaseClientWithoutRpc as any);
 
       const event = createMockEvent({ id: "00000000-0000-4000-8000-000000000001" });
       const input = {
@@ -591,6 +590,42 @@ describe("SKETCHHUB Registration System Tests", () => {
         /database persistence client is unavailable/i
       );
       expect(result.registrationId).toBeUndefined();
+    });
+
+    it("22b. Persists via Supabase RPC when configured and rejects invalid event IDs or RPC failures without preview fallback", async () => {
+      const mockRpc = vi.fn().mockResolvedValue({
+        data: {
+          success: true,
+          registration_id: "REG-2026-9942",
+          qr_credential_id: "qr_cred_9942abcdef12",
+        },
+        error: null,
+      });
+      const mockSupabaseClient = {
+        from: vi.fn(),
+        rpc: mockRpc,
+      };
+      vi.mocked(createClient).mockResolvedValue(mockSupabaseClient as any);
+
+      const uuidEvent = createMockEvent({ id: "77777777-7777-7777-7777-777777770001" });
+      const input = {
+        eventSlug: "design-systems-summit",
+        mode: "individual",
+        attendeeName: "DB Registrant",
+        email: "db.user@srmist.edu.in",
+      };
+
+      const okResult = await validateAndProcessRegistration(input, () => uuidEvent);
+      expect(okResult.success).toBe(true);
+      expect(okResult.isMockPreview).toBe(false);
+      expect(okResult.registrationId).toBe("REG-2026-9942");
+      expect(mockRpc).toHaveBeenCalledTimes(1);
+
+      // Non-UUID event ID fails validation cleanly rather than claiming preview success
+      const nonUuidEvent = createMockEvent({ id: "evt-test-default" });
+      const failResult = await validateAndProcessRegistration(input, () => nonUuidEvent);
+      expect(failResult.success).toBe(false);
+      expect(failResult.registrationId).toBeUndefined();
     });
 
     it("23. registerParticipantAction delegates to validateAndProcessRegistration", async () => {

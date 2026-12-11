@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ShieldAlert, ArrowLeft, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AdminRole } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface AccessDeniedProps {
   currentRole?: AdminRole | null;
@@ -47,15 +48,15 @@ export function AccessDenied({
         </div>
 
         <div className="pt-2 flex items-center justify-center gap-3">
-          <Link href="/">
-            <Button
-              variant="charcoal"
-              size="sm"
-              className="rounded-full text-xs font-semibold px-5"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />
-              <span>Return to Dashboard</span>
-            </Button>
+          <Link
+            href="/"
+            className={cn(
+              buttonVariants({ variant: "charcoal", size: "sm" }),
+              "rounded-full text-xs font-semibold px-5"
+            )}
+          >
+            <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />
+            <span>Return to Dashboard</span>
           </Link>
         </div>
       </div>

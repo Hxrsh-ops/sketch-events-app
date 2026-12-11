@@ -105,6 +105,28 @@ export function decodeJwtPayload(token: string): Record<string, any> | null {
   }
 }
 
+export function isPlaceholderSupabaseUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl) return false;
+  const lower = rawUrl.trim().toLowerCase();
+  return (
+    lower.includes("your-project.supabase.co") ||
+    lower.includes("your-project-ref.supabase.co") ||
+    lower.includes("placeholder.supabase.co") ||
+    lower.includes("example.supabase.co")
+  );
+}
+
+export function isPlaceholderSupabaseKey(rawKey?: string | null): boolean {
+  if (!rawKey) return false;
+  const lower = rawKey.trim().toLowerCase();
+  return (
+    lower === "your-anon-key-here" ||
+    lower === "your-supabase-public-anon-key" ||
+    lower === "placeholder" ||
+    lower.startsWith("your-supabase-")
+  );
+}
+
 /**
  * Validates and parses the application mode with strict fail-fast error checking.
  * Harmonizes APP_MODE and NEXT_PUBLIC_APP_MODE so client and server remain synchronized.
@@ -123,7 +145,8 @@ function parseAppMode(): AppMode {
   const rawMode = publicMode || serverMode;
 
   if (!rawMode) {
-    return process.env.NEXT_PUBLIC_SUPABASE_URL ? "production" : "preview";
+    const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    return rawUrl && !isPlaceholderSupabaseUrl(rawUrl) ? "production" : "preview";
   }
 
   if (rawMode !== "preview" && rawMode !== "production") {
@@ -160,13 +183,23 @@ export function getAppEnv(): AppEnv {
   let supabaseUrl = rawSupabaseUrl ? sanitizeSupabaseUrl(rawSupabaseUrl) : undefined;
   let supabaseAnonKey = rawSupabaseAnonKey ? sanitizeSupabaseKey(rawSupabaseAnonKey) : undefined;
 
+  // In preview mode, never expose or attempt calls to placeholder Supabase credentials
+  if (appMode === "preview") {
+    if (isPlaceholderSupabaseUrl(supabaseUrl)) {
+      supabaseUrl = undefined;
+    }
+    if (isPlaceholderSupabaseKey(supabaseAnonKey)) {
+      supabaseAnonKey = undefined;
+    }
+  }
+
   // Production Safety Verification for public variables
   if (appMode === "production") {
     const missing: string[] = [];
-    if (!supabaseUrl || supabaseUrl.includes("your-project.supabase.co")) {
+    if (!supabaseUrl || isPlaceholderSupabaseUrl(supabaseUrl)) {
       missing.push("NEXT_PUBLIC_SUPABASE_URL");
     }
-    if (!supabaseAnonKey || supabaseAnonKey === "your-anon-key-here") {
+    if (!supabaseAnonKey || isPlaceholderSupabaseKey(supabaseAnonKey)) {
       missing.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
     }
 

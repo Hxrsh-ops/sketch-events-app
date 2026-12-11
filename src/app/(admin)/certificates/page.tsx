@@ -21,6 +21,7 @@ export default async function CertificatesPage() {
   let certificates: CertificateRecord[] = [];
   let events: EventItem[] = [];
   let participants: Participant[] = [];
+  let initialError: string | null = null;
   const isPreview = SketchRepository.isPreview();
 
   try {
@@ -34,6 +35,7 @@ export default async function CertificatesPage() {
     participants = fetchedParticipants;
   } catch (err: unknown) {
     console.error("[CertificatesPage] Failed to load certificates data:", err);
+    initialError = "Certificate data could not be loaded. Please refresh and try again.";
   }
 
   return (
@@ -42,6 +44,7 @@ export default async function CertificatesPage() {
       initialEvents={events}
       initialParticipants={participants}
       isPreview={isPreview}
+      initialError={initialError}
     />
   );
 }

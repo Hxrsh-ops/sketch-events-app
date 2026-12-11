@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import {
   ArrowLeft,
   Calendar,
@@ -36,7 +37,7 @@ import {
   Link2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
@@ -44,7 +45,7 @@ import { ParticipantQrCode } from "@/components/ticket/participant-qr-code";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { SlideOver } from "@/components/ui/slide-over";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { Participant, EventItem, AdminRole, Round, HeroCardConfig, FormFieldOption, RegistrationFormSchema } from "@/types";
 import {
   SRMIST_RAMAPURAM_DEPARTMENTS,
@@ -830,16 +831,18 @@ export default function EventDetailClient({
                 )}
               </Button>
 
-              <Link href={`/e/${event.slug || event.id}`} target="_blank">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full border-[#E5E7E9] gap-1.5 text-xs font-semibold h-9 px-3.5 bg-white hover:bg-[#F2F3F5]"
-                  title="Open public event page in new tab"
-                >
-                  <span>Public Page</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Button>
+              <Link
+                href={`/e/${event.slug || event.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "rounded-full border-[#E5E7E9] dark:border-[#30353A] gap-1.5 text-xs font-semibold h-9 px-3.5 bg-white dark:bg-[#1B1F25] hover:bg-[#F2F3F5] dark:hover:bg-[#252A32]"
+                )}
+                title="Open public event page in new tab"
+              >
+                <span>Public Page</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           ) : (
@@ -851,15 +854,15 @@ export default function EventDetailClient({
             </span>
           )}
 
-          <Link href="/attendance">
-            <Button
-              variant="charcoal"
-              size="sm"
-              className="rounded-full gap-1.5 text-xs font-semibold h-9 px-4 shadow-sm"
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              <span>Launch Desk Scanner</span>
-            </Button>
+          <Link
+            href="/attendance"
+            className={cn(
+              buttonVariants({ variant: "charcoal", size: "sm" }),
+              "rounded-full gap-1.5 text-xs font-semibold h-9 px-4 shadow-sm"
+            )}
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            <span>Launch Desk Scanner</span>
           </Link>
         </div>
       </div>
@@ -875,7 +878,12 @@ export default function EventDetailClient({
           }`}
         >
           <span>{lifecycleFeedback.message}</span>
-          <button type="button" onClick={() => setLifecycleFeedback(null)} className="p-1 hover:opacity-75">
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setLifecycleFeedback(null)}
+            className="p-1 hover:opacity-75"
+          >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -1047,11 +1055,15 @@ export default function EventDetailClient({
                 </div>
 
                 <div className="pt-2">
-                  <Link href="/attendance">
-                    <Button variant="charcoal" className="w-full rounded-full text-xs font-semibold h-10 shadow-sm gap-2">
-                      <QrCode className="h-4 w-4" />
-                      <span>Open Live Gate Scanner</span>
-                    </Button>
+                  <Link
+                    href="/attendance"
+                    className={cn(
+                      buttonVariants({ variant: "charcoal" }),
+                      "w-full rounded-full text-xs font-semibold h-10 shadow-sm gap-2"
+                    )}
+                  >
+                    <QrCode className="h-4 w-4" />
+                    <span>Open Live Gate Scanner</span>
                   </Link>
                 </div>
               </div>
@@ -1314,10 +1326,14 @@ export default function EventDetailClient({
                     <span className="rounded-full bg-[#EAECEF]  px-3 py-1 text-xs font-semibold text-[#25292F] ">
                       {rounds.filter((r) => r.status === "completed").length} of {rounds.length} Completed
                     </span>
-                    <Link href="/rounds">
-                      <Button variant="outline" size="sm" className="rounded-full text-xs font-semibold h-8 px-3">
-                        Manage Stages
-                      </Button>
+                    <Link
+                      href="/rounds"
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                        "rounded-full text-xs font-semibold h-8 px-3"
+                      )}
+                    >
+                      Manage Stages
                     </Link>
                   </div>
                 </div>
@@ -1351,10 +1367,14 @@ export default function EventDetailClient({
                     <p className="text-xs text-[#858B93] ">
                       Multi-stage pipeline is enabled, but no rounds have been configured yet.
                     </p>
-                    <Link href="/rounds">
-                      <Button variant="charcoal" size="sm" className="rounded-full text-xs font-semibold h-8 px-4">
-                        Add First Stage
-                      </Button>
+                    <Link
+                      href="/rounds"
+                      className={cn(
+                        buttonVariants({ variant: "charcoal", size: "sm" }),
+                        "rounded-full text-xs font-semibold h-8 px-4"
+                      )}
+                    >
+                      Add First Stage
                     </Link>
                   </div>
                 )}
@@ -1366,10 +1386,14 @@ export default function EventDetailClient({
                 <p className="text-xs text-[#858B93]  max-w-md mx-auto">
                   This event is configured as a single continuous session without progressive elimination rounds.
                 </p>
-                <Link href="/rounds">
-                  <Button variant="outline" size="sm" className="rounded-full text-xs font-semibold h-8 px-4">
-                    Configure Multi-Stage Pipeline
-                  </Button>
+                <Link
+                  href="/rounds"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "rounded-full text-xs font-semibold h-8 px-4"
+                  )}
+                >
+                  Configure Multi-Stage Pipeline
                 </Link>
               </div>
             )}
@@ -1536,7 +1560,18 @@ export default function EventDetailClient({
 
       {/* Edit Event Information Dialog / Modal */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm">
+        <ModalPortal>
+          <div
+            className="fixed inset-0 !mt-0 z-[100] flex min-h-screen w-screen items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit Event Configuration"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !isSavingEdit) {
+                setIsEditModalOpen(false);
+              }
+            }}
+          >
           <div className="w-full max-w-2xl rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 sm:p-6 shadow-2xl space-y-4 text-[#172033]">
             <div className="flex items-center justify-between border-b border-[#E8E1D1] pb-3">
               <h3 className="text-base font-black text-[#172033]">Edit Event Configuration</h3>
@@ -2266,12 +2301,24 @@ export default function EventDetailClient({
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </ModalPortal>
       )}
 
       {/* Broadcast Announcement Modal */}
       {isDispatchModalOpen && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <ModalPortal>
+          <div
+            className="fixed inset-0 !mt-0 z-[100] flex min-h-screen w-screen items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Broadcast Event Update"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !isSendingBroadcast) {
+                setIsDispatchModalOpen(false);
+              }
+            }}
+          >
           <div className="w-full max-w-md rounded-xl border border-[#E5E7E9]  bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#E5E7E9]  pb-3">
               <h3 className="text-base font-bold text-[#34383D] ">Broadcast Event Update</h3>
@@ -2330,12 +2377,24 @@ export default function EventDetailClient({
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </ModalPortal>
       )}
 
       {/* Event Deletion Confirmation Modal */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[100] !mt-0 flex min-h-screen w-screen items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm Event Deletion"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !isDeletingEvent) {
+                setIsDeleteModalOpen(false);
+              }
+            }}
+          >
           <div className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-xl space-y-4 text-zinc-900 dark:text-zinc-100">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 border border-rose-200">
@@ -2386,7 +2445,8 @@ export default function EventDetailClient({
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </ModalPortal>
       )}
     </div>
   );

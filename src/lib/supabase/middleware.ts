@@ -3,12 +3,79 @@ import { createServerClient } from "@supabase/ssr";
 import { getAppEnv } from "@/lib/env";
 import { PREVIEW_SESSION_COOKIE } from "@/lib/auth/constants";
 import { sanitizeInternalRedirect } from "@/lib/auth/redirect";
+import { verifySignedSessionToken } from "@/lib/auth/temporary-admin";
+import { isValidUuid } from "@/lib/validations/identifiers";
 
-const STATIC_ASSET_EXT_REGEX =
-  /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|mjs|woff2?|ttf|map|txt|xml|webmanifest)$/i;
+function getSafeAdminPostAuthRedirect(rawRedirect: string | null): string {
+  const sanitized = sanitizeInternalRedirect(rawRedirect, "/");
+  return sanitized === "/ops/gateway" || sanitized.startsWith("/ops/gateway?")
+    ? "/"
+    : sanitized;
+}
+
+/**
+ * Normalizes request pathname to defeat percent-encoding and dot-segment traversal bypasses.
+ */
+function normalizeMiddlewarePathname(rawPathname: string): string {
+  let decoded = rawPathname;
+  try {
+    decoded = decodeURIComponent(rawPathname);
+    if (/%[0-9a-f]{2}/i.test(decoded)) {
+      decoded = decodeURIComponent(decoded);
+    }
+  } catch {
+    decoded = rawPathname;
+  }
+
+  try {
+    return new URL(decoded.replace(/\\/g, "/"), "http://localhost").pathname;
+  } catch {
+    return rawPathname;
+  }
+}
+
+function isPublicPathname(pathname: string): boolean {
+  return (
+    pathname === "/login" ||
+    pathname === "/api/health" ||
+    pathname === "/api/qr" ||
+    pathname === "/explore" ||
+    pathname.startsWith("/explore/") ||
+    pathname.startsWith("/e/") ||
+    pathname.startsWith("/tickets/") ||
+    pathname === "/certificates/verify" ||
+    pathname.startsWith("/certificates/verify/") ||
+    pathname === "/api/certificates/verify" ||
+    pathname.startsWith("/api/certificates/verify/") ||
+    pathname === "/verify" ||
+    pathname.startsWith("/verify/") ||
+    pathname === "/api/public" ||
+    pathname.startsWith("/api/public/") ||
+    pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/api/cron/") ||
+    pathname.startsWith("/_next/") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/sketch-logo.png" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js" ||
+    pathname.startsWith("/icons/") ||
+    pathname.startsWith("/assets/") ||
+    pathname.startsWith("/fonts/") ||
+    pathname.startsWith("/images/") ||
+    pathname.startsWith("/uploads/")
+  );
+}
+
+function applyProtectedHeaders(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  return response;
+}
 
 export async function updateSession(request: NextRequest) {
-  const pathname = request.nextUrl.pathname;
+  const pathname = normalizeMiddlewarePathname(request.nextUrl.pathname);
 
   // Health and cron endpoints do not rely on browser session cookies.
   if (pathname === "/api/health" || pathname.startsWith("/api/cron/")) {
@@ -16,22 +83,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   const isLoginPage = pathname === "/ops/gateway";
-  const isPublicRoute =
-    pathname === "/api/health" ||
-    pathname === "/api/qr" ||
-    pathname.startsWith("/e/") ||
-    pathname.startsWith("/tickets/") ||
-    pathname.startsWith("/certificates/verify") ||
-    pathname.startsWith("/verify") ||
-    pathname.startsWith("/api/public") ||
-    pathname.startsWith("/api/auth/") ||
-    pathname.startsWith("/api/cron/") ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon.ico") ||
-    pathname.startsWith("/sketch-logo.png") ||
-    pathname.startsWith("/assets/") ||
-    STATIC_ASSET_EXT_REGEX.test(pathname);
-
+  const isPublicRoute = isPublicPathname(pathname);
   const env = getAppEnv();
 
   // ----------------------------------------------------------------------------
@@ -39,14 +91,34 @@ export async function updateSession(request: NextRequest) {
   // ----------------------------------------------------------------------------
   if (env.mode === "preview" || !env.supabaseUrl || !env.supabaseAnonKey) {
     const previewCookie = request.cookies.get(PREVIEW_SESSION_COOKIE);
-    const hasPreviewSession = Boolean(previewCookie && previewCookie.value);
+    const hasPreviewSession = Boolean(
+      previewCookie?.value && verifySignedSessionToken(previewCookie.value)
+    );
 
-    // If unauthenticated public attendee accesses /events/[slug] (not /events or /events/new), redirect to public event page /e/[slug]
+    // Public root landing experience for unauthenticated visitors
+    if (!hasPreviewSession && pathname === "/") {
+      return NextResponse.rewrite(new URL("/explore", request.url));
+    }
+
+    // If unauthenticated public attendee accesses /events/[slug] (not /events, /events/new, or UUID admin deep-link), redirect to /e/[slug]
     const eventsMatch = pathname.match(/^\/events\/([^/]+)$/);
-    if (!hasPreviewSession && eventsMatch && eventsMatch[1] !== "new") {
+    if (
+      !hasPreviewSession &&
+      eventsMatch &&
+      eventsMatch[1] !== "new" &&
+      !isValidUuid(eventsMatch[1]) &&
+      /^[a-z0-9-]+$/i.test(eventsMatch[1])
+    ) {
       const publicUrl = request.nextUrl.clone();
       publicUrl.pathname = `/e/${eventsMatch[1]}`;
       return NextResponse.redirect(publicUrl);
+    }
+
+    // Unauthenticated API calls to protected endpoints return 401 JSON
+    if (!hasPreviewSession && !isPublicRoute && pathname.startsWith("/api/")) {
+      return applyProtectedHeaders(
+        NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 })
+      );
     }
 
     // If unauthenticated in preview and trying to access an admin route, redirect to login
@@ -54,10 +126,7 @@ export async function updateSession(request: NextRequest) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/ops/gateway";
       loginUrl.searchParams.set("redirect", pathname);
-      const redirectResponse = NextResponse.redirect(loginUrl);
-      redirectResponse.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
-      redirectResponse.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-      return redirectResponse;
+      return applyProtectedHeaders(NextResponse.redirect(loginUrl));
     }
 
     // If already authenticated in preview and visiting login page without errors, redirect to dashboard
@@ -67,20 +136,14 @@ export async function updateSession(request: NextRequest) {
       request.nextUrl.searchParams.has("signed_out");
 
     if (hasPreviewSession && isLoginPage && !hasErrorParam) {
-      const redirectParam = sanitizeInternalRedirect(request.nextUrl.searchParams.get("redirect"));
-      const dashUrl = request.nextUrl.clone();
-      dashUrl.pathname = redirectParam;
-      dashUrl.searchParams.delete("redirect");
-      return NextResponse.redirect(dashUrl);
+      const redirectParam = getSafeAdminPostAuthRedirect(request.nextUrl.searchParams.get("redirect"));
+      const dashUrl = new URL(redirectParam, request.url);
+      return applyProtectedHeaders(NextResponse.redirect(dashUrl));
     }
 
     const response = NextResponse.next();
     if (!isPublicRoute) {
-      // Sensitive admin & ops gateway pages must never be indexed or cached by browser history / bfcache
-      response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-      response.headers.set("Pragma", "no-cache");
-      response.headers.set("Expires", "0");
-      response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      applyProtectedHeaders(response);
     }
     return response;
   }
@@ -122,12 +185,30 @@ export async function updateSession(request: NextRequest) {
     console.warn("[Middleware] Supabase auth.getUser() connectivity failure:", authErr);
   }
 
-  // If unauthenticated public attendee accesses /events/[slug] (not /events or /events/new), redirect to public event page /e/[slug]
+  // Public root landing experience for unauthenticated visitors
+  if (!user && pathname === "/") {
+    return NextResponse.rewrite(new URL("/explore", request.url));
+  }
+
+  // If unauthenticated public attendee accesses /events/[slug] (not /events, /events/new, or UUID admin deep-link), redirect to /e/[slug]
   const prodEventsMatch = pathname.match(/^\/events\/([^/]+)$/);
-  if (!user && prodEventsMatch && prodEventsMatch[1] !== "new") {
+  if (
+    !user &&
+    prodEventsMatch &&
+    prodEventsMatch[1] !== "new" &&
+    !isValidUuid(prodEventsMatch[1]) &&
+    /^[a-z0-9-]+$/i.test(prodEventsMatch[1])
+  ) {
     const publicUrl = request.nextUrl.clone();
     publicUrl.pathname = `/e/${prodEventsMatch[1]}`;
     return NextResponse.redirect(publicUrl);
+  }
+
+  // Unauthenticated API calls to protected endpoints return 401 JSON
+  if (!user && !isPublicRoute && pathname.startsWith("/api/")) {
+    return applyProtectedHeaders(
+      NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 })
+    );
   }
 
   // If unauthenticated in production and accessing admin route, redirect to login
@@ -135,10 +216,7 @@ export async function updateSession(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/ops/gateway";
     loginUrl.searchParams.set("redirect", pathname);
-    const redirectResponse = NextResponse.redirect(loginUrl);
-    redirectResponse.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
-    redirectResponse.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-    return redirectResponse;
+    return applyProtectedHeaders(NextResponse.redirect(loginUrl));
   }
 
   // If already authenticated and visiting login page without errors:
@@ -156,23 +234,18 @@ export async function updateSession(request: NextRequest) {
         .maybeSingle();
 
       if (profile && profile.role) {
-        const redirectParam = sanitizeInternalRedirect(request.nextUrl.searchParams.get("redirect"));
-        const dashUrl = request.nextUrl.clone();
-        dashUrl.pathname = redirectParam;
-        dashUrl.searchParams.delete("redirect");
-        return NextResponse.redirect(dashUrl);
+        const redirectParam = getSafeAdminPostAuthRedirect(request.nextUrl.searchParams.get("redirect"));
+        const dashUrl = new URL(redirectParam, request.url);
+        return applyProtectedHeaders(NextResponse.redirect(dashUrl));
       }
     } catch {
-      // If error or not an admin, stay on /login
+      // If error or not an admin, stay on /ops/gateway
     }
   }
 
   // For protected admin routes & ops gateway, add no-store cache controls and no-index
   if (!isPublicRoute) {
-    response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    response.headers.set("Pragma", "no-cache");
-    response.headers.set("Expires", "0");
-    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    applyProtectedHeaders(response);
   }
 
   return response;

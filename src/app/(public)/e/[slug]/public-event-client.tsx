@@ -3432,6 +3432,7 @@ export default function PublicEventClient({
         })()}
 
         {/* EXPERIENCE DETAILS & CRITERIA */}
+        {/* EXPERIENCE DETAILS & CRITERIA */}
         <section className="rounded-[24px] border border-[#E5E7EA] dark:border-[#30353A] bg-white dark:bg-[#1B1E21] p-6 sm:p-8 shadow-sm space-y-6">
           <div className="space-y-2">
             <h2 className="text-lg font-bold text-[#17191C] dark:text-[#F1F2F3] tracking-tight">

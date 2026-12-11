@@ -2,9 +2,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Layers, ArrowUpRight, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EventItem, Participant } from "@/types";
+import { cn } from "@/lib/utils";
 
 const PREVIEW_ACTIVE_EVENTS = [
   {
@@ -88,13 +89,14 @@ export function EventProgressGauge({
         <div className="my-10 rounded-xl border border-dashed border-[#E5E7EA] dark:border-[#30353A] p-8 text-center text-xs text-[#8A9098] dark:text-[#656B73]">
           No active events in scope for throughput analysis.
         </div>
-        <Link href="/events/new">
-          <Button
-            variant="outline"
-            className="w-full rounded-full border-[#E5E7EA] dark:border-[#30353A] text-xs font-semibold"
-          >
-            Create New Event
-          </Button>
+        <Link
+          href="/events/new"
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "w-full rounded-full border-[#E5E7EA] dark:border-[#30353A] text-xs font-semibold"
+          )}
+        >
+          Create New Event
         </Link>
       </div>
     );
@@ -179,14 +181,15 @@ export function EventProgressGauge({
           </div>
         </div>
 
-        <Link href="/rounds">
-          <Button
-            variant="outline"
-            className="w-full rounded-full border-[#E6DEC8] bg-white text-xs font-bold text-[#172033] hover:bg-[#FAF5E8] gap-1.5 h-9"
-          >
-            <span>Manage Round Progression</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Button>
+        <Link
+          href="/rounds"
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "w-full rounded-full border-[#E6DEC8] bg-white text-xs font-bold text-[#172033] hover:bg-[#FAF5E8] gap-1.5 h-9"
+          )}
+        >
+          <span>Manage Round Progression</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
     </div>

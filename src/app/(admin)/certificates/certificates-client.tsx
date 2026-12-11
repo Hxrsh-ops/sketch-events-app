@@ -33,6 +33,7 @@ import { EmptyState } from "@/components/feedback/feedback-states";
 import { MOCK_CERTIFICATES, MOCK_EVENTS, MOCK_PARTICIPANTS } from "@/lib/mock-data";
 import { CertificateRecord, EventItem, Participant } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { getAppEnv } from "@/lib/env";
 import { batchIssueCertificatesAction } from "@/app/actions/certificate-actions";
 import { issueWinnerCertificatesAction } from "@/app/actions/winner-actions";
 import { getStoredCertificates } from "@/lib/registration-store";
@@ -51,6 +52,7 @@ interface CertificatesClientProps {
   initialEvents: EventItem[];
   initialParticipants: Participant[];
   isPreview: boolean;
+  initialError?: string | null;
 }
 
 export default function CertificatesClient({
@@ -58,6 +60,7 @@ export default function CertificatesClient({
   initialEvents,
   initialParticipants,
   isPreview,
+  initialError,
 }: CertificatesClientProps) {
   const [certificates, setCertificates] = useState<CertificateRecord[]>(
     initialCertificates.length > 0 ? initialCertificates : (isPreview ? MOCK_CERTIFICATES : [])
@@ -125,7 +128,13 @@ export default function CertificatesClient({
     return {
       ...baseWinner,
       elements: baseWinner.elements.map((el) => {
-        if (el.id === "cert-subtitle" || el.text?.toUpperCase().includes("OUTSTANDING") || el.text?.toUpperCase().includes("ATTENDING")) {
+        if (
+          el.id === "cert-for-label" ||
+          el.id === "cert-subtitle" ||
+          el.text?.toUpperCase().includes("OUTSTANDING") ||
+          el.text?.toUpperCase().includes("ATTENDANCE") ||
+          el.text?.toUpperCase().includes("ATTENDING")
+        ) {
           return { ...el, text: awardLine };
         }
         return el;
@@ -177,7 +186,7 @@ export default function CertificatesClient({
     }
   };
 
-  // Download a server-generated PDF for an issued certificate.
+  // Download a server-generated PDF for an issued certificate using the configured studio design.
   const handleDownloadCertPdf = async (cert: CertificateRecord) => {
     setFeedbackMessage(null);
 
@@ -185,14 +194,18 @@ export default function CertificatesClient({
       const response = await fetch(
         `/api/certificates/${encodeURIComponent(cert.id)}/pdf`,
         {
-          method: "GET",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
+          body: JSON.stringify({ design: getDesignForCertificate(cert) }),
         }
       );
 
       if (!response.ok) {
+        const errPayload = await response.json().catch(() => null);
         throw new Error(
-          `Certificate PDF generation failed (${response.status} ${response.statusText})`
+          errPayload?.error ||
+            `Certificate PDF generation failed (${response.status} ${response.statusText})`
         );
       }
 
@@ -224,11 +237,9 @@ export default function CertificatesClient({
           issuedAt: cert.issuedAt,
         },
         verificationBaseUrl:
-          typeof window !== "undefined" && !window.location.origin.includes("localhost")
+          typeof window !== "undefined" && window.location.origin
             ? window.location.origin
-            : (process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes("localhost")
-                ? process.env.NEXT_PUBLIC_APP_URL
-                : "https://sketchhub-liard.vercel.app"),
+            : getAppEnv().appUrl,
       });
 
       const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -321,6 +332,12 @@ export default function CertificatesClient({
           </div>
         }
       />
+
+      {initialError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+          {initialError}
+        </div>
+      )}
 
       {/* Module Navigation Tabs */}
       <div className="flex items-center gap-2.5 flex-nowrap overflow-x-auto pb-1 sm:pb-0 -mx-1 px-1">
@@ -524,7 +541,7 @@ export default function CertificatesClient({
                       </div>
 
                       {/* Bottom: Full-Touch Action Buttons */}
-                      <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <div className="grid grid-cols-3 gap-2 pt-0.5">
                         <Button
                           variant="outline"
                           size="sm"
@@ -532,7 +549,7 @@ export default function CertificatesClient({
                             e.stopPropagation();
                             setSelectedCert(cert);
                           }}
-                          className="h-9 w-full justify-center rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 shadow-none"
+                          className="h-9 w-full justify-center rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1 shadow-none"
                         >
                           <Eye className="h-3.5 w-3.5 text-[#172033]" />
                           <span>Preview</span>
@@ -542,9 +559,21 @@ export default function CertificatesClient({
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
+                            handleDownloadCertPdf(cert);
+                          }}
+                          className="h-9 w-full justify-center rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1 shadow-none"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-[#172033]" />
+                          <span>PDF</span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
                             handleDownloadCertSvg(cert);
                           }}
-                          className="h-9 w-full justify-center rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 shadow-none"
+                          className="h-9 w-full justify-center rounded-full border-[#DDD6C5] bg-[#FFFDF7] text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1 shadow-none"
                         >
                           <Download className="h-3.5 w-3.5 text-[#172033]" />
                           <span>SVG</span>
@@ -558,15 +587,15 @@ export default function CertificatesClient({
 
             {/* Desktop Table (hidden sm:block) */}
             <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-xs">
+              <table className="w-full text-left text-xs">
                 <thead className="border-y border-[#E8E1D1] bg-[#FAF4E6] text-[11px] font-bold text-[#5C6475]">
                   <tr>
-                    <th className="py-3 pl-6 pr-4">Recipient</th>
-                    <th className="px-4 py-3">Certificate ID</th>
-                    <th className="px-4 py-3">Event</th>
-                    <th className="px-4 py-3">Issued Date</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right pr-6">Actions</th>
+                    <th className="py-3 pl-4 pr-3">Recipient</th>
+                    <th className="px-3 py-3 whitespace-nowrap">Certificate ID</th>
+                    <th className="px-3 py-3">Event</th>
+                    <th className="px-3 py-3 whitespace-nowrap">Issued Date</th>
+                    <th className="px-3 py-3 whitespace-nowrap">Status</th>
+                    <th className="px-3 py-3 text-right pr-4 whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EFE9DA]">
@@ -605,9 +634,9 @@ export default function CertificatesClient({
                           onClick={() => setSelectedCert(cert)}
                           className="group cursor-pointer hover:bg-[#FAF4E6]/50 transition-colors"
                         >
-                          <td className="py-3.5 pl-6 pr-4">
-                            <div className="flex items-center gap-3">
-                              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${tone}`}>
+                          <td className="py-3.5 pl-4 pr-3 max-w-[200px]">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${tone}`}>
                                 {cert.recipientName.charAt(0).toUpperCase()}
                               </div>
                               <div className="flex flex-col min-w-0">
@@ -620,7 +649,7 @@ export default function CertificatesClient({
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 whitespace-nowrap">
+                          <td className="px-3 py-3.5 whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
                               <span className="font-mono text-[11px] font-semibold text-[#172033]">
                                 {cert.certificateNumber}
@@ -642,27 +671,27 @@ export default function CertificatesClient({
                               </button>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 font-bold text-[#172033]">
+                          <td className="px-3 py-3.5 font-bold text-[#172033] max-w-[180px] truncate" title={cert.eventTitle}>
                             {cert.eventTitle}
                           </td>
-                          <td className="px-4 py-3.5 text-[#5C6475] font-medium whitespace-nowrap">
+                          <td className="px-3 py-3.5 text-[#5C6475] font-medium whitespace-nowrap">
                             {formatDate(cert.issuedAt)}
                           </td>
-                          <td className="px-4 py-3.5 whitespace-nowrap">
+                          <td className="px-3 py-3.5 whitespace-nowrap">
                             {cert.certificateType === "winner" ? (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#854D0E] bg-[#FEF08A] px-3 py-1 rounded-full whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#854D0E] bg-[#FEF08A] px-2.5 py-1 rounded-full whitespace-nowrap">
                                 <Trophy className="h-3 w-3 text-[#854D0E] shrink-0" />
                                 {cert.awardTitle || "Winner"}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#5B21B6] bg-[#EDE9FE] px-3 py-1 rounded-full whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#5B21B6] bg-[#EDE9FE] px-2.5 py-1 rounded-full whitespace-nowrap">
                                 <Users className="h-3 w-3 text-[#5B21B6] shrink-0" />
                                 Participation
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3.5 text-right pr-6 whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-2">
+                          <td className="px-3 py-3.5 text-right pr-4 whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5">
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -670,7 +699,7 @@ export default function CertificatesClient({
                                   e.stopPropagation();
                                   setSelectedCert(cert);
                                 }}
-                                className="h-8 rounded-full border-[#DDD6C5] bg-[#FFFDF7] px-3.5 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 whitespace-nowrap shadow-none"
+                                className="h-8 rounded-full border-[#DDD6C5] bg-[#FFFDF7] px-3 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1 whitespace-nowrap shadow-none"
                               >
                                 <Eye className="h-3.5 w-3.5 text-[#172033]" />
                                 <span>Preview</span>
@@ -680,10 +709,23 @@ export default function CertificatesClient({
                                 size="sm"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  handleDownloadCertPdf(cert);
+                                }}
+                                title="Download official certificate PDF"
+                                className="h-8 rounded-full border-[#DDD6C5] bg-[#FFFDF7] px-3 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1 whitespace-nowrap shadow-none"
+                              >
+                                <FileText className="h-3.5 w-3.5 text-[#172033]" />
+                                <span>PDF</span>
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   handleDownloadCertSvg(cert);
                                 }}
                                 title="Download personalized SVG vector matching template design"
-                                className="h-8 rounded-full border-[#DDD6C5] bg-[#FFFDF7] px-3.5 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1.5 whitespace-nowrap shadow-none"
+                                className="h-8 rounded-full border-[#DDD6C5] bg-[#FFFDF7] px-3 text-xs font-bold text-[#172033] hover:bg-[#FAF4E6] gap-1 whitespace-nowrap shadow-none"
                               >
                                 <Download className="h-3.5 w-3.5 text-[#172033]" />
                                 <span>SVG</span>
@@ -716,22 +758,18 @@ export default function CertificatesClient({
         {selectedCert && (
           <div className="space-y-5">
             {/* Compact Aspect-Fitted Certificate Preview */}
-            <div className="relative w-full h-[275px] rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] overflow-hidden flex items-center justify-center">
-              <div
-                className="shrink-0"
-                style={{ transform: "scale(0.49)", transformOrigin: "center center" }}
-              >
-                <UnifiedCertificateCard
-                  design={getDesignForCertificate(selectedCert)}
-                  certificate={{
-                    recipientName: selectedCert.recipientName,
-                    eventTitle: selectedCert.eventTitle,
-                    certificateNumber: selectedCert.certificateNumber,
-                    issuedAt: selectedCert.issuedAt,
-                  }}
-                  interactive={false}
-                />
-              </div>
+            <div className="relative w-full rounded-xl border border-[#DDD6C5] bg-[#FFF9EF] p-2 overflow-hidden flex items-center justify-center">
+              <UnifiedCertificateCard
+                responsive={true}
+                design={getDesignForCertificate(selectedCert)}
+                certificate={{
+                  recipientName: selectedCert.recipientName,
+                  eventTitle: selectedCert.eventTitle,
+                  certificateNumber: selectedCert.certificateNumber,
+                  issuedAt: selectedCert.issuedAt,
+                }}
+                interactive={false}
+              />
             </div>
 
             {/* Clean Credential Metadata */}

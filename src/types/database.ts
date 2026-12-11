@@ -82,7 +82,7 @@ export interface Database {
           contact_email: string | null;
           contact_phone: string | null;
           community_link: string | null;
-          hero_card_config: Json | null;
+          hero_card_config?: Json | null;
           registration_form: Json;
           created_by: string | null;
           created_at: string;

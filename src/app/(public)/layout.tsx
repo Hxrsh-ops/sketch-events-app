@@ -1,4 +1,4 @@
-import { StealthGateTrigger } from "@/components/navigation/stealth-gate-trigger";
+import Link from "next/link";
 import { MemphisBrandStarburst } from "@/components/theme/memphis-ui";
 
 export default function PublicLayout({
@@ -8,17 +8,21 @@ export default function PublicLayout({
 }) {
   return (
     <div className="min-h-screen bg-[#FFF9EF] text-[#172033] flex flex-col justify-between">
-      <StealthGateTrigger />
-
       {/* Memphis Public Topbar */}
       <header className="border-b border-[#E8E1D1] bg-[#FFFDF7] sticky top-0 z-30 print:hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 select-none">
-            <MemphisBrandStarburst size={28} />
+          <Link
+            href="/explore"
+            className="inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30 rounded-xl"
+          >
+            <MemphisBrandStarburst
+              size={28}
+              className="transition-transform duration-300 group-hover:rotate-45"
+            />
             <span className="text-lg sm:text-xl font-black tracking-tight text-[#172033]">
               SketchHUB
             </span>
-          </div>
+          </Link>
 
           <span className="inline-flex items-center rounded-full border border-[#DDD6C5] bg-[#FFF9EF] px-3 py-1 text-[11px] font-bold text-[#172033] tracking-tight">
             Official Event Portal

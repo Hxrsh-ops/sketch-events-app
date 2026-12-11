@@ -125,7 +125,26 @@ export async function createEventAction(
       };
 
       saveEvent(previewItem);
+
+      if (validData.hasRounds && validData.rounds && validData.rounds.length > 0) {
+        validData.rounds.forEach((roundCfg, idx) => {
+          saveRound({
+            id: `rnd-${Date.now().toString(36)}-${idx + 1}`,
+            eventId: generatedId,
+            eventTitle: previewItem.title,
+            name: roundCfg.name.trim(),
+            order: roundCfg.order || idx + 1,
+            startTime: validData.startDate,
+            venue: roundCfg.venue?.trim() || validData.venue,
+            status: roundCfg.status || "upcoming",
+            eligibleCount: validData.capacity,
+            advancedCount: 0,
+          });
+        });
+      }
+
       revalidatePath("/events");
+      revalidatePath("/rounds");
       return {
         success: true,
         data: previewItem,
@@ -134,17 +153,49 @@ export async function createEventAction(
     }
 
     // 4. Production Database Persistence
+    const { rounds: configuredRounds, ...eventInput } = validData;
     const created = await SketchRepository.createEvent(
       {
-        ...validData,
-        shortDescription: validData.shortDescription ?? undefined,
-        description: validData.description ?? undefined,
-        posterUrl: validData.posterUrl || null,
-        heroImage: validData.heroImage || null,
-        directoryImage: validData.directoryImage || null,
+        ...eventInput,
+        shortDescription: eventInput.shortDescription ?? undefined,
+        description: eventInput.description ?? undefined,
+        posterUrl: eventInput.posterUrl || null,
+        heroImage: eventInput.heroImage || null,
+        directoryImage: eventInput.directoryImage || null,
       },
       session.user.id
     );
+
+    // Persist configured stages/rounds atomically with compensation rollback on failure
+    if (validData.hasRounds && configuredRounds && configuredRounds.length > 0) {
+      try {
+        for (let idx = 0; idx < configuredRounds.length; idx++) {
+          const roundCfg = configuredRounds[idx];
+          await SketchRepository.createRound({
+            eventId: created.id,
+            name: roundCfg.name.trim(),
+            order: roundCfg.order || idx + 1,
+            startTime: validData.startDate,
+            venue: roundCfg.venue?.trim() || validData.venue,
+            status: roundCfg.status || "upcoming",
+            eligibleCount: validData.capacity,
+            advancedCount: 0,
+          });
+        }
+      } catch (roundErr: any) {
+        await SketchRepository.deleteEvent(created.id).catch((rollbackErr) => {
+          console.error(
+            `[createEventAction] Rollback deleteEvent(${created.id}) failed after round creation error:`,
+            rollbackErr
+          );
+        });
+        throw new Error(
+          roundErr?.message
+            ? `Failed to persist configured rounds (${roundErr.message}). Event creation was rolled back.`
+            : "Failed to persist configured rounds. Event creation was rolled back."
+        );
+      }
+    }
 
     // 5. Audit Logging
     await SketchRepository.logAudit({
@@ -152,10 +203,16 @@ export async function createEventAction(
       actorEmail: session.user.email,
       action: "EVENT_CREATED",
       target: created.id,
-      details: { title: created.title, slug: created.slug, capacity: created.capacity },
+      details: {
+        title: created.title,
+        slug: created.slug,
+        capacity: created.capacity,
+        roundsCount: validData.hasRounds ? configuredRounds?.length || 0 : 0,
+      },
     });
 
     revalidatePath("/events");
+    revalidatePath("/rounds");
     revalidatePath(`/e/${created.slug}`);
 
     return {
@@ -267,7 +324,10 @@ export async function updateEventAction(
         communityLink: updateFields.communityLink !== undefined ? (updateFields.communityLink || undefined) : existing.communityLink,
         minTeamSize: updateFields.minTeamSize !== undefined ? (updateFields.minTeamSize || undefined) : existing.minTeamSize,
         maxTeamSize: updateFields.maxTeamSize !== undefined ? (updateFields.maxTeamSize || undefined) : existing.maxTeamSize,
-        heroCardConfig: updateFields.heroCardConfig ? (updateFields.heroCardConfig as any) : existing.heroCardConfig,
+        heroCardConfig:
+          updateFields.heroCardConfig !== undefined
+            ? ((updateFields.heroCardConfig || undefined) as any)
+            : existing.heroCardConfig,
         registrationForm: updateFields.registrationForm !== undefined ? (updateFields.registrationForm as any) : existing.registrationForm,
       };
 
@@ -284,9 +344,9 @@ export async function updateEventAction(
     // Production Database Update
     const updated = await SketchRepository.updateEvent(id, {
       ...updateFields,
-      ...(updateFields.posterUrl !== undefined && { posterUrl: updateFields.posterUrl || null }),
-      ...(updateFields.heroImage !== undefined && { heroImage: updateFields.heroImage || null }),
-      ...(updateFields.directoryImage !== undefined && { directoryImage: updateFields.directoryImage || null }),
+      ...(updateFields.posterUrl !== undefined ? { posterUrl: updateFields.posterUrl || null } : {}),
+      ...(updateFields.heroImage !== undefined ? { heroImage: updateFields.heroImage || null } : {}),
+      ...(updateFields.directoryImage !== undefined ? { directoryImage: updateFields.directoryImage || null } : {}),
     });
 
     await SketchRepository.logAudit({

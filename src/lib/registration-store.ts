@@ -8,6 +8,8 @@ import {
   CertificateRecord,
   CommunicationJob,
   AuditLogEntry,
+  TicketTemplate,
+  TicketTemplateVersion,
 } from "@/types";
 import {
   MOCK_EVENTS,
@@ -604,4 +606,163 @@ export function saveAuditLog(entry: AuditLogEntry): void {
   memoryAuditLogs = updated;
   writeStorage(STORAGE_KEY_AUDIT_LOGS, updated);
   notifySubscribers();
+}
+
+// ==========================================
+// TICKET TEMPLATES REPOSITORY (PREVIEW)
+// ==========================================
+
+const STORAGE_KEY_TICKET_TEMPLATES = "sketch_preview_ticket_templates_v1";
+const STORAGE_KEY_TICKET_VERSIONS = "sketch_preview_ticket_versions_v1";
+
+const DEFAULT_PREVIEW_TEMPLATE_ID = "77777777-7777-7777-7777-777777770001";
+const DEFAULT_PREVIEW_VERSION_ID = "88888888-8888-8888-8888-888888880001";
+
+const DEFAULT_PREVIEW_TEMPLATES: TicketTemplate[] = [
+  {
+    id: DEFAULT_PREVIEW_TEMPLATE_ID,
+    name: "Memphis Editorial Pass",
+    slug: "memphis-editorial-pass",
+    category: "cinematic",
+    description: "Bright Memphis ivory pass with sunburst admission stub and scannable QR badge.",
+    isActive: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  },
+];
+
+const DEFAULT_PREVIEW_VERSIONS: TicketTemplateVersion[] = [
+  {
+    id: DEFAULT_PREVIEW_VERSION_ID,
+    templateId: DEFAULT_PREVIEW_TEMPLATE_ID,
+    versionNumber: 1,
+    designData: {
+      layout: "cinematic-horizontal",
+      canvas: { width: 800, height: 380, unit: "px" },
+      theme: {
+        background: "#FAF8F3",
+        surface: "#FFFEF6",
+        accent: "#E63946",
+        textColor: "#1C1917",
+        secondaryTextColor: "#5C6475",
+        borderColor: "#E7E0D3",
+        fontFamily: "cinematic",
+      },
+      stub: {
+        perforationPosition: "right",
+        stubWidth: 240,
+        badgeText: "SUBMIT PASS",
+        showPerforationDots: true,
+      },
+      qr: {
+        size: 180,
+        label: "SCAN TO VERIFY",
+        rotating: true,
+        refreshIntervalSec: 30,
+      },
+      elements: [],
+    },
+    isPublished: true,
+    publishedAt: "2026-01-01T00:00:00.000Z",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
+];
+
+let memoryTicketTemplates: TicketTemplate[] = [...DEFAULT_PREVIEW_TEMPLATES];
+let memoryTicketVersions: TicketTemplateVersion[] = [...DEFAULT_PREVIEW_VERSIONS];
+
+export function getStoredTicketTemplates(): TicketTemplate[] {
+  if (typeof window === "undefined") return memoryTicketTemplates;
+  const stored = readStorage<TicketTemplate[]>(STORAGE_KEY_TICKET_TEMPLATES, memoryTicketTemplates);
+  memoryTicketTemplates = stored;
+  return stored;
+}
+
+export function saveStoredTicketTemplate(template: TicketTemplate): void {
+  const current = getStoredTicketTemplates();
+  const idx = current.findIndex((t) => t.id === template.id);
+  const next = idx >= 0 ? current.map((t) => (t.id === template.id ? template : t)) : [template, ...current];
+  memoryTicketTemplates = next;
+  writeStorage(STORAGE_KEY_TICKET_TEMPLATES, next);
+  notifySubscribers();
+}
+
+export function getStoredTicketVersions(templateId?: string): TicketTemplateVersion[] {
+  const all =
+    typeof window === "undefined"
+      ? memoryTicketVersions
+      : readStorage<TicketTemplateVersion[]>(STORAGE_KEY_TICKET_VERSIONS, memoryTicketVersions);
+  memoryTicketVersions = all;
+  const filtered = templateId ? all.filter((v) => v.templateId === templateId) : all;
+  return [...filtered].sort((a, b) => (b.versionNumber || 0) - (a.versionNumber || 0));
+}
+
+export function saveStoredTicketVersion(version: TicketTemplateVersion): void {
+  const all = getStoredTicketVersions();
+  const idx = all.findIndex((v) => v.id === version.id);
+  const next = idx >= 0 ? all.map((v) => (v.id === version.id ? version : v)) : [version, ...all];
+  memoryTicketVersions = next;
+  writeStorage(STORAGE_KEY_TICKET_VERSIONS, next);
+  notifySubscribers();
+}
+
+// ==========================================
+// PREVIEW TICKETS REPOSITORY
+// ==========================================
+
+export interface StoredPreviewTicket {
+  ticketId: string;
+  ticketNumber: string;
+  bearerTokenHash: string;
+  registrationId: string;
+  qrCredentialId?: string;
+  eventId: string;
+  eventTitle: string;
+  eventSlug: string;
+  venue: string;
+  venueMode?: "in-person" | "online" | "hybrid";
+  startDate: string;
+  endDate: string;
+  attendeeName: string;
+  teamName?: string | null;
+  ticketStatus: "active" | "revoked" | "cancelled";
+  attendanceStatus: "not_checked_in" | "checked_in";
+  liveTicketUrl?: string;
+  createdAt: string;
+}
+
+const STORAGE_KEY_PREVIEW_TICKETS = "sketch_preview_tickets_v1";
+let memoryPreviewTickets: StoredPreviewTicket[] = [];
+
+export function getStoredPreviewTickets(): StoredPreviewTicket[] {
+  if (typeof window === "undefined") return memoryPreviewTickets;
+  const stored = readStorage<StoredPreviewTicket[]>(STORAGE_KEY_PREVIEW_TICKETS, memoryPreviewTickets);
+  memoryPreviewTickets = stored;
+  return stored;
+}
+
+export function saveStoredPreviewTicket(ticket: StoredPreviewTicket): void {
+  const current = getStoredPreviewTickets();
+  const idx = current.findIndex(
+    (t) =>
+      t.bearerTokenHash === ticket.bearerTokenHash ||
+      t.registrationId === ticket.registrationId
+  );
+  const next =
+    idx >= 0
+      ? current.map((t, i) => (i === idx ? ticket : t))
+      : [ticket, ...current];
+  memoryPreviewTickets = next;
+  writeStorage(STORAGE_KEY_PREVIEW_TICKETS, next);
+  notifySubscribers();
+}
+
+export function getStoredPreviewTicketByHash(tokenHash: string): StoredPreviewTicket | undefined {
+  const current = getStoredPreviewTickets();
+  return current.find((t) => t.bearerTokenHash === tokenHash);
+}
+
+export function getStoredPreviewTicketByRegistration(registrationId: string): StoredPreviewTicket | undefined {
+  const current = getStoredPreviewTickets();
+  return current.find((t) => t.registrationId === registrationId);
 }

@@ -208,12 +208,13 @@ describe("Runtime Crash Fixes & Settings Truthfulness", () => {
         </ThemeProvider>
       );
 
-      // Must not display hardcoded mock labels
+      // Must not display hardcoded mock labels or false "Live Verified" claims
       expect(html).not.toContain("Client Preview Runtime (Isolated Mock State)");
       expect(html).not.toContain("Mock Adapter");
-      // Must truthfully reflect production runtime and Resend verified status
+      expect(html).not.toContain("Configured &amp; Live Verified");
+      // Must truthfully reflect production runtime and unverified initial provider check state
       expect(html).toContain("PostgreSQL Production (Live Supabase Client)");
-      expect(html).toContain("Configured &amp; Live Verified");
+      expect(html).toContain("Status Pending Check");
       expect(html).toContain("Active persistent database connection");
       expect(html).toContain("Harshanth Lead");
 

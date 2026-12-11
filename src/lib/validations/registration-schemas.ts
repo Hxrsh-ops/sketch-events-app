@@ -33,7 +33,7 @@ export const mobileNumberSchema = z
   .nullable();
 
 /**
- * Canonical team member sub-schema shared across registration actions.
+ * Canonical team member sub-schema shared across both registration actions.
  */
 export const teamMemberSchema = z.object({
   name: z.string().trim().min(1, "Member name is required"),

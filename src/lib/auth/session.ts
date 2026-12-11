@@ -67,28 +67,28 @@ export const verifyAdminSession = cache(async function verifyAdminSession(): Pro
       };
     }
 
-    // Cryptographically verified signed session token
+    // Cryptographically verified signed session token (fail closed on any invalid/tampered/expired cookie)
     const verified = verifySignedSessionToken(previewCookie.value);
-    if (verified) {
+    if (!verified) {
       return {
-        isAuthenticated: true,
-        isAdmin: true,
-        user: {
-          id: verified.id,
-          name: verified.name,
-          email: verified.email,
-          role: verified.role,
-          avatarUrl: verified.avatarUrl,
-        },
+        isAuthenticated: false,
+        isAdmin: false,
+        user: null,
+        error: "INVALID_SESSION_TOKEN",
         isPreview: true,
       };
     }
 
     return {
-      isAuthenticated: false,
-      isAdmin: false,
-      user: null,
-      error: "INVALID_SESSION_TOKEN",
+      isAuthenticated: true,
+      isAdmin: true,
+      user: {
+        id: verified.id,
+        name: verified.name,
+        email: verified.email,
+        role: verified.role,
+        avatarUrl: verified.avatarUrl,
+      },
       isPreview: true,
     };
   }

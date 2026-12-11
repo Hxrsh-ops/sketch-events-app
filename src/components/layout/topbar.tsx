@@ -11,6 +11,8 @@ import {
   LogOut,
   Settings,
   ChevronDown,
+  CheckCircle2,
+  AlertTriangle,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -28,18 +30,33 @@ const DEFAULT_ADMIN_FALLBACK: AdminUser = {
   role: "event_manager",
 };
 
-interface TopbarProps {
-  onOpenMobileMenu?: () => void;
+export interface OperationalAlertItem {
+  id: string;
+  title: string;
+  description: string;
+  href: string;
+  severity: "info" | "warning" | "danger";
 }
 
-export function Topbar({ onOpenMobileMenu }: TopbarProps) {
+interface TopbarProps {
+  onOpenMobileMenu?: () => void;
+  operationalAlerts?: OperationalAlertItem[];
+  alertsError?: boolean;
+}
+
+export function Topbar({
+  onOpenMobileMenu,
+  operationalAlerts = [],
+  alertsError = false,
+}: TopbarProps) {
   const { user, signOut } = useAuth();
   const currentUser = user || DEFAULT_ADMIN_FALLBACK;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
-  const notificationsRef = useRef<HTMLDivElement>(null);
+  const notificationsContainerRef = useRef<HTMLDivElement>(null);
+  const notificationsTriggerRef = useRef<HTMLButtonElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,49 +64,53 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
   }, []);
 
   useEffect(() => {
-    if (!showNotifications && !showProfileMenu) return;
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        showNotifications &&
-        notificationsRef.current &&
-        !notificationsRef.current.contains(e.target as Node)
-      ) {
-        setShowNotifications(false);
-      }
-      if (
-        showProfileMenu &&
-        profileRef.current &&
-        !profileRef.current.contains(e.target as Node)
-      ) {
+    if (!showProfileMenu) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
         setShowProfileMenu(false);
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setShowNotifications(false);
         setShowProfileMenu(false);
       }
     };
-
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleEscape);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [showNotifications, showProfileMenu]);
+  }, [showProfileMenu]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsSearchOpen((prev) => !prev);
+      } else if (e.key === "Escape" && showNotifications) {
+        e.preventDefault();
+        setShowNotifications(false);
+        notificationsTriggerRef.current?.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [showNotifications]);
+
+  useEffect(() => {
+    if (!showNotifications) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        notificationsContainerRef.current &&
+        !notificationsContainerRef.current.contains(event.target as Node)
+      ) {
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [showNotifications]);
 
   const getInitials = (name: string) => {
     return name
@@ -126,7 +147,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         <button
           type="button"
           onClick={() => setIsSearchOpen(true)}
-          className="relative w-full text-left focus:outline-none group"
+          className="relative w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#18181B]/20 dark:focus-visible:ring-white/30 rounded-lg group"
           aria-label="Open universal search dialog"
         >
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 stroke-[2] text-[#5C6475] group-hover:text-[#172033] transition-colors" />
@@ -156,7 +177,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         {/* Quick Settings (Desktop/Tablet — accessible in mobile drawer on <sm) */}
         <Link
           href="/settings"
-          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
+          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
           title="Settings"
           aria-label="Settings"
         >
@@ -166,62 +187,104 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         {/* Communications Outbox (Desktop/Tablet — accessible in mobile drawer on <sm) */}
         <Link
           href="/communications"
-          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
+          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
           title="Communications Outbox"
           aria-label="Communications Outbox"
         >
           <Mail className="h-[19px] w-[19px] stroke-[2]" />
         </Link>
 
-        {/* Notifications Trigger */}
-        <div className="relative hidden sm:block" ref={notificationsRef}>
+        {/* Notifications Trigger & Dropdown */}
+        <div className="relative hidden sm:block" ref={notificationsContainerRef}>
           <button
+            ref={notificationsTriggerRef}
             type="button"
-            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-transparent hover:border-[#DDD6C5] hover:bg-[#FFF9EF] text-[#172033] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769E8]/30"
             title="Notifications"
             onClick={() => {
               setShowProfileMenu(false);
               setShowNotifications((prev) => !prev);
             }}
-            aria-label="Notifications"
+            aria-label={`Operational alerts (${operationalAlerts.length} active)`}
             aria-expanded={showNotifications}
             aria-haspopup="true"
+            aria-controls="topbar-notifications-panel"
           >
             <Bell className="h-[19px] w-[19px] stroke-[2]" />
-            <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[#F04438] ring-2 ring-[#FFFDF7]" />
+            {operationalAlerts.length > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[#F04438] ring-2 ring-[#FFFDF7]"
+              />
+            )}
           </button>
 
           {/* Clean Ivory Notification Dropdown */}
           {showNotifications && (
             <div
+              id="topbar-notifications-panel"
               role="region"
-              aria-label="Operational Alerts"
+              aria-label="Operational alerts"
               className="absolute right-0 mt-2.5 w-[calc(100vw-1.5rem)] max-w-[21rem] rounded-2xl border border-[#DDD6C5] bg-[#FFFDF7] p-4 shadow-lg z-50"
             >
               <div className="flex items-center justify-between pb-3 border-b border-[#E8E1D1]">
                 <span className="text-xs font-bold text-[#172033]">Operational Alerts</span>
-                <span className="text-[10px] text-[#172033] bg-[#FFD600] px-2 py-0.5 rounded-full font-bold">
-                  0 Active
+                <span
+                  className={cn(
+                    "text-[10px] px-2 py-0.5 rounded-full font-bold",
+                    alertsError
+                      ? "bg-[#FEE2E2] text-[#B91C1C]"
+                      : operationalAlerts.length > 0
+                      ? "bg-[#FFD600] text-[#172033]"
+                      : "bg-[#F4EDE0] text-[#172033]"
+                  )}
+                >
+                  {alertsError ? "Unavailable" : `${operationalAlerts.length} Active`}
                 </span>
               </div>
-              <div className="py-3">
-                <div className="p-3 rounded-xl bg-[#FFF9EF] border border-[#DDD6C5] text-center">
-                  <div className="text-xs font-bold text-[#172033]">
-                    All systems operational — no active alerts
+
+              <div className="py-2.5 space-y-2 max-h-72 overflow-y-auto">
+                {alertsError ? (
+                  <div className="p-3 rounded-xl border border-[#F04438]/30 bg-[#FEE2E2]/50 text-xs text-[#B91C1C] flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>Unable to load live operational alerts. Please refresh to retry.</span>
                   </div>
-                  <div className="text-[11px] text-[#5C6475] mt-1 leading-snug">
-                    {isPreview
-                      ? "Preview mode active. Connect Supabase for live operational alerts."
-                      : "Event capacity, attendance, and mail queues are within normal thresholds."}
+                ) : operationalAlerts.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-[#FFF9EF] border border-[#DDD6C5] text-center space-y-1">
+                    <CheckCircle2 className="h-5 w-5 mx-auto text-[#22A06B]" />
+                    <div className="text-xs font-bold text-[#172033]">
+                      All systems operational — no active alerts
+                    </div>
+                    <div className="text-[11px] text-[#5C6475] leading-snug">
+                      {isPreview
+                        ? "Preview mode active. Connect Supabase for live operational alerts."
+                        : "Event capacity, attendance, and mail queues are within normal thresholds."}
+                    </div>
+                    <Link
+                      href="/events"
+                      onClick={() => setShowNotifications(false)}
+                      className="inline-block mt-1.5 text-[11px] font-bold text-[#1769E8] hover:underline"
+                    >
+                      View Events
+                    </Link>
                   </div>
-                  <Link
-                    href="/events"
-                    onClick={() => setShowNotifications(false)}
-                    className="inline-block mt-2.5 text-[11px] font-bold text-[#1769E8] hover:underline"
-                  >
-                    View Events
-                  </Link>
-                </div>
+                ) : (
+                  operationalAlerts.map((alert) => (
+                    <Link
+                      key={alert.id}
+                      href={alert.href}
+                      onClick={() => setShowNotifications(false)}
+                      className="block p-3 rounded-xl bg-[#FFF9EF] border border-[#DDD6C5] hover:bg-[#FAF4E6] transition-colors"
+                    >
+                      <div className="text-xs font-bold text-[#172033]">
+                        {alert.title}
+                      </div>
+                      <div className="text-[11px] text-[#5C6475] mt-0.5 leading-snug">
+                        {alert.description}
+                      </div>
+                    </Link>
+                  ))
+                )}
               </div>
             </div>
           )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, ArrowRight, Award, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -70,11 +71,12 @@ export default function CertificateVerifySearchPage() {
                     setCertInput(e.target.value);
                     if (error) setError(null);
                   }}
+                  aria-describedby={error ? "cert-number-error" : undefined}
                   className="pl-10 pr-3 h-12 text-xs sm:text-sm font-mono rounded-xl border-[#DDD6C5] bg-[#FFF9EF] text-[#172033] placeholder:text-[#7A8394] focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/20"
                 />
               </div>
               {error && (
-                <p role="alert" className="text-xs text-[#B91C1C] font-semibold">
+                <p id="cert-number-error" role="alert" className="text-xs text-[#B91C1C] font-semibold">
                   {error}
                 </p>
               )}
@@ -96,6 +98,15 @@ export default function CertificateVerifySearchPage() {
               Looking for event passes? Attendee QR passes are accessible via their individual ticket link sent by email.
             </p>
           </div>
+        </div>
+
+        <div className="text-center">
+          <Link
+            href="/explore"
+            className="inline-flex min-h-[44px] items-center gap-1.5 py-2 px-3 text-xs font-semibold text-[#656B73] dark:text-[#9CA3AF] hover:text-[#17191C] dark:hover:text-white transition-colors"
+          >
+            &larr; Browse Public Events
+          </Link>
         </div>
       </div>
     </div>

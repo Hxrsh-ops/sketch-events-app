@@ -301,15 +301,15 @@ export default function AuditClient({
 
         {/* Desktop Table (hidden sm:block) */}
         <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-xs text-[#172033]">
+          <table className="w-full text-left text-xs text-[#172033]">
             <thead className="border-b border-[#E8E1D1] bg-[#FAF4E6]/80 text-[11px] font-extrabold text-[#172033]">
               <tr>
-                <th className="py-3.5 pl-6 pr-4">Timestamp</th>
-                <th className="px-4 py-3.5">Administrator</th>
-                <th className="px-4 py-3.5">Action</th>
-                <th className="px-4 py-3.5">Target Entity</th>
-                <th className="px-4 py-3.5">Audit Payload / Notes</th>
-                <th className="py-3.5 pl-2 pr-5 w-10 text-right">
+                <th className="py-3.5 pl-4 pr-3 whitespace-nowrap">Timestamp</th>
+                <th className="px-3 py-3.5 whitespace-nowrap">Administrator</th>
+                <th className="px-3 py-3.5 whitespace-nowrap">Action</th>
+                <th className="px-3 py-3.5 whitespace-nowrap">Target Entity</th>
+                <th className="px-3 py-3.5">Audit Payload / Notes</th>
+                <th className="py-3.5 pl-2 pr-4 w-10 text-right whitespace-nowrap">
                   <span className="sr-only">Inspect</span>
                 </th>
               </tr>
@@ -372,11 +372,11 @@ export default function AuditClient({
                       }}
                       className="hover:bg-[#FFF9EF] text-[#172033] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:bg-[#FFF9EF]"
                     >
-                      <td className="py-3.5 pl-6 pr-4 text-[#172033]/85 font-mono text-[11.5px] tabular-nums whitespace-nowrap">
-                        {log.timestamp}
+                      <td className="py-3.5 pl-4 pr-3 text-[#172033]/85 font-mono text-[11.5px] tabular-nums whitespace-nowrap" title={log.timestamp}>
+                        {formatAuditTimestamp(log.timestamp)}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-2.5">
+                      <td className="px-3 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
                           <div
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold ${
                               avatarTones[idx % avatarTones.length]
@@ -389,23 +389,23 @@ export default function AuditClient({
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-3 py-3.5 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-[10.5px] font-extrabold tracking-wide ${actionPill}`}
+                          className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-extrabold tracking-wide ${actionPill}`}
                         >
                           {log.action}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-[12px] font-semibold text-[#172033] whitespace-nowrap">
+                      <td className="px-3 py-3.5 font-mono text-[12px] font-semibold text-[#172033] max-w-[180px] truncate" title={log.target}>
                         {log.target}
                       </td>
                       <td
-                        className="px-4 py-3.5 text-[11.5px] font-mono text-[#5C6475] max-w-xs truncate"
+                        className="px-3 py-3.5 text-[11.5px] font-mono text-[#5C6475] max-w-[240px] truncate"
                         title={log.details}
                       >
                         {log.details}
                       </td>
-                      <td className="py-3.5 pl-2 pr-5 text-right text-[#5C6475]">
+                      <td className="py-3.5 pl-2 pr-4 text-right text-[#5C6475]">
                         <MoreHorizontal className="h-4 w-4 inline-block" />
                       </td>
                     </tr>
@@ -448,8 +448,8 @@ export default function AuditClient({
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-[#5C6475] font-medium">Timestamp:</span>
-                <span className="font-mono text-[#5C6475] text-right">
-                  {selectedLog.timestamp}
+                <span className="font-mono text-[#5C6475] text-right" title={selectedLog.timestamp}>
+                  {formatAuditTimestamp(selectedLog.timestamp)}
                 </span>
               </div>
             </div>

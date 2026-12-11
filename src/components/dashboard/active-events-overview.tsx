@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { ArrowUpRight, Calendar, MapPin, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { MemphisCornerAccent } from "@/components/theme/memphis-ui";
 import { MOCK_EVENTS } from "@/lib/mock-data";
 import { EventItem } from "@/types";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 interface ActiveEventsOverviewProps {
   events?: EventItem[];
@@ -43,15 +43,15 @@ export function ActiveEventsOverview({
             </p>
           </div>
 
-          <Link href="/events" className="shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 rounded-full border-[#DDD6C5] px-3 text-xs font-bold text-[#172033] bg-[#FFFDF7] hover:bg-[#FAF4E6] shadow-none whitespace-nowrap"
-            >
-              <span>View All</span>
-              <ChevronRight className="ml-1 h-3.5 w-3.5 text-[#5C6475] shrink-0" />
-            </Button>
+          <Link
+            href="/events"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "shrink-0 h-8 rounded-full border-[#DDD6C5] px-3 text-xs font-bold text-[#172033] bg-[#FFFDF7] hover:bg-[#FAF4E6] shadow-none whitespace-nowrap"
+            )}
+          >
+            <span>View All</span>
+            <ChevronRight className="ml-1 h-3.5 w-3.5 text-[#5C6475] shrink-0" />
           </Link>
         </div>
 
@@ -120,18 +120,19 @@ export function ActiveEventsOverview({
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                      <Link href={`/events/${event.id}`} className="flex-1 sm:flex-initial">
-                        <Button
-                          variant="default"
-                          size="sm"
-                          className="w-full sm:w-auto h-8 rounded-full px-3.5 text-[11px] font-bold text-[#FFFDF7] bg-[#172033] hover:bg-[#24304A] shadow-none"
-                        >
-                          Manage
-                        </Button>
+                      <Link
+                        href={`/events/${event.id}`}
+                        className={cn(
+                          buttonVariants({ variant: "default", size: "sm" }),
+                          "flex-1 sm:flex-initial w-full sm:w-auto h-8 rounded-full px-3.5 text-[11px] font-bold text-[#FFFDF7] bg-[#172033] hover:bg-[#24304A] shadow-none"
+                        )}
+                      >
+                        Manage
                       </Link>
                       <Link
                         href={`/e/${event.slug}`}
                         target="_blank"
+                        rel="noopener noreferrer"
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DDD6C5] text-[#5C6475] bg-[#FFFDF7] hover:bg-[#FAF4E6] hover:text-[#172033] transition-colors"
                         title="Open Public Page"
                         aria-label={`Open public page for ${event.title}`}

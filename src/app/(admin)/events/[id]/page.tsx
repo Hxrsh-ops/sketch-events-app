@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarX2, AlertTriangle, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { verifyAdminSession } from "@/lib/auth/session";
 import { AccessDenied } from "@/components/auth/access-denied";
 import EventDetailClient from "./event-detail-client";
+import { cn } from "@/lib/utils";
 
 interface EventDetailPageProps {
   params: Promise<{ id: string }>;
@@ -84,16 +85,24 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
           </div>
 
           <div className="pt-2 flex items-center justify-center gap-3">
-            <Link href={`/events/${id}`}>
-              <Button variant="outline" size="sm" className="rounded-full text-xs font-semibold px-4 gap-1.5 border-red-200 dark:border-red-800/40">
-                <RefreshCw className="h-3 w-3" />
-                <span>Retry Request</span>
-              </Button>
+            <Link
+              href={`/events/${id}`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "rounded-full text-xs font-semibold px-4 gap-1.5 border-red-200 dark:border-red-800/40"
+              )}
+            >
+              <RefreshCw className="h-3 w-3" />
+              <span>Retry Request</span>
             </Link>
-            <Link href="/events">
-              <Button variant="charcoal" size="sm" className="rounded-full text-xs font-semibold px-5">
-                Return to Directory
-              </Button>
+            <Link
+              href="/events"
+              className={cn(
+                buttonVariants({ variant: "charcoal", size: "sm" }),
+                "rounded-full text-xs font-semibold px-5"
+              )}
+            >
+              Return to Directory
             </Link>
           </div>
         </div>
@@ -130,10 +139,14 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
           </div>
 
           <div className="pt-2">
-            <Link href="/events">
-              <Button variant="charcoal" size="sm" className="rounded-full text-xs font-semibold px-5">
-                Return to Directory
-              </Button>
+            <Link
+              href="/events"
+              className={cn(
+                buttonVariants({ variant: "charcoal", size: "sm" }),
+                "rounded-full text-xs font-semibold px-5"
+              )}
+            >
+              Return to Directory
             </Link>
           </div>
         </div>

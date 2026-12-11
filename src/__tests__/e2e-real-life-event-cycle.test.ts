@@ -9,7 +9,11 @@ import { getLiveTicketAction } from "@/app/actions/ticket-actions";
 import { updateSession } from "@/lib/supabase/middleware";
 import { NextRequest } from "next/server";
 import * as sessionModule from "@/lib/auth/session";
-import { resetAppEnvCache } from "@/lib/env";
+import {
+  isPlaceholderSupabaseKey,
+  isPlaceholderSupabaseUrl,
+  resetAppEnvCache,
+} from "@/lib/env";
 
 // Mock next/cache so revalidatePath does not fail in test environment
 vi.mock("next/cache", () => ({
@@ -44,6 +48,7 @@ function isPlaceholderSupabaseValue(value: string | undefined): boolean {
   if (!normalized) return true;
   return (
     normalized.includes("your-project-ref") ||
+    normalized.includes("your-project.supabase.co") ||
     normalized.includes("example.supabase.co") ||
     normalized.includes("your-supabase-") ||
     normalized.includes("your-anon-key") ||
@@ -90,17 +95,21 @@ describe.runIf(isLiveDb)("Real-Life Sketch Event Lifecycle & Security Hardening 
 
   afterAll(async () => {
     // Clean up created test data cleanly
-    for (const certId of createdCertIds) {
-      await adminSupabase.from("certificates").delete().eq("id", certId);
-    }
+    await Promise.all(
+      createdCertIds.map((certId) =>
+        adminSupabase.from("certificates").delete().eq("id", certId)
+      )
+    );
 
     for (const eventId of createdEventIds) {
-      await adminSupabase.from("round_advancements").delete().eq("event_id", eventId);
-      await adminSupabase.from("round_submissions").delete().eq("event_id", eventId);
-      await adminSupabase.from("rounds").delete().eq("event_id", eventId);
-      await adminSupabase.from("attendance_records").delete().eq("event_id", eventId);
-      await adminSupabase.from("communications_outbox").delete().eq("event_id", eventId);
-      await adminSupabase.from("tickets").delete().eq("event_id", eventId);
+      await Promise.all([
+        adminSupabase.from("round_advancements").delete().eq("event_id", eventId),
+        adminSupabase.from("round_submissions").delete().eq("event_id", eventId),
+        adminSupabase.from("rounds").delete().eq("event_id", eventId),
+        adminSupabase.from("attendance_records").delete().eq("event_id", eventId),
+        adminSupabase.from("communications_outbox").delete().eq("event_id", eventId),
+        adminSupabase.from("tickets").delete().eq("event_id", eventId),
+      ]);
       await adminSupabase.from("registrations").delete().eq("event_id", eventId);
       await adminSupabase.from("teams").delete().eq("event_id", eventId);
       await adminSupabase.from("events").delete().eq("id", eventId);
@@ -110,7 +119,7 @@ describe.runIf(isLiveDb)("Real-Life Sketch Event Lifecycle & Security Hardening 
       await adminSupabase.from("ticket_template_versions").delete().eq("template_id", templateId);
       await adminSupabase.from("ticket_templates").delete().eq("id", templateId);
     }
-  });
+  }, 30000);
 
   it("Executes full event lifecycle: Event Creation -> Form Builder -> Registration -> Static QR Pass -> Check-In -> Rounds -> Certificates", async () => {
     const timestamp = Date.now();

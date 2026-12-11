@@ -116,23 +116,46 @@ export class EmailOutboxWorker {
       let attachments: EmailAttachment[] | undefined;
 
       if (job.templateType === "ticket_pass") {
-        // Retrieve custom ticket template design if assigned to this event
+        // Retrieve custom ticket template design: issued ticket version first, then event-assigned version
         let design: TicketDesignData = DEFAULT_UNIFIED_TICKET_DESIGN;
         if ((job.payload as any)?.template_design) {
           design = (job.payload as any).template_design;
-        } else if (job.eventId && supabase) {
-          try {
-            const { data: eventRow } = await (supabase as any)
-              .from("events")
-              .select("ticket_template_version_id, ticket_template_versions:ticket_template_version_id(design_data)")
-              .eq("id", job.eventId)
-              .maybeSingle();
-
-            if (eventRow?.ticket_template_versions?.design_data) {
-              design = eventRow.ticket_template_versions.design_data as TicketDesignData;
+        } else if (supabase) {
+          let resolvedDesign: TicketDesignData | null = null;
+          const ticketNumber = (job.payload as any)?.ticket_number;
+          if (ticketNumber) {
+            try {
+              const { data: ticketRow } = await (supabase as any)
+                .from("tickets")
+                .select("template_version_id, ticket_template_versions:template_version_id(design_data)")
+                .eq("ticket_number", ticketNumber)
+                .maybeSingle();
+              if (ticketRow?.ticket_template_versions?.design_data) {
+                resolvedDesign = ticketRow.ticket_template_versions.design_data as TicketDesignData;
+              }
+            } catch {
+              // Fall back to event-level template version
             }
-          } catch {
-            // Graceful fallback to default design
+          }
+
+          if (!resolvedDesign && job.eventId) {
+            try {
+              const { data: eventRow } = await (supabase as any)
+                .from("events")
+                .select("ticket_template_version_id, ticket_template_versions:ticket_template_version_id(design_data)")
+                .eq("id", job.eventId)
+                .maybeSingle();
+
+              if (eventRow?.ticket_template_versions?.design_data) {
+                resolvedDesign = eventRow.ticket_template_versions.design_data as TicketDesignData;
+              }
+            } catch {
+              // Graceful fallback to default design
+            }
+          }
+
+          if (resolvedDesign) {
+            design = resolvedDesign;
           }
         }
 
@@ -177,6 +200,7 @@ export class EmailOutboxWorker {
             teamName: (enrichedPayload as any)?.team_name || null,
             badgeText: design?.stub?.badgeText || "OFFICIAL ADMISSION PASS",
             qrPayload,
+            design,
           });
 
           const pdfAttachmentName = `${ticketNum}_pass.pdf`;

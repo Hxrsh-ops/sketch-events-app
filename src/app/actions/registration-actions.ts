@@ -8,6 +8,8 @@ import {
   getStoredEvents,
   getStoredSubmissions,
   saveSubmission,
+  saveStoredPreviewTicket,
+  getStoredPreviewTicketByRegistration,
 } from "@/lib/registration-store";
 import { RegistrationSubmission } from "@/types";
 import { RegistrationMode } from "@/types/database";
@@ -228,6 +230,9 @@ export async function registerForEventAction(
       );
 
       if (existingStudentSubmission) {
+        const existingTicket = getStoredPreviewTicketByRegistration(
+          existingStudentSubmission.registrationId
+        );
         return {
           success: false,
           error: "ALREADY_REGISTERED",
@@ -240,6 +245,8 @@ export async function registerForEventAction(
             teamName: existingStudentSubmission.teamName,
             eventTitle: event.title,
             registeredAt: existingStudentSubmission.submittedAt,
+            ticketNumber: existingTicket?.ticketNumber,
+            liveTicketUrl: existingTicket?.liveTicketUrl,
             isExisting: true,
           },
         };
@@ -255,6 +262,9 @@ export async function registerForEventAction(
       );
 
       if (existingEmailSubmission && !data.allowSharedEmail) {
+        const existingTicket = getStoredPreviewTicketByRegistration(
+          existingEmailSubmission.registrationId
+        );
         return {
           success: false,
           error: "ALREADY_REGISTERED",
@@ -267,6 +277,8 @@ export async function registerForEventAction(
             teamName: existingEmailSubmission.teamName,
             eventTitle: event.title,
             registeredAt: existingEmailSubmission.submittedAt,
+            ticketNumber: existingTicket?.ticketNumber,
+            liveTicketUrl: existingTicket?.liveTicketUrl,
             isExisting: true,
           },
         };
@@ -320,6 +332,32 @@ export async function registerForEventAction(
 
       saveSubmission(submissionRecord);
 
+      const { rawToken, tokenHash } = generateTicketBearerToken();
+      const previewTicketNumber = `TKT-${generatedRegId.replace(/^REG-/, "")}`;
+      const previewBaseUrl = getAppEnv().appUrl.replace(/\/+$/, "");
+      const previewLiveTicketUrl = `${previewBaseUrl}/tickets/${rawToken}`;
+
+      saveStoredPreviewTicket({
+        ticketId: `tkt-${Date.now().toString(36)}`,
+        ticketNumber: previewTicketNumber,
+        bearerTokenHash: tokenHash,
+        registrationId: generatedRegId,
+        qrCredentialId: generatedCredHash,
+        eventId: event.id,
+        eventTitle: event.title,
+        eventSlug: event.slug,
+        venue: event.venue,
+        venueMode: event.venueMode,
+        startDate: event.startDate,
+        endDate: event.endDate,
+        attendeeName: data.attendeeName,
+        teamName: data.mode === "team" ? data.teamName || null : null,
+        ticketStatus: "active",
+        attendanceStatus: "not_checked_in",
+        liveTicketUrl: previewLiveTicketUrl,
+        createdAt: submittedAt,
+      });
+
       return {
         success: true,
         data: {
@@ -330,6 +368,8 @@ export async function registerForEventAction(
           teamName: data.mode === "team" ? data.teamName || undefined : undefined,
           eventTitle: event.title,
           registeredAt: submittedAt,
+          ticketNumber: previewTicketNumber,
+          liveTicketUrl: previewLiveTicketUrl,
         },
         message: "Registration confirmed successfully (preview mode).",
       };
@@ -601,25 +641,27 @@ export async function registerForEventAction(
                   for (const member of memberRegs) {
                     const memberTokens = generateTicketBearerToken();
                     const memberTicketNum = `TKT-${member.registration_id.replace(/^REG-/, "")}`;
-                    await SketchRepository.issueOrReconcileTicket({
+                    const memberTicketRes = await SketchRepository.issueOrReconcileTicket({
                       registrationId: member.id,
                       bearerTokenHash: memberTokens.tokenHash,
                       ticketNumber: memberTicketNum,
                     });
-                    const memberLiveUrl = `${appUrl}/tickets/${memberTokens.rawToken}`;
-                    const memberCanonicalQr =
-                      member.qr_credential_id || member.registration_id || memberTicketNum;
-                    const memberQrDataUrl = memberCanonicalQr
-                      ? buildSignedQrUrl(memberCanonicalQr, appUrl)
-                      : undefined;
+                    if (memberTicketRes.success && !memberTicketRes.isExisting) {
+                      const memberLiveUrl = `${appUrl}/tickets/${memberTokens.rawToken}`;
+                      const memberCanonicalQr =
+                        member.qr_credential_id || member.registration_id || memberTicketNum;
+                      const memberQrDataUrl = memberCanonicalQr
+                        ? buildSignedQrUrl(memberCanonicalQr, appUrl)
+                        : undefined;
 
-                    await SketchRepository.updateOutboxTicketPassPayload({
-                      eventId: authoritativeEventId,
-                      recipientEmail: member.email,
-                      liveTicketUrl: memberLiveUrl,
-                      ticketNumber: memberTicketNum,
-                      qrCodeDataUrl: memberQrDataUrl,
-                    });
+                      await SketchRepository.updateOutboxTicketPassPayload({
+                        eventId: authoritativeEventId,
+                        recipientEmail: member.email,
+                        liveTicketUrl: memberLiveUrl,
+                        ticketNumber: memberTicketRes.ticketNumber || memberTicketNum,
+                        qrCodeDataUrl: memberQrDataUrl,
+                      });
+                    }
                   }
                 }
               }
@@ -684,7 +726,7 @@ import {
   registrationActionSchema,
   type RegistrationActionInput,
   type RegistrationActionResult,
-} from "@/lib/registration-schemas";
+} from "@/lib/validations/registration-schemas";
 
 export type { RegistrationActionInput, RegistrationActionResult };
 
@@ -706,9 +748,79 @@ async function resolveEvent(slugOrId: string): Promise<EventItem | null> {
     } catch {
       return null;
     }
+  } else {
+    const supabase = await createClient();
+    if (supabase && typeof (supabase as any).from === "function") {
+      try {
+        const bySlugRes = await (supabase as any)
+          .from("events")
+          .select("*")
+          .eq("slug", cleanSlug)
+          .maybeSingle();
+        if (!bySlugRes?.error && bySlugRes?.data) {
+          return {
+            id: bySlugRes.data.id,
+            slug: bySlugRes.data.slug,
+            title: bySlugRes.data.title,
+            category: bySlugRes.data.category,
+            shortDescription: bySlugRes.data.short_description || "",
+            description: bySlugRes.data.description || "",
+            posterUrl: bySlugRes.data.poster_url || "",
+            startDate: bySlugRes.data.start_date,
+            endDate: bySlugRes.data.end_date,
+            venue: bySlugRes.data.venue,
+            venueMode: bySlugRes.data.venue_mode,
+            capacity: bySlugRes.data.capacity,
+            registeredCount: bySlugRes.data.registered_count ?? 0,
+            checkedInCount: bySlugRes.data.checked_in_count ?? 0,
+            lifecycle: bySlugRes.data.lifecycle,
+            registrationState: bySlugRes.data.registration_state,
+            hasTeams: Boolean(bySlugRes.data.has_teams),
+            minTeamSize: bySlugRes.data.min_team_size || undefined,
+            maxTeamSize: bySlugRes.data.max_team_size || undefined,
+            hasRounds: Boolean(bySlugRes.data.has_rounds),
+            featured: Boolean(bySlugRes.data.featured),
+          };
+        }
+        if (isValidUuid(rawIdentifier)) {
+          const byIdRes = await (supabase as any)
+            .from("events")
+            .select("*")
+            .eq("id", rawIdentifier)
+            .maybeSingle();
+          if (!byIdRes?.error && byIdRes?.data) {
+            return {
+              id: byIdRes.data.id,
+              slug: byIdRes.data.slug,
+              title: byIdRes.data.title,
+              category: byIdRes.data.category,
+              shortDescription: byIdRes.data.short_description || "",
+              description: byIdRes.data.description || "",
+              posterUrl: byIdRes.data.poster_url || "",
+              startDate: byIdRes.data.start_date,
+              endDate: byIdRes.data.end_date,
+              venue: byIdRes.data.venue,
+              venueMode: byIdRes.data.venue_mode,
+              capacity: byIdRes.data.capacity,
+              registeredCount: byIdRes.data.registered_count ?? 0,
+              checkedInCount: byIdRes.data.checked_in_count ?? 0,
+              lifecycle: byIdRes.data.lifecycle,
+              registrationState: byIdRes.data.registration_state,
+              hasTeams: Boolean(byIdRes.data.has_teams),
+              minTeamSize: byIdRes.data.min_team_size || undefined,
+              maxTeamSize: byIdRes.data.max_team_size || undefined,
+              hasRounds: Boolean(byIdRes.data.has_rounds),
+              featured: Boolean(byIdRes.data.featured),
+            };
+          }
+        }
+      } catch {
+        // Ignore and fallback to local preview events
+      }
+    }
   }
 
-  // In preview mode, check local preview stores/mocks
+  // Check static/stored preview events (for local preview mode)
   const storedEvents = getStoredEvents();
   const candidates = storedEvents.length > 0 ? storedEvents : MOCK_EVENTS;
   const found = candidates.find((e) => {
@@ -929,7 +1041,7 @@ export async function validateAndProcessRegistration(
     };
   }
 
-  // Explicit Preview Mode (no Supabase persistence — returns ephemeral/mock preview result)
+  // Explicit Preview Mode (no Supabase persistence — returns ephemeral/mock preview result clearly flagged)
   const registrationId = `REG-${new Date().getFullYear()}-${crypto.randomInt(1000, 9999)}`;
   const qrCredentialId = `qr_cred_${crypto.randomUUID().replace(/-/g, "").substring(0, 16)}`;
   const registeredAt = new Date().toISOString();
