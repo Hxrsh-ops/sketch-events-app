@@ -2,14 +2,32 @@ import { NextResponse } from "next/server";
 import { getAppEnv } from "@/lib/env";
 import { SketchRepository } from "@/lib/supabase/repository";
 import { generateCertificatePdf } from "@/lib/pdf/pass-and-cert-pdf";
+import { checkRateLimit, extractClientIp } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ number: string }> }
 ) {
   try {
+    if (process.env.NODE_ENV !== "test") {
+      const clientIp = extractClientIp((name) => request.headers.get(name));
+      const limit = checkRateLimit(`cert-pdf:ip:${clientIp}`, {
+        limit: 20,
+        windowMs: 60_000,
+      });
+      if (!limit.allowed) {
+        return NextResponse.json(
+          { error: "Too many PDF download requests. Please try again shortly." },
+          {
+            status: 429,
+            headers: { "Retry-After": String(limit.retryAfterSeconds) },
+          }
+        );
+      }
+    }
+
     const { number } = await params;
     const cleanNumber = (number || "").trim();
 

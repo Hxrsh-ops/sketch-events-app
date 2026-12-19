@@ -3,7 +3,9 @@
 import crypto from "crypto";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { SketchRepository } from "@/lib/supabase/repository";
+import { checkRateLimit, extractClientIp } from "@/lib/security/rate-limit";
 import {
   getStoredEvents,
   getStoredSubmissions,
@@ -82,6 +84,38 @@ export async function registerForEventAction(
 
     const data = parseResult.data;
     const normalizedEmail = data.email.trim().toLowerCase();
+
+    // 1b. Rate-limit public registration submissions (skip in vitest unit tests)
+    if (process.env.NODE_ENV !== "test") {
+      try {
+        const reqHeaders = await headers();
+        const clientIp = extractClientIp((name) => reqHeaders.get(name));
+        const ipLimit = checkRateLimit(`reg:ip:${clientIp}`, {
+          limit: 15,
+          windowMs: 60_000,
+        });
+        if (!ipLimit.allowed) {
+          return {
+            success: false,
+            error: "RATE_LIMITED",
+            message: `Too many registration attempts. Please wait ${ipLimit.retryAfterSeconds} seconds and try again.`,
+          };
+        }
+        const emailEventLimit = checkRateLimit(
+          `reg:email:${data.eventId}:${normalizedEmail}`,
+          { limit: 5, windowMs: 60_000 }
+        );
+        if (!emailEventLimit.allowed) {
+          return {
+            success: false,
+            error: "RATE_LIMITED",
+            message: `Too many attempts for this email. Please wait ${emailEventLimit.retryAfterSeconds} seconds and try again.`,
+          };
+        }
+      } catch {
+        // headers() unavailable outside Next.js request lifecycle
+      }
+    }
     const mappedTeamMembers = data.teamMembers.map((m) => ({
       name: m.name,
       email: m.email.trim().toLowerCase(),
@@ -494,61 +528,14 @@ export async function registerForEventAction(
 
     if (!regResult.success) {
       if (regResult.error === "ALREADY_REGISTERED") {
-        const existing = await SketchRepository.getRegistrationByEventAndEmail(
-          authoritativeEventId,
-          normalizedEmail,
-          data.attendeeName
-        );
-
-        if (existing) {
-          const appUrl = getAppEnv().appUrl.replace(/\/+$/, "");
-          let liveTicketUrl = existing.liveTicketUrl;
-          let ticketNumber = existing.ticketNumber;
-
-          // Only issue a ticket when none exists yet; never overwrite or rotate an existing ticket's bearer token
-          if (!existing.ticketId) {
-            const { rawToken, tokenHash } = generateTicketBearerToken();
-            ticketNumber = ticketNumber || `TKT-${existing.registrationId.replace(/^REG-/, "")}`;
-
-            const ticketRes = await SketchRepository.issueOrReconcileTicket({
-              registrationId: existing.id,
-              bearerTokenHash: tokenHash,
-              ticketNumber,
-            });
-
-            if (ticketRes.ticketNumber) {
-              ticketNumber = ticketRes.ticketNumber;
-            }
-
-            if (ticketRes.success && !ticketRes.isExisting) {
-              liveTicketUrl = `${appUrl}/tickets/${rawToken}`;
-              await SketchRepository.updateOutboxTicketPassPayload({
-                eventId: authoritativeEventId,
-                recipientEmail: normalizedEmail,
-                liveTicketUrl,
-                ticketNumber,
-              });
-            }
-          }
-
-          return {
-            success: false,
-            error: "ALREADY_REGISTERED",
-            message: "You are already registered for this event.",
-            data: {
-              registrationId: existing.registrationId,
-              qrCredentialId: existing.qrCredentialId,
-              attendeeName: existing.attendeeName,
-              email: normalizedEmail,
-              teamName: existing.teamName,
-              eventTitle: event.title,
-              registeredAt: existing.createdAt,
-              ticketNumber,
-              liveTicketUrl,
-              isExisting: true,
-            },
-          };
-        }
+        // Security (VULN-002): Never expose liveTicketUrl, qrCredentialId, or
+        // attendee PII in an unauthenticated ALREADY_REGISTERED response.
+        return {
+          success: false,
+          error: "ALREADY_REGISTERED",
+          message:
+            "This email is already registered for this event. Please check your inbox for your existing admission pass or contact the organizing team.",
+        };
       }
 
       const isSafeError = regResult.error && regResult.error in SAFE_BUSINESS_ERRORS;
@@ -701,6 +688,7 @@ export async function registerForEventAction(
         registeredAt: new Date().toISOString(),
         ticketNumber: issuedTicketNumber,
         liveTicketUrl,
+        communityLink: event.communityLink || undefined,
         isExisting: false,
       },
       message: "Registration confirmed successfully.",

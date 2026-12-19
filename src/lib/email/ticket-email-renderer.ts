@@ -47,6 +47,9 @@ function sanitizeColor(color: string | undefined, fallback: string): string {
 function sanitizeImageUrl(url?: string): string {
   if (!url) return "";
   const trimmed = url.trim();
+  // Security (Low #4): Reject quotes, parens, backslashes, semicolons, whitespace, and angle brackets
+  // to prevent CSS url('...') or HTML attribute breakout in email clients.
+  if (/['"()\\;\s<>]/.test(trimmed)) return "";
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
   return "";

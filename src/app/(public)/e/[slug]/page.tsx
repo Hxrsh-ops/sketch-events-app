@@ -80,9 +80,18 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
     notFound();
   }
 
+  // Security (VULN-003): Never serialize private WhatsApp communityLink into the
+  // public RSC HTML payload prior to registration; pass only a boolean indicator.
+  const hasCommunityLink = Boolean(event.communityLink?.trim());
+  const publicSafeEvent = {
+    ...event,
+    communityLink: undefined,
+  };
+
   return (
     <PublicEventClient
-      event={event}
+      event={publicSafeEvent}
+      hasCommunityLink={hasCommunityLink}
       rounds={rounds || undefined}
       isPreview={isPreview}
       customTicketDesign={customTicketDesign || undefined}

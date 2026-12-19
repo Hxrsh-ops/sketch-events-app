@@ -69,6 +69,7 @@ import styles from "./ambient-bg.module.css";
 
 interface PublicEventClientProps {
   event: EventItem;
+  hasCommunityLink?: boolean;
   rounds?: Round[];
   isPreview?: boolean;
   bgOverlayOpacity?: number;
@@ -77,11 +78,15 @@ interface PublicEventClientProps {
 
 export default function PublicEventClient({
   event,
+  hasCommunityLink = false,
   rounds,
   isPreview = false,
   bgOverlayOpacity,
   customTicketDesign,
 }: PublicEventClientProps) {
+  const hasPrivateCommunityGroup = Boolean(
+    hasCommunityLink || event.communityLink?.trim()
+  );
   const coverImageUrl = (event.heroImage || event.posterUrl || "").trim();
   const polaroidImageUrl = (event.heroCardConfig?.polaroidUrl || "").trim();
   const displayPosterUrl = polaroidImageUrl || coverImageUrl;
@@ -233,9 +238,12 @@ export default function PublicEventClient({
     teamName?: string;
     ticketNumber?: string;
     liveTicketUrl?: string;
+    communityLink?: string;
     isExisting?: boolean;
     isMockPreview?: boolean;
   } | null>(null);
+  const unlockedCommunityLink =
+    registrationResult?.communityLink || event.communityLink || "";
   const [confirmationQrDataUrl, setConfirmationQrDataUrl] = useState<string | null>(null);
 
   // Generate real scannable QR Code Data URL on confirmation
@@ -664,6 +672,7 @@ export default function PublicEventClient({
           teamName: result.data.teamName,
           ticketNumber: result.data.ticketNumber,
           liveTicketUrl: result.data.liveTicketUrl,
+          communityLink: result.data.communityLink,
           isExisting: false,
           isMockPreview: false,
         });
@@ -868,7 +877,7 @@ export default function PublicEventClient({
                       </span>
                     )}
 
-                    {event.communityLink && (
+                    {hasPrivateCommunityGroup && (
                       <span className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border-2 border-[#121212] bg-[#2EC4B6]/25 px-4 py-1.5 font-quicksand text-[11px] font-black text-[#121212]">
                         <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                         <span>Private WhatsApp Group Unlocked After Registration</span>
@@ -1414,7 +1423,7 @@ export default function PublicEventClient({
                   </div>
                 )}
 
-                {event.communityLink && (
+                {unlockedCommunityLink && (
                   <div className="max-w-md mx-auto rounded-2xl border-2 border-[#121212] bg-[#2EC4B6]/25 p-5 shadow-[3px_3px_0_0_#121212] text-center space-y-3">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-[#121212] text-white px-3 py-0.5 font-quicksand text-[10px] font-black uppercase tracking-wider">
                       <MessageCircle className="h-3 w-3" />
@@ -1429,7 +1438,7 @@ export default function PublicEventClient({
                       </p>
                     </div>
                     <a
-                      href={event.communityLink}
+                      href={unlockedCommunityLink}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#121212] hover:bg-[#2a2a2a] text-white px-6 py-2.5 font-quicksand text-xs font-black transition-colors"
@@ -2008,7 +2017,7 @@ export default function PublicEventClient({
                     </span>
                   )}
 
-                  {event.communityLink && (
+                  {hasPrivateCommunityGroup && (
                     <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#DCFCE7] px-4 py-1.5 text-[11px] font-extrabold text-[#166534]">
                       <MessageCircle className="h-3.5 w-3.5" />
                       <span>Private WhatsApp Group Unlocked After Registration</span>
@@ -2562,7 +2571,7 @@ export default function PublicEventClient({
                 )}
 
                 {/* Participants-Only WhatsApp Group */}
-                {event.communityLink && (
+                {unlockedCommunityLink && (
                   <div className="max-w-md mx-auto rounded-2xl border border-[#BBF7D0] bg-[#DCFCE7] p-5 text-center space-y-3">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-[#166534] text-[#FFFDF7] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
                       <MessageCircle className="h-3 w-3" />
@@ -2577,7 +2586,7 @@ export default function PublicEventClient({
                       </p>
                     </div>
                     <a
-                      href={event.communityLink}
+                      href={unlockedCommunityLink}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#166534] hover:bg-[#14532D] text-[#FFFDF7] px-6 py-2.5 text-xs font-extrabold transition-colors"
@@ -3223,7 +3232,7 @@ export default function PublicEventClient({
                 </span>
               )}
 
-              {event.communityLink && (
+              {hasPrivateCommunityGroup && (
                 <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                   <MessageCircle className="h-3.5 w-3.5" />
                   <span>Private WhatsApp Group Unlocked After Registration</span>
@@ -3790,7 +3799,7 @@ export default function PublicEventClient({
               )}
 
               {/* Participants-Only WhatsApp Group (Revealed ONLY after confirmed registration) */}
-              {event.communityLink && (
+              {unlockedCommunityLink && (
                 <div className="max-w-md mx-auto rounded-2xl border border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-950/30 p-5 text-center space-y-3">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 text-white px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider">
                     <MessageCircle className="h-3 w-3" />
@@ -3805,7 +3814,7 @@ export default function PublicEventClient({
                     </p>
                   </div>
                   <a
-                    href={event.communityLink}
+                    href={unlockedCommunityLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 text-xs font-bold transition-colors shadow-sm"

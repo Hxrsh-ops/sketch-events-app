@@ -82,6 +82,24 @@ export const CreateEventRoundSchema = z.object({
   status: z.enum(["upcoming", "in_progress", "completed"]).default("upcoming"),
 });
 
+const safeEventMediaUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith("/") && !val.startsWith("//")) return true;
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val)) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Image URL must be an http(s) URL, relative / path, or valid image data URI" }
+  );
+
 export const CreateEventSchema = z
   .object({
     title: z.string().trim().min(2, "Title must be at least 2 characters").max(120, "Title cannot exceed 120 characters"),
@@ -89,10 +107,10 @@ export const CreateEventSchema = z
     category: z.string().trim().min(1, "Category is required"),
     shortDescription: z.string().trim().max(280, "Short description cannot exceed 280 characters").optional().nullable(),
     description: z.string().trim().optional().nullable(),
-    posterUrl: z.string().optional().nullable().or(z.literal("")),
-    heroImage: z.string().optional().nullable().or(z.literal("")),
+    posterUrl: safeEventMediaUrlSchema.optional().nullable().or(z.literal("")),
+    heroImage: safeEventMediaUrlSchema.optional().nullable().or(z.literal("")),
     heroImageFocalPoint: z.string().optional().nullable(),
-    directoryImage: z.string().optional().nullable().or(z.literal("")),
+    directoryImage: safeEventMediaUrlSchema.optional().nullable().or(z.literal("")),
     directoryImageFocalPoint: z.string().optional().nullable(),
     startDate: flexibleIsoDate("Start date"),
     endDate: flexibleIsoDate("End date"),

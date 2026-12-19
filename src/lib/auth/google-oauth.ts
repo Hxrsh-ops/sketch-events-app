@@ -78,14 +78,21 @@ export function generateGoogleOAuthSecrets(): {
 }
 
 function getTxSigningSecret(): string {
-  return (
+  const configured =
     process.env.SESSION_SECRET?.trim() ||
     process.env.CRON_SECRET?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
     process.env.GOOGLE_CLIENT_SECRET?.trim() ||
-    process.env.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET?.trim() ||
-    "sketch-oauth-tx-dev-fallback-secret-32"
-  );
+    process.env.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET?.trim();
+
+  if (configured) return configured;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SESSION_SECRET must be configured in production for OAuth transaction signing."
+    );
+  }
+  return "sketch-oauth-tx-dev-fallback-secret-32";
 }
 
 /**

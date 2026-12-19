@@ -242,7 +242,9 @@ describe("Public Event Page Server Data Integration & Protection", () => {
       const passedEvent = pageResult.props.event as EventItem;
       expect(passedEvent.id).toBe("evt-custom-schema");
       expect(passedEvent.title).toBe("Advanced Schema Workshop");
-      expect(passedEvent.communityLink).toBe("https://chat.whatsapp.com/test");
+      // Security (VULN-003): Private WhatsApp communityLink is never serialized pre-registration
+      expect(passedEvent.communityLink).toBeUndefined();
+      expect(pageResult.props.hasCommunityLink).toBe(true);
       expect(passedEvent.registrationForm?.sections[0].fields[0].id).toBe("portfolio_url");
     });
   });

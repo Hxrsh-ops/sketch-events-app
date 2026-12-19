@@ -10,6 +10,7 @@ export interface RegistrationPassData {
   registeredAt: string;
   ticketNumber?: string;
   liveTicketUrl?: string;
+  communityLink?: string;
   isExisting?: boolean;
 }
 

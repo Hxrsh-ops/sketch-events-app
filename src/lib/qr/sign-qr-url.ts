@@ -2,13 +2,20 @@ import crypto from "crypto";
 import { getAppEnv } from "@/lib/env";
 
 function getQrSigningSecret(): string {
-  return (
-    process.env.QR_TOKEN_SECRET ||
-    process.env.SESSION_SECRET ||
-    process.env.CRON_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    "sketch-qr-url-dev-signing-key-32chars"
-  );
+  const configured =
+    process.env.QR_TOKEN_SECRET?.trim() ||
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.CRON_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (configured) return configured;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "QR_TOKEN_SECRET (or SESSION_SECRET) must be configured in production."
+    );
+  }
+  return "sketch-qr-url-dev-signing-key-32chars";
 }
 
 export function signQrPayload(data: string): string {

@@ -148,7 +148,8 @@ export class SketchRepository {
       return events;
     }
 
-    const supabase: any = createAdminClient() || (await createClient());
+    // Security (VULN-005): Default to caller-scoped RLS client so Postgres enforces lifecycle visibility.
+    const supabase: any = await createClient();
     if (!supabase) {
       throw new Error("Database client is unavailable in production mode.");
     }
@@ -164,8 +165,16 @@ export class SketchRepository {
     }
 
     if (options.search && options.search.trim()) {
-      const term = `%${options.search.trim()}%`;
-      query = query.or(`title.ilike.${term},venue.ilike.${term},short_description.ilike.${term}`);
+      // Security (Low #2): Strip PostgREST .or() syntax delimiters & LIKE wildcards
+      const safeSearch = options.search
+        .trim()
+        .replace(/[,().*\\_%]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (safeSearch) {
+        const term = `%${safeSearch}%`;
+        query = query.or(`title.ilike.${term},venue.ilike.${term},short_description.ilike.${term}`);
+      }
     }
 
     const { data, error } = await query;
@@ -4227,6 +4236,8 @@ export class SketchRepository {
     const supabase: any = createAdminClient() || (await createClient());
     if (!supabase) return null;
 
+    const escapeLike = (val: string) => val.replace(/[\\%_]/g, "\\$&");
+
     let query = supabase
       .from("registrations")
       .select(`
@@ -4245,11 +4256,11 @@ export class SketchRepository {
         )
       `)
       .eq("event_id", eventId)
-      .ilike("email", email.trim().toLowerCase())
+      .ilike("email", escapeLike(email.trim().toLowerCase()))
       .neq("status", "cancelled");
 
     if (attendeeName && attendeeName.trim()) {
-      query = query.ilike("attendee_name", attendeeName.trim());
+      query = query.ilike("attendee_name", escapeLike(attendeeName.trim()));
     }
 
     const { data: reg, error } = await query
