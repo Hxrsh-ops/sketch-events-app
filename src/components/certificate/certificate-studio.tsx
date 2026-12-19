@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { getAppEnv } from "@/lib/env";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   Upload,
   Trash2,
@@ -1241,18 +1242,18 @@ export function CertificateStudio({
                       </code>
                     </div>
 
-                    <select
+                    <CustomSelect
                       value={selectedElement.bindingKey}
-                      onChange={(e) => handleBindingChange(selectedElement.id, e.target.value as CertificateBindingKey)}
-                      className="w-full h-8 px-2.5 rounded-lg border border-[#E5E7EA] dark:border-[#30353A] bg-transparent text-xs font-semibold"
-                    >
-                      <option value="recipient_name">Participant Name (recipient_name)</option>
-                      <option value="event_title">Event Name (event_title)</option>
-                      <option value="certificate_number">Certificate ID (certificate_number)</option>
-                      <option value="issue_date">Issue Date (issue_date)</option>
-                      <option value="event_date">Event Date (event_date)</option>
-                      <option value="custom">Static Custom Text (no variable binding)</option>
-                    </select>
+                      onChange={(val) => handleBindingChange(selectedElement.id, val as CertificateBindingKey)}
+                      options={[
+                        { value: "recipient_name", label: "Participant Name (recipient_name)" },
+                        { value: "event_title", label: "Event Name (event_title)" },
+                        { value: "certificate_number", label: "Certificate ID (certificate_number)" },
+                        { value: "issue_date", label: "Issue Date (issue_date)" },
+                        { value: "event_date", label: "Event Date (event_date)" },
+                        { value: "custom", label: "Static Custom Text (no variable binding)" },
+                      ]}
+                    />
                   </div>
 
                   {/* 3. X POSITION AND Y POSITION */}
@@ -2025,41 +2026,37 @@ export function CertificateStudio({
             </div>
 
             <div className="flex items-center gap-3 flex-wrap">
-              <select
-                aria-label="Apply certificate studio preset"
-                defaultValue=""
-                onChange={(e) => {
-                  const preset = CERTIFICATE_STUDIO_PRESETS.find((p) => p.id === e.target.value);
-                  if (!preset?.patch?.theme) return;
-                  const nextTheme = preset.patch.theme;
-                  updateDesign((prev) => ({
-                    ...prev,
-                    theme: { ...prev.theme, ...nextTheme },
-                    elements: prev.elements.map((el) =>
-                      el.type === "text"
-                        ? {
-                            ...el,
-                            color:
-                              el.bindingKey === "recipient_name" || el.bindingKey === "event_title"
-                                ? nextTheme.textColor
-                                : nextTheme.accentColor,
-                          }
-                        : el
-                    ),
-                  }));
-                  setFeedback({ type: "success", text: `Applied "${preset.name}" editorial preset.` });
-                }}
-                className="text-xs font-semibold bg-white dark:bg-[#1B1E21] border border-[#E5E7EA] dark:border-[#30353A] rounded-xl px-2.5 py-1.5 text-[#17191C] dark:text-[#F1F2F3]"
-              >
-                <option value="" disabled>
-                  Editorial Presets...
-                </option>
-                {CERTIFICATE_STUDIO_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {p.tagline}
-                  </option>
-                ))}
-              </select>
+              <div className="w-56">
+                <CustomSelect
+                  placeholder="Editorial Presets..."
+                  value=""
+                  onChange={(val) => {
+                    const preset = CERTIFICATE_STUDIO_PRESETS.find((p) => p.id === val);
+                    if (!preset?.patch?.theme) return;
+                    const nextTheme = preset.patch.theme;
+                    updateDesign((prev) => ({
+                      ...prev,
+                      theme: { ...prev.theme, ...nextTheme },
+                      elements: prev.elements.map((el) =>
+                        el.type === "text"
+                          ? {
+                              ...el,
+                              color:
+                                el.bindingKey === "recipient_name" || el.bindingKey === "event_title"
+                                  ? nextTheme.textColor
+                                  : nextTheme.accentColor,
+                            }
+                          : el
+                      ),
+                    }));
+                    setFeedback({ type: "success", text: `Applied "${preset.name}" editorial preset.` });
+                  }}
+                  options={CERTIFICATE_STUDIO_PRESETS.map((p) => ({
+                    value: p.id,
+                    label: `${p.name} — ${p.tagline}`,
+                  }))}
+                />
+              </div>
 
               <label className="flex items-center gap-1.5 text-xs text-[#8A9098] cursor-pointer">
                 <input
@@ -2081,8 +2078,14 @@ export function CertificateStudio({
             </div>
           </div>
 
-          {/* Canvas Workspace Viewport */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-[#090B0D] border border-[#23272C] flex flex-col items-center justify-center gap-4 overflow-auto min-h-[560px] select-none">
+          {/* Canvas Workspace Viewport (Warm-Ivory Memphis Dot-Grid Artboard) */}
+          <div
+            className="p-6 sm:p-8 rounded-2xl bg-[#FFF9EF] border border-[#DDD6C5] flex flex-col items-center justify-center gap-4 overflow-auto min-h-[560px] select-none"
+            style={{
+              backgroundImage: "radial-gradient(#D5CCBA 1px, transparent 1px)",
+              backgroundSize: "16px 16px",
+            }}
+          >
             {selectedElement && (
               <FloatingAlignBar
                 elementLabel={

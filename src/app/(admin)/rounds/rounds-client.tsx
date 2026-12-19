@@ -197,7 +197,11 @@ export default function RoundsClient({
       }
 
       setRounds((prev) => prev.map((r) => (r.id === res.data.id ? res.data : r)));
-      setSelectedRound(res.data);
+      if (nextStatus === "completed") {
+        setSelectedRound(null);
+      } else {
+        setSelectedRound(res.data);
+      }
       setFeedbackMessage(
         `Stage "${res.data.name}" status updated to ${nextStatus.replace("_", " ")}.`
       );

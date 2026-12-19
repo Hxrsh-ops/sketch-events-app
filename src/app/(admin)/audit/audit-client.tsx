@@ -26,13 +26,14 @@ interface AuditClientProps {
 function formatAuditTimestamp(ts: string): string {
   const parsed = new Date(ts);
   if (isNaN(parsed.getTime())) return ts;
-  return parsed.toLocaleString("en-US", {
+  return `${parsed.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
-  });
+    timeZone: "UTC",
+  })} UTC`;
 }
 
 export default function AuditClient({
@@ -289,9 +290,11 @@ export default function AuditClient({
 
                   {/* Bottom Row: Compact Payload Preview */}
                   {log.details && (
-                    <p className="text-[11px] font-mono text-[#5C6475] line-clamp-2 rounded-lg bg-[#FAF4E6]/70 border border-[#E8E1D1]/80 px-2.5 py-1.5 leading-snug break-words">
-                      {log.details}
-                    </p>
+                    <div className="rounded-lg bg-[#FAF4E6]/70 border border-[#E8E1D1]/80 px-2.5 py-2">
+                      <p className="text-[11px] font-mono text-[#5C6475] line-clamp-2 leading-relaxed break-words">
+                        {log.details}
+                      </p>
+                    </div>
                   )}
                 </div>
               );

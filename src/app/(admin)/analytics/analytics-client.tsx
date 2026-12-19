@@ -543,16 +543,16 @@ export default function AnalyticsClient({
           </div>
 
           {/* Header (z-10 keeps trigger below sticky z-40 mobile Topbar; CustomSelect menu portals at z-[9999]) */}
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
-              <Layers className="h-4.5 w-4.5 text-[#172033] shrink-0 stroke-[2]" />
-              <h3 className="text-[17px] font-black tracking-tight text-[#172033] truncate">
+              <Layers className="h-4 w-4 text-[#172033] shrink-0 stroke-[2]" />
+              <h3 className="text-[15.5px] xl:text-[17px] font-black tracking-tight text-[#172033] whitespace-nowrap">
                 Live Event Throughput
               </h3>
             </div>
 
             {throughputEvents.length > 0 && (
-              <div className="w-full sm:w-48 shrink-0">
+              <div className="w-full sm:w-40 xl:w-48 shrink-0">
                 <CustomSelect
                   options={throughputEvents.map((evt, idx) => ({
                     value: String(idx),

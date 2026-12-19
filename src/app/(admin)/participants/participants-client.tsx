@@ -565,13 +565,13 @@ export default function ParticipantsClient({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E8E1D1] bg-[#FAF4E6] text-[11px] font-bold text-[#5C6475]">
               <tr>
-                <th className="py-3 pl-3.5 pr-2.5 whitespace-nowrap">Attendee</th>
-                <th className="px-2.5 py-3 whitespace-nowrap">Registration ID</th>
-                <th className="px-2.5 py-3 whitespace-nowrap">Event</th>
-                <th className="px-2.5 py-3 whitespace-nowrap">Department</th>
-                <th className="px-2.5 py-3 whitespace-nowrap">Team</th>
-                <th className="px-2.5 py-3 whitespace-nowrap">Status</th>
-                <th className="py-3 pl-2 pr-3.5 text-right whitespace-nowrap">Actions</th>
+                <th className="py-2.5 pl-3 pr-2 whitespace-nowrap">Attendee</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Registration ID</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Event</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Department</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Team</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Status</th>
+                <th className="py-2.5 pl-1.5 pr-3 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E8E1D1]">
@@ -634,32 +634,32 @@ export default function ParticipantsClient({
                       }}
                       className="group cursor-pointer transition-colors duration-150 hover:bg-[#FAF4E6]/60 focus-visible:outline-none focus-visible:bg-[#FAF4E6]/60"
                     >
-                      <td className="py-3 pl-3.5 pr-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                      <td className="py-2.5 pl-3 pr-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <span className={`h-8 w-[3px] rounded-full shrink-0 ${rowBar}`} aria-hidden="true" />
-                          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold text-[11px] ${avatarTone}`}>
+                          <div className={`flex h-7 w-7 xl:h-8 xl:w-8 shrink-0 items-center justify-center rounded-full font-bold text-[10.5px] ${avatarTone}`}>
                             {p.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="flex flex-col min-w-0">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-[12.5px] font-bold text-[#172033] group-hover:underline truncate max-w-[165px] xl:max-w-[210px]">
+                              <span className="text-[12px] font-bold text-[#172033] group-hover:underline truncate max-w-[125px] xl:max-w-[180px]">
                                 {p.name}
                               </span>
                               {p.awardLabel && (
-                                <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full bg-[#FEF08A] text-[#854D0E] border border-[#E5C200]/50 px-2 py-0.5 text-[10px] font-bold">
+                                <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full bg-[#FEF08A] text-[#854D0E] border border-[#E5C200]/50 px-1.5 py-0.5 text-[9.5px] font-bold">
                                   <Trophy className="h-2.5 w-2.5 text-[#854D0E] shrink-0" />
                                   {p.awardLabel}
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-[#5C6475] truncate max-w-[175px] xl:max-w-[220px]" title={p.email}>
+                            <span className="text-[10.5px] text-[#5C6475] truncate max-w-[145px] xl:max-w-[205px]" title={p.email}>
                               {p.email}
                             </span>
                           </div>
                         </div>
                       </td>
 
-                      <td className="px-3 py-3 font-mono text-[11px] tabular-nums tracking-tight text-[#172033] whitespace-nowrap font-semibold">
+                      <td className="px-2 py-2.5 font-mono text-[10.5px] tabular-nums tracking-tight text-[#172033] whitespace-nowrap font-semibold">
                         <div className="flex items-center gap-1">
                           <span className="select-all">{p.registrationId}</span>
                           <button
@@ -677,22 +677,22 @@ export default function ParticipantsClient({
                         </div>
                       </td>
 
-                      <td className="px-3 py-3 text-[12px] font-bold text-[#172033] max-w-[170px] xl:max-w-[210px]">
-                        <div className="flex items-center gap-2 min-w-0">
+                      <td className="px-2 py-2.5 text-[11.5px] font-bold text-[#172033] max-w-[130px] xl:max-w-[190px]">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span className={`h-4 w-[3px] rounded-full shrink-0 ${p.status === "cancelled" ? "bg-[#F04438]" : "bg-[#1769E8]"}`} aria-hidden="true" />
                           <span className="truncate" title={p.eventTitle}>{p.eventTitle}</span>
                         </div>
                       </td>
 
-                      <td className="px-3 py-3 text-[12px] font-medium text-[#5C6475] max-w-[105px] truncate" title={p.department || "General"}>
+                      <td className="px-2 py-2.5 text-[11.5px] font-medium text-[#5C6475] max-w-[90px] xl:max-w-[125px] truncate" title={p.department || "General"}>
                         {p.department || "General"}
                       </td>
 
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5 whitespace-nowrap">
                         {p.teamName ? (
                           <span
                             title={p.teamName}
-                            className="inline-flex items-center rounded-full bg-[#FFFDF7] border border-[#DDD6C5] px-2.5 py-0.5 text-[11px] font-bold text-[#172033] max-w-[125px] truncate whitespace-nowrap"
+                            className="inline-flex items-center rounded-full bg-[#FFFDF7] border border-[#DDD6C5] px-2 py-0.5 text-[10.5px] font-bold text-[#172033] max-w-[96px] xl:max-w-[125px] truncate whitespace-nowrap"
                           >
                             {p.teamName}
                           </span>
@@ -701,26 +701,26 @@ export default function ParticipantsClient({
                         )}
                       </td>
 
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5 whitespace-nowrap">
                         {p.status === "cancelled" ? (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] font-bold text-[#B91C1C] bg-[#FEE2E2] px-2.5 py-1 rounded-full">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[10.5px] font-bold text-[#B91C1C] bg-[#FEE2E2] px-2 py-0.5 rounded-full">
                             <XCircle className="h-3 w-3 text-[#B91C1C] shrink-0" />
                             Cancelled
                           </span>
                         ) : isCheckedIn ? (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] font-bold text-[#166534] bg-[#DCFCE7] px-2.5 py-1 rounded-full">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[10.5px] font-bold text-[#166534] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
                             <CheckCircle2 className="h-3 w-3 text-[#166534] shrink-0" />
                             Checked In
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] font-bold text-[#854D0E] bg-[#FEF08A] px-2.5 py-1 rounded-full">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[10.5px] font-bold text-[#854D0E] bg-[#FEF08A] px-2 py-0.5 rounded-full">
                             <Clock className="h-3 w-3 text-[#854D0E] shrink-0" />
                             Pending
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 pl-2 pr-4 text-right whitespace-nowrap">
+                      <td className="py-2.5 pl-1.5 pr-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                           <Button
                             variant="ghost"
