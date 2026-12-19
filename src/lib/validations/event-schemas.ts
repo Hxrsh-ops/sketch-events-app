@@ -35,20 +35,42 @@ const safeHeroUrlSchema = z
     { message: "URL must be an http(s) URL or relative path starting with /" }
   );
 
+const EventSponsorItemSchema = z
+  .object({
+    name: z.string().trim().max(120).optional().default(""),
+    tier: z.string().trim().max(60).optional(),
+    logoUrl: safeHeroUrlSchema.optional().or(z.literal("")),
+    website: safeHeroUrlSchema.optional().or(z.literal("")),
+  })
+  .strict();
+
+const EventPerkItemSchema = z
+  .object({
+    title: z.string().trim().max(120).optional().default(""),
+    description: z.string().trim().max(280).optional(),
+    badge: z.string().trim().max(60).optional(),
+  })
+  .strict();
+
 export const HeroCardConfigSchema = z
   .object({
+    themeVariant: z
+      .enum(["editorial", "retro_flowfest", "petal_pop_memphis"])
+      .optional(),
     kicker: z.string().trim().max(80).optional(),
     bubbleText: z.string().trim().max(120).optional(),
     buttonText: z.string().trim().max(60).optional(),
     photoBadge: z.string().trim().max(80).optional(),
     photoCaption: z.string().trim().max(160).optional(),
-    polaroidUrl: safeHeroUrlSchema.optional(),
+    polaroidUrl: safeHeroUrlSchema.optional().or(z.literal("")),
     bgColor: z.string().trim().max(64).optional(),
-    bgImageUrl: safeHeroUrlSchema.optional(),
+    bgImageUrl: safeHeroUrlSchema.optional().or(z.literal("")),
     showMascot: z.boolean().optional(),
     customBadges: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
     theme: z.string().trim().max(64).optional(),
     accentColor: z.string().trim().max(64).optional(),
+    sponsors: z.array(EventSponsorItemSchema).max(20).optional(),
+    perks: z.array(EventPerkItemSchema).max(20).optional(),
   })
   .strict();
 

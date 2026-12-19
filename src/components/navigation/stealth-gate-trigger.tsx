@@ -54,3 +54,20 @@ export function useStealthClickTrigger(clicksNeeded = 5, timeWindowMs = 2000) {
 
   return { onSecretClick };
 }
+
+/**
+ * Public header badge with invisible 5-tap mobile/PWA trigger to /ops/gateway.
+ * Renders as a plain non-link pill so regular visitors and scrapers never see an admin link.
+ */
+export function PublicPortalStealthBadge() {
+  const { onSecretClick } = useStealthClickTrigger(5, 2500);
+
+  return (
+    <span
+      onClick={onSecretClick}
+      className="inline-flex items-center rounded-full border border-[#DDD6C5] bg-[#FFF9EF] px-3 py-1 text-[11px] font-bold text-[#172033] tracking-tight select-none"
+    >
+      Official Event Portal
+    </span>
+  );
+}

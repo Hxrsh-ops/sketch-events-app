@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { MemphisBrandStarburst } from "@/components/theme/memphis-ui";
+import {
+  StealthGateTrigger,
+  PublicPortalStealthBadge,
+} from "@/components/navigation/stealth-gate-trigger";
 
 export default function PublicLayout({
   children,
@@ -8,6 +12,8 @@ export default function PublicLayout({
 }) {
   return (
     <div className="min-h-screen bg-[#FFF9EF] text-[#172033] flex flex-col justify-between">
+      <StealthGateTrigger />
+
       {/* Memphis Public Topbar */}
       <header className="border-b border-[#E8E1D1] bg-[#FFFDF7] sticky top-0 z-30 print:hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -24,9 +30,7 @@ export default function PublicLayout({
             </span>
           </Link>
 
-          <span className="inline-flex items-center rounded-full border border-[#DDD6C5] bg-[#FFF9EF] px-3 py-1 text-[11px] font-bold text-[#172033] tracking-tight">
-            Official Event Portal
-          </span>
+          <PublicPortalStealthBadge />
         </div>
       </header>
 

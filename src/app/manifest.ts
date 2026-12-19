@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "SketchHUB Event Operations",
     short_name: "SketchHUB",
     description: "Campus Event Operations, QR Attendance, Tickets & Certificates",
-    start_url: "/",
+    start_url: "/events",
     display: "standalone",
     orientation: "portrait-primary",
     background_color: "#FFF9EF",
